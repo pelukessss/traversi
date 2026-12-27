@@ -1,4 +1,6 @@
-# Traversi, corse in derapata (beta)
+# Traversi, corse in derapata
+
+**Versione: beta 2**
 
 Gioco di corse visto dall'alto, tutto in una pagina: si apre nel browser, senza installare niente.
 
@@ -16,14 +18,14 @@ C cambia vista, R ricomincia, Esc torna al menu. I tasti si cambiano in Impostaz
 
 ## Segnalare un problema
 
-Scrivi pista, auto, meteo, browser e cosa è successo. Uno screenshot aiuta sempre.
+Scrivi versione (in basso nel menu), pista, auto, meteo, browser e cosa è successo. Uno screenshot aiuta sempre.
 Se il gioco va a scatti: Impostazioni, "Registra log", fai un giro e copia il testo che appare.
 
 ## Crediti
 
 - Mappe e tracciati © contributori di [OpenStreetMap](https://www.openstreetmap.org/copyright), licenza ODbL
 - Terreno dei circuiti ricavato da [Sentinel-2 cloudless](https://s2maps.eu) di EOX IT Services GmbH (contiene dati Copernicus Sentinel modificati 2016 e 2017), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Uso del suolo di Selvazzano GP: Regione del Veneto, Carta della Copertura del Suolo 2020, licenza [IODL 2.0](https://www.dati.gov.it/iodl/2.0/)
+- Uso del suolo delle piste di Selvazzano: Regione del Veneto, Carta della Copertura del Suolo 2020, licenza [IODL 2.0](https://www.dati.gov.it/iodl/2.0/)
 - Tracciati da [f1-circuits](https://github.com/bacinger/f1-circuits), licenza MIT
 - Tracciati da [racetrack-database](https://github.com/TUMFTM/racetrack-database), licenza LGPL-3.0
 - Altimetrie ricavate dalla telemetria di [TracingInsights](https://github.com/TracingInsights), licenza Apache-2.0
