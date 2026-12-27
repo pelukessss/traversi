@@ -282,7 +282,8 @@ const scheda_vera=(nome,anno,motore,cil,cv,nm,peso)=>({nome,righe:[['Anno',anno]
 const VERSIONI={
   f26:['MacLaringe 26','Ferraglia 26','Red Mule 26','Freccia di Stagno 26','Aston Taylor 26','Alpestre 26','Guglielmi 26','Muli da Corsa 26','Hasso 26','Audace 26','Cavillac 26'].map(n=>scheda_vera(n,'2026','V6 turbo, metà elettrico','1600 cm³','circa 1000 CV','non dichiarata','768 kg con pilota')),
   speciali:[scheda_vera('Furb Siesta','1999','4 in linea aspirato','1242 cm³','75 CV','110 Nm','1010 kg'),
-    scheda_vera('Sedia Formentera','1984-1993','4 in linea aspirato','1193 cm³','60 CV','81 Nm','890 kg')],
+    scheda_vera('Sedia Formentera','1984-1993','4 in linea aspirato','1193 cm³','60 CV','81 Nm','890 kg'),
+    scheda_vera('Furb Piuma 1.7','1999','4 in linea aspirato','1679 cm³','125 CV','157 Nm','1040 kg')],
   citta:[scheda_vera('Renée Pera Williams','1993','4 in linea aspirato','1998 cm³','150 CV','175 Nm','1010 kg'),
     scheda_vera('Peggio 205 GTi','1988','4 in linea aspirato','1905 cm³','130 CV','164 Nm','875 kg'),
     scheda_vera('Citrullën Sax VTS','1996','4 in linea aspirato','1587 cm³','120 CV','145 Nm','935 kg'),
@@ -1396,7 +1397,7 @@ function dinamicaArcade(c,u,dt,fuori){
   c.a+=c.r*dt;c.x+=c.vx*PXM*dt;c.y+=c.vy*PXM*dt;
 }
 // stesso ordine di VERSIONI
-const MARCE_VERE={citta:[5,5,5,5],rally:[5,5,5,5],coupe:[5,5,6,6],muscle:[6,4,6,3],gt:[1,1,2,2],supercar:[5,5,6,6],formula:[8,8,8,8],f26:Array(11).fill(8),speciali:[5,5]};
+const MARCE_VERE={citta:[5,5,5,5],rally:[5,5,5,5],coupe:[5,5,6,6],muscle:[6,4,6,3],gt:[1,1,2,2],supercar:[5,5,6,6],formula:[8,8,8,8],f26:Array(11).fill(8),speciali:[5,5,5]};
 const PASSI_V={2:[.45,1.05],3:[.42,.68,1.05],4:[.34,.55,.78,1.05],1:[1.15],5:[.3,.47,.65,.83,1.05],6:[.28,.43,.58,.73,.87,1.05],8:[.24,.35,.46,.57,.68,.79,.91,1.05]};
 function cambioVirtuale(c,o,lungo,punta,gas,freno,dt){
   const M=o.M,P=PASSI_V[MARCE_VERE[o.modello][c.versione||0]],v=Math.max(0,lungo),giri=g=>M.limite*v/(punta*P[g]);
@@ -2136,9 +2137,9 @@ const ARTE={citta:[22,10,'#213a78','#6f8fe8'],rally:[26,11,'livrea','#ff5a4e'],c
   muscle:[28,11,'#1f4db0','#5b8cff'],gt:[30,12,'#e9ebf0','#eef3f6'],supercar:[27,12,'#d3261f','#ff5a4e'],formula:[34,12,'#e32b25','#ff5a4e'],f26:[32,11,'papaia','#ff9a3d'],speciali:[23,10,'#c2c8ce','#dfe4e9']};
 // doppioni in gara (griglia di monoposto, o due giocatori con la stessa auto): colori di riserva
 const RISERVA=[['#ffc52e','gialla'],['#2f9fe0','azzurra'],['#8f5ae0','viola']];
-const LIVREE={f26:[0,['ferraglia26','#ff5a4e'],['mule26','#7f9bff'],['stagno26','#3fe0d0'],['taylor26','#3ee0a8'],['alpestre','#ff9ccb'],['guglielmi','#6fb4ff'],['muli','#dfe6ff'],['hasso','#ff9a94'],['audace','#c9ced5'],['cavillac','#e6cf8e']],speciali:[0,['formentera','#b9beb9']],supercar:[0,['caspita','#ffd417'],['p959','#c3c9d1'],['centodieci','#6f8fff']],gt:[0,['su7','#5cc9cf'],['taycan','#f2a3bd'],['etron','#aab0bd']],muscle:[0,['charger','#aab0bd'],['camallo','#ffd417'],['torino','#ff5a5f']],coupe:[0,['rx7','#ff5a5f'],['m3','#4f86ff'],['supra','#ff8a3d']],citta:[0,['ralletto','#f2f1ec'],['sax','#ff6b6b'],['unoturbo','#b9bfc7']],rally:[0,['livrea2','#6f8fff'],['escort','#ff9a45'],['celica','#4fd08a']],formula:[0,['argento','#c3c9d1'],['verde','#3ee0a8'],['navy','#7f9bff']]};
+const LIVREE={f26:[0,['ferraglia26','#ff5a4e'],['mule26','#7f9bff'],['stagno26','#3fe0d0'],['taylor26','#3ee0a8'],['alpestre','#ff9ccb'],['guglielmi','#6fb4ff'],['muli','#dfe6ff'],['hasso','#ff9a94'],['audace','#c9ced5'],['cavillac','#e6cf8e']],speciali:[0,['formentera','#b9beb9'],['piuma','#5f86ff']],supercar:[0,['caspita','#ffd417'],['p959','#c3c9d1'],['centodieci','#6f8fff']],gt:[0,['su7','#5cc9cf'],['taycan','#f2a3bd'],['etron','#aab0bd']],muscle:[0,['charger','#aab0bd'],['camallo','#ffd417'],['torino','#ff5a5f']],coupe:[0,['rx7','#ff5a5f'],['m3','#4f86ff'],['supra','#ff8a3d']],citta:[0,['ralletto','#f2f1ec'],['sax','#ff6b6b'],['unoturbo','#b9bfc7']],rally:[0,['livrea2','#6f8fff'],['escort','#ff9a45'],['celica','#4fd08a']],formula:[0,['argento','#c3c9d1'],['verde','#3ee0a8'],['navy','#7f9bff']]};
 // colore dominante di ogni modello, per non mettere in griglia due auto simili
-const TINTA_LIVREA={citta:['blu','bianco','rosso','grigio'],rally:['rosso','blu','arancio','bianco'],coupe:['giallo','rosso','blu','arancio'],muscle:['blu','nero','giallo','rosso'],gt:['bianco','azzurro','rosa','grigio'],supercar:['rosso','giallo','grigio','blu'],formula:['rosso','grigio','verde','blu'],f26:['arancio','rosso','navy','argento','verde','rosa','blu','bianco','biancorosso','titanio','bianconero'],speciali:['grigio','grigio']};
+const TINTA_LIVREA={citta:['blu','bianco','rosso','grigio'],rally:['rosso','blu','arancio','bianco'],coupe:['giallo','rosso','blu','arancio'],muscle:['blu','nero','giallo','rosso'],gt:['bianco','azzurro','rosa','grigio'],supercar:['rosso','giallo','grigio','blu'],formula:['rosso','grigio','verde','blu'],f26:['arancio','rosso','navy','argento','verde','rosa','blu','bianco','biancorosso','titanio','bianconero'],speciali:['grigio','grigio','blu']};
 function aCaso(griglia){ // gli avversari scelgono un modello a caso; chi ha meno scelta va per primo
   const presi=new Set(griglia.filter(c=>c.umano).map(c=>TINTA_LIVREA[c.sc.modello][c.versione||0])),modelli={};for(const c of griglia)if(c.umano){const k=c.sc.modello+(c.versione||0);modelli[k]=(modelli[k]||0)+1}
   for(const c of griglia){if(c.umano)continue;const m=c.sc.modello;const usi=VERSIONI[m].map((_,i)=>modelli[m+i]||0),min=Math.min(...usi);let v=usi.map((_,i)=>i).filter(i=>usi[i]===min);
@@ -2149,7 +2150,7 @@ function vesti(griglia){
   if(!(inCamp&&camp.griglia))aCaso(griglia);
   const usi={},nomi={};let riserve=0;
   for(const c of griglia){const m=c.sc.modello,alt=LIVREE[m]?.[c.versione],[,,col,tinta]=alt?[0,0,...alt]:ARTE[m],d=alt?alt[0]:m,n=!c.umano&&usi[d]?++riserve:0;usi[d]=1;
-    c.vernice=n?(d==='formentera'?d:'')+RISERVA[n-1][0]:col;c.tinta=n?RISERVA[n-1][0]:tinta;const nome=VERSIONI[m][c.versione||0].nome;c.nome=nome+(n&&nomi[nome]?' '+RISERVA[n-1][1]:'');nomi[nome]=1}
+    c.vernice=n?(d==='formentera'||d==='piuma'?d:'')+RISERVA[n-1][0]:col;c.tinta=n?RISERVA[n-1][0]:tinta;const nome=VERSIONI[m][c.versione||0].nome;c.nome=nome+(n&&nomi[nome]?' '+RISERVA[n-1][1]:'');nomi[nome]=1}
 }
 /* ---------- auto in cel shading: disegnate una volta, poi ruotate ---------- */
 const CEL_AUTO=(()=>{let g;
@@ -2408,6 +2409,28 @@ const F26={
    sopra(){banda('M-200 -60 L-60 -60 L-60 60 L-200 60 Z',r);for(let i=0;i<4;i++)banda(`M${-52+i*15} -60 h${9-i*2} V60 h${-(9-i*2)} Z`,r)},muso(){banda('M196 -12 L206 -11 C224 -8 224 8 206 11 L196 12 Z',n)}})},
  cavillac(col){const c=col[0]==='#'?col:'#f0f1f2',n='#14161a',o='#c9a24a';telaio26(c,{ala:c,ala2:n,filo:o,cofano:c,casco:'#c9a24a',casco2:'#14161a',
    sopra(){banda('M-200 0 L240 0 L240 60 L-200 60 Z',n)},sulCofano(){banda('M-200 0 L0 0 L0 40 L-200 40 Z',n)},muso(){banda('M66 0 L215 0 C216 8 212 10 206 11 L66 23 Z',n);L('M70 0H214',o,3)}})}};
+function piuma(col){const c_=col.includes('#')?col.slice(col.indexOf('#')):'#27409f',N='#15171c',S=sagoma([[-181,0],[-181,40],[-174,68],[-152,87],[-110,95],[-60,88],[0,85],[52,87],[108,95],[142,87],[166,66],[178,38],[182,0]]);
+  ombra(S);for(const x of [-108,113])for(const s of [-1,1])ruota(x,s*88,68,29,'#d3d9df');scocca(S,c_);
+  // vernice metallizzata, fianchi stretti fra i parafanghi tondi
+  clip(S,()=>{const r=g.createLinearGradient(0,-96,0,96);for(const [t,a] of [[0,0],[.1,.3],[.18,.05],[.42,0],[.5,.16],[.58,0],[.82,.03],[.9,.17],[1,0]])r.addColorStop(t,`rgba(255,255,255,${a})`);g.fillStyle=r;g.fillRect(-190,-100,380,200);
+    for(const s of [-1,1])F(P(`M-70 ${s*100} Q0 ${s*76} 70 ${s*100} Z`),mix(c_,-.38))});F(S,'#0000',mix(c_,-.65),2.6);specchio(40,78,c_);
+  // vetri: parabrezza molto curvo, porta e terzo finestrino tondo, lunotto largo
+  vetro('M46 -67 Q98 0 46 67 L-6 53 Q16 0 -6 -53 Z',[[14,-80],[54,-80],[18,80],[-14,80]]);
+  for(const s of [-1,1]){F(P(`M-104 ${s*75} Q-92 ${s*64} -66 ${s*61} L-8 ${s*61} Q18 ${s*65} 32 ${s*75} Q-34 ${s*83} -104 ${s*75} Z`),'#1b2835','#0c1118');L(`M-46 ${s*62} L-52 ${s*80}`,mix(c_,-.35),5);
+    for(const x of [30,-52])L(`M${x} ${s*81}l${x<0?-3:-1} ${s*6}`,mix(c_,-.55),2);L(`M-38 ${s*84}h9`,mix(c_,-.6),2.6);E(82,s*92,4,1.8,'#f0a02a','#5a3208',1)}
+  tetto('M-6 -53 Q13 0 -6 53 L-72 53 Q-88 0 -72 -53 Z',c_);E(-16,0,3.2,3.2,N,N,1);L('M-16 0 L-44 5',N,2.2);
+  vetro('M-78 -54 Q-95 0 -78 54 L-120 66 Q-150 0 -120 -66 Z',[[-104,-80],[-84,-80],[-126,80],[-146,80]]);L('M-137 4 L-116 30',N,3);
+  // portellone con il labbro rialzato
+  L('M-116 -72 Q-122 -76 -136 -73M-116 72 Q-122 76 -136 73',mix(c_,-.55),2.2);
+  F(P('M-147 -62 Q-169 0 -147 62 L-153 63 Q-177 0 -153 -63 Z'),mix(c_,.22),mix(c_,-.55),1.8);
+  linea('M56 -64 Q88 -72 116 -70',c_);linea('M56 64 Q88 72 116 70',c_);
+  // calandra sottile e fari a goccia che salgono sul cofano
+  F(P('M167 -26 Q175 0 167 26 Q178 24 180 0 Q178 -24 167 -26 Z'),N,'#0c0e12',1.6);
+  for(const s of [-1,1]){const faro_=P(`M177 ${s*31} Q175 ${s*58} 155 ${s*76} Q138 ${s*88} 116 ${s*79} Q121 ${s*62} 141 ${s*48} Q159 ${s*36} 177 ${s*31} Z`);
+    clip(S,()=>{F(faro_,'#c9d8e4','#10131a',3);clip(faro_,()=>{F(P(`M108 ${s*92} L112 ${s*62} L130 ${s*66} L137 ${s*76} L128 ${s*92} Z`),'#1d2532');E(136,s*74,6,6,'#f3f6f8','#8fa3b1',1.3);E(149,s*63,7.5,7.5,'#fbfdfe','#8fa3b1',1.5);E(162,s*50,7.5,7.5,'#fbfdfe','#8fa3b1',1.5)});F(faro_,'#0000','#10131a',2.4)});
+    const coda=P(`M-179 ${s*40} Q-176 ${s*63} -160 ${s*79} Q-146 ${s*89} -128 ${s*89} Q-141 ${s*79} -150 ${s*67} Q-162 ${s*49} -179 ${s*40} Z`);
+    clip(S,()=>{F(coda,'#1c2028','#0c0e12',2.4);E(-168,s*56,6,7,'#dfe6ec','#5b6470',1.2);E(-159,s*69,7,7,'#c8262c','#4a0d10',1.2);E(-146,s*80,6,5,'#f0962a','#5a3208',1.2)})}
+}
 const forme={citta:[utilitaria,340,'#304c9e'],rally:[rally,414,'#c4302b'],coupe:[coupe,421,'#e2ae2c'],muscle:[muscle,439,'#1f4db0'],gt:[gt,438,'#e7e9ec'],supercar:[fquaranta,436,'#d3261f'],formula:[formula,492,'#c52b27'],f26:[F26.papaia,474,'#ff8416'],speciali:[siesta,348,'#c2c8ce']};
 const cache=new Map();
 function impresa(col){const bl=col[0]==='#'?col:'#1f46b8',gi='#ffd21f',oro='#d8a93a',S=sagoma([[-200,0],[-203,74],[-185,92],[-125,103],[-82,91],[50,91],[98,103],[150,92],[192,74],[200,0]]);
@@ -2636,7 +2659,7 @@ return(mod,col,L,s,ali=0)=>{ // s = punti schermo per pixel di pista; ali = 1 co
   const [f,lunga,base]=forme[mod],colore=col==='livrea'||col===CEL_TINTE[mod]?base:col,k=L/lunga,p=Math.round(k*s*2*200)/200,chiave=mod+colore+p+(ali?'ali':'');
   let v=cache.get(chiave);if(v)return v;
   const c=document.createElement('canvas');c.width=Math.ceil(540*p);c.height=Math.ceil(300*p);g=c.getContext('2d');
-  g.translate(c.width/2,c.height/2);g.scale(p,p);ALI26=ali;(F26[col]?F26[col]:col.startsWith('formentera')?formentera:col==='caspita'?caspita:col==='p959'?p959:col==='centodieci'?centodieci:col==='su7'?su7:col==='taycan'?taycan:col==='etron'?etron:col==='charger'?charger:col==='camallo'?camallo:col==='torino'?torino:col==='rx7'?rx7:col==='m3'?m3:col==='supra'?supra:col==='ralletto'?ralletto:col==='sax'?sax:col==='unoturbo'?unoturbo:col==='escort'?escort:col==='celica'?celica:col==='verde'?martello:col==='navy'?mulo:col==='argento'?freccia:mod==='rally'&&col!=='livrea'?impresa:f)(colore);
+  g.translate(c.width/2,c.height/2);g.scale(p,p);ALI26=ali;(F26[col]?F26[col]:col.startsWith('formentera')?formentera:col.startsWith('piuma')?piuma:col==='caspita'?caspita:col==='p959'?p959:col==='centodieci'?centodieci:col==='su7'?su7:col==='taycan'?taycan:col==='etron'?etron:col==='charger'?charger:col==='camallo'?camallo:col==='torino'?torino:col==='rx7'?rx7:col==='m3'?m3:col==='supra'?supra:col==='ralletto'?ralletto:col==='sax'?sax:col==='unoturbo'?unoturbo:col==='escort'?escort:col==='celica'?celica:col==='verde'?martello:col==='navy'?mulo:col==='argento'?freccia:mod==='rally'&&col!=='livrea'?impresa:f)(colore);
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const h=o.getContext('2d');h.drawImage(c,0,0);h.globalCompositeOperation='source-in';h.fillStyle='#0b0f1a';h.fillRect(0,0,o.width,o.height);
   v={c,o,w:c.width*k/p,h:c.height*k/p};cache.set(chiave,v);if(cache.size>40)cache.delete(cache.keys().next().value);return v};
 })();
@@ -2897,7 +2920,7 @@ const LUCI={ // [lampada, x fari, y fari, x fanali, y fanali, a scomparsa]
   muscle:[['led',.47,.172,-.49,.13],['vecchia',.478,.15,-.48,.15],['xeno',.45,.125,-.464,.13],['vecchia',.477,.13,-.475,.125]],
   gt:[['led',.417,.14,-.47,.13],['led',.44,.14,-.478,.11],['led',.445,.145,-.472,.13],['led',.436,.145,-.472,.14]],
   supercar:[['alogena',.358,.145,-.49,.14,1],['alogena',.347,.128,-.444,.1,1],['alogena',.386,.142,-.47,.11],['alogena',.383,.142,-.483,.117]],
-  speciali:[['alogena',.417,.17,-.451,.21],['alogena',.42,.17,-.442,.187]]};
+  speciali:[['alogena',.417,.17,-.451,.21],['alogena',.42,.17,-.442,.187],['alogena',.445,.164,-.457,.198]]};
 const FARETTI=[[.478,-.13],[.478,-.046],[.478,.046],[.478,.13]]; // i quattro supplementari delle Rally
 let nastro=null;
 function neveRadente(T,x0,y0,x1,y1){ // neve che corre rasoterra, spinta dal vento: resta ferma rispetto al mondo quando si muove la telecamera
@@ -3059,7 +3082,7 @@ function hud(){
   if(stato!=='gara'){return}
   tAli.hidden=umani>1||impost.aliAuto||auto[0].sc.modello!=='f26'||!ali.zone.length;
   $('grande').textContent=conto>0?Math.ceil(Math.min(3,conto)):conto>-.8?'VIA!':'';
-  const c=classifica(),sch=(a)=>`<b style="color:${a.tinta}">${c.indexOf(a)+1}º di 4</b><span>Giro ${Math.min(scelta.giri,Math.max(1,a.giro+1))} di ${scelta.giri}${a.fine!=null?', arrivato':''}</span><span>Ora ${ftm(conto>0?0:tempo-a.inizio)}</span><span>Migliore ${ftm(a.migliore)}</span><span>${a.sc.M.nome}</span><span>Fondo: ${TERRENI[a.terreno||pista.base].nome}</span><span style="color:var(--giallo)">${a.castigo>0?'<span style="color:#ff7a6e">Taglio: motore limitato</span>':a.scia>.05?'In scia: -'+Math.round(a.scia*100)+'% aria':'&nbsp;'}</span>`;
+  const c=classifica(),sch=(a)=>`<b style="color:${a.tinta}">${c.indexOf(a)+1}º di 4</b><span>Giro ${Math.min(scelta.giri,Math.max(1,a.giro+1))} di ${scelta.giri}${a.fine!=null?', arrivato':''}</span><span>Ora ${ftm(conto>0?0:tempo-a.inizio)}</span><span>Migliore ${ftm(a.migliore)}</span><span>${a.sc.modello==='speciali'&&a.versione===2?'1.7 aspirato':a.sc.M.nome}</span><span>Fondo: ${TERRENI[a.terreno||pista.base].nome}</span><span style="color:var(--giallo)">${a.castigo>0?'<span style="color:#ff7a6e">Taglio: motore limitato</span>':a.scia>.05?'In scia: -'+Math.round(a.scia*100)+'% aria':'&nbsp;'}</span>`;
   $('s1').innerHTML=sch(auto[0]);
   $('s2').innerHTML=umani>1?sch(auto[1]):`<b>${ftm(tempo)}</b><span>${pista.nome}</span>${dina?`<span>${scritta()}</span>`:meteo==='sereno'?'':`<span>Meteo: ${nomeMeteo(meteo)}</span>`}<span>Record ${ftm(records[chiave()])}</span>`;
 }
@@ -3701,6 +3724,32 @@ formentera(x,y,s){ // dalla foto: pannello nero opaco, cifre bianche, scale a pu
   for(const [i,t] of ['≡D','(!)','⇔','≣D','✳'].entries())testo(t,x-186+i*22,y+59,9,'#5b6067');for(const [i,t] of ['🔋','🛢','N','(P)'].entries())if(t!=='🔋')testo(t,x-34+i*22,y+59,9,'#5b6067');
   rr(x-40,y+54,11,8,1,null,'#5b6067',1.2);testo('△',x+92,y+59,10,'#5b6067');pompa(x+72,y+59,'#5b6067',.55);rr(x+112,y+55,13,8,1,null,'#5b6067',1.2);
   marciaBox(x+178,y-6,s.m,G)},
+piuma(x,y,s){ // come la Siesta, ma con il fondo bianco: cifre blu scuro, lancette rosse e perni chiari
+  const P_=new Path2D(`M${x-92} ${y-84} L${x+92} ${y-84} Q${x+168} ${y-80} ${x+200} ${y-34} Q${x+222} ${y+10} ${x+196} ${y+48} Q${x+172} ${y+80} ${x+110} ${y+86} L${x-110} ${y+86} Q${x-172} ${y+80} ${x-196} ${y+48} Q${x-222} ${y+10} ${x-200} ${y-34} Q${x-168} ${y-80} ${x-92} ${y-84} Z`);
+  g.fillStyle='#121315';g.fill(P_);g.strokeStyle='#3c4046';g.lineWidth=5;g.stroke(P_);
+  const B='#1c2748',C='#d0262e',q={fondo:'#eceff1',segni:B,num:B,ago:C,ghiera:'#0a0a0b'};
+  const perno=(px,py,r,a,l)=>{disco(px,py,r,'#f7f8f9','#9aa3ad',1.4);g.strokeStyle=C;g.lineWidth=2.4;g.lineCap='round';g.beginPath();g.moveTo(px-Math.cos(a)*8,py-Math.sin(a)*8);g.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);g.stroke();g.lineCap='butt'}; // lancetta sopra il perno chiaro
+  quadrante(x-124,y+2,47,{...q,a0:145,a1:360,max:7,passo:1,minori:4,px:11,val:s.q*6.8});perno(x-124,y+2,5.5,(145+s.q*6.8/7*215)*D,38);testo('x 1000',x-124,y+24,8,B);
+  const ky=y-16,K=v=>(127+v/220*233)*D;disco(x,ky,64,'#0a0a0b','#0c1014',2);disco(x,ky,60,'#eceff1');
+  for(let v=20;v<=220;v+=5){const a=K(v),l=v%20?(v%10?3:5):8;g.strokeStyle=B;g.lineWidth=v%20?1:2.2;g.beginPath();g.moveTo(x+Math.cos(a)*58,ky+Math.sin(a)*58);g.lineTo(x+Math.cos(a)*(58-l),ky+Math.sin(a)*(58-l));g.stroke();
+    if(!(v%20)){const r=39+5.5*Math.abs(Math.sin(a));testo(v,x+Math.cos(a)*r,ky+Math.sin(a)*r,8.4,B)}}
+  testo('km/h',x,y-36,8.5,B);
+  rr(x-21,y+9,42,20,2,'#8fb09c','#0a0a0b',1.5);testo('045713',x-1,y+14.5,9,'#20261a',700);testo('128.4',x+4,y+23.5,8,'#20261a',700);disco(x+33,y+12,6,'#232528','#08080a',1.5);disco(x+33,y+12,3,'#101113');
+  perno(x,ky,6.5,K(Math.max(14,Math.min(222,s.kmh))),51);
+  // frecce spente fra gli strumenti
+  for(const l of [-1,1]){g.beginPath();g.moveTo(x+l*76,y-38);g.lineTo(x+l*66,y-44);g.lineTo(x+l*66,y-32);g.closePath();g.fillStyle='#1c2f22';g.fill();g.strokeStyle='#2c4a35';g.lineWidth=1;g.stroke()}
+  // benzina e temperatura nello stesso quadrante
+  const cx=x+124,cy=y+2;disco(cx,cy,51,'#0a0a0b','#0c1014',2);disco(cx,cy,47,'#eceff1');
+  const raggio=(px,py,r0,r1,a,w,c)=>{a*=D;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(px+Math.cos(a)*r0,py+Math.sin(a)*r0);g.lineTo(px+Math.cos(a)*r1,py+Math.sin(a)*r1);g.stroke()};
+  const lancetta=(px,py,l,a)=>{disco(px,py,6.5,'#f7f8f9','#9aa3ad',1);a*=D;const c=Math.cos(a),q=Math.sin(a);g.fillStyle=C;g.beginPath();g.moveTo(px-c*6-q*1.5,py-q*6+c*1.5);g.lineTo(px+c*l-q*.8,py+q*l+c*.8);g.lineTo(px+c*l+q*.8,py+q*l-c*.8);g.lineTo(px-c*6+q*1.5,py-q*6-c*1.5);g.closePath();g.fill()};
+  // benzina: cinque tacche a ventaglio, 0 e 1 sotto le estreme, pompa in basso a sinistra
+  const bx=cx-13.7,by=cy-7.5,Z=t=>228.5+83*t;for(let i=0;i<=4;i++)raggio(bx,by,i%2?24:22,i%2?28:28.6,Z(i/4),i%2?1.5:2.9,B);
+  testo('0',cx-33.5,cy-20.5,8.5,B);testo('1',cx+6.5,cy-20.5,8.5,B);pompa(cx-28,cy-1,s.fuel<.15?'#e07600':B,.86);
+  // temperatura dell'acqua: arco sottile fra il blocco bianco (fredda) e quello rosso (calda)
+  const zx=cx+17.3,zy=cy+17.5;arco(zx,zy,24.4,238,301,B,.9);raggio(zx,zy,20.6,24.8,238,.9,B);raggio(zx,zy,20.6,24.8,301,.9,B);arco(zx,zy,22.4,225,235,B,4.8);arco(zx,zy,22.4,304,314,'#d8372c',4.8);
+  termometro(cx+1.5,cy+26,B,1);
+  lancetta(bx,by,21.5,Z(cl(s.fuel)));lancetta(zx,zy,20,262);
+  g.save();g.translate(x,y+66);g.scale(.82,.82);marciaBox(0,0,s.m,'#ff4a45');g.restore()},
 siesta(x,y,s){ // dalla foto: mascherina ovale nera, tre strumenti con cifre bianche e lancette beige, display a cristalli liquidi in basso
   const P_=new Path2D(`M${x-92} ${y-84} L${x+92} ${y-84} Q${x+168} ${y-80} ${x+200} ${y-34} Q${x+222} ${y+10} ${x+196} ${y+48} Q${x+172} ${y+80} ${x+110} ${y+86} L${x-110} ${y+86} Q${x-172} ${y+80} ${x-196} ${y+48} Q${x-222} ${y+10} ${x-200} ${y-34} Q${x-168} ${y-80} ${x-92} ${y-84} Z`);
   g.fillStyle='#121315';g.fill(P_);g.strokeStyle='#3c4046';g.lineWidth=5;g.stroke(P_);
@@ -3875,7 +3924,7 @@ cavillac(x,y,s){V26.tutto(x,y,s,{...S26.dritta,fondo:'#1e1f22',filo:null,luci:['
   et:[[-55,47,'MFA'],[0,47,'MODE'],[55,47,'PU']]})}
 };
 Object.assign(MOD,VOL26);
-const PER_MODELLO={citta:[0,'d205','saxo','uno'],rally:['lancer',0,'escort','celica'],coupe:['zx',0,'m3','supra'],muscle:['mustang',0,'camaro','torino'],gt:['tesla','su7',0,'etron'],supercar:['fquaranta','caspita','p959','centodieci'],formula:['ferraglia','freccia','aston','redmule'],f26:['papaia','ferraglia26','mule26','stagno26','taylor26','alpestre','guglielmi','muli','hasso','audace','cavillac'],speciali:['siesta','formentera']};
+const PER_MODELLO={citta:[0,'d205','saxo','uno'],rally:['lancer',0,'escort','celica'],coupe:['zx',0,'m3','supra'],muscle:['mustang',0,'camaro','torino'],gt:['tesla','su7',0,'etron'],supercar:['fquaranta','caspita','p959','centodieci'],formula:['ferraglia','freccia','aston','redmule'],f26:['papaia','ferraglia26','mule26','stagno26','taylor26','alpestre','guglielmi','muli','hasso','audace','cavillac'],speciali:['siesta','formentera','piuma']};
 // giri massimi riportati alla scala del contagiri disegnato
 const VERO={citta:7000,rally:7800,coupe:8200,muscle:5600,gt:15000,supercar:7700,formula:12000,f26:12000,speciali:6200};
 function dati(c,dt){
