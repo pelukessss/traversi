@@ -1,0 +1,31 @@
+# Traversi, corse in derapata (beta)
+
+Gioco di corse visto dall'alto, tutto in una pagina: si apre nel browser, senza installare niente.
+
+## Comandi
+
+| | Giocatore 1 | Giocatore 2 | Joypad |
+|---|---|---|---|
+| Accelera | ↑ | W | RT |
+| Frena / retro | ↓ | S | LT |
+| Sterza | ← → | A D | Levetta sinistra |
+| Freno a mano | Maiusc destro | Spazio | A |
+| Ali (Monoposto 2026) | E | Q | X |
+
+C cambia vista, R ricomincia, Esc torna al menu. I tasti si cambiano in Impostazioni.
+
+## Segnalare un problema
+
+Scrivi pista, auto, meteo, browser e cosa è successo. Uno screenshot aiuta sempre.
+Se il gioco va a scatti: Impostazioni, "Registra log", fai un giro e copia il testo che appare.
+
+## Crediti
+
+- Mappe e tracciati © contributori di [OpenStreetMap](https://www.openstreetmap.org/copyright), licenza ODbL
+- Tracciati da [f1-circuits](https://github.com/bacinger/f1-circuits), licenza MIT
+- Tracciati da [racetrack-database](https://github.com/TUMFTM/racetrack-database), licenza LGPL-3.0
+- Altimetrie ricavate dalla telemetria di [TracingInsights](https://github.com/TracingInsights), licenza Apache-2.0
+
+I testi delle licenze sono nella cartella `licenze`.
+
+Progetto amatoriale. Auto, squadre e sponsor sono di fantasia e non sono collegati a nessun marchio reale.
