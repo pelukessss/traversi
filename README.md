@@ -22,6 +22,7 @@ Se il gioco va a scatti: Impostazioni, "Registra log", fai un giro e copia il te
 ## Crediti
 
 - Mappe e tracciati © contributori di [OpenStreetMap](https://www.openstreetmap.org/copyright), licenza ODbL
+- Uso del suolo di Selvazzano GP: Regione del Veneto, Carta della Copertura del Suolo 2020, licenza [IODL 2.0](https://www.dati.gov.it/iodl/2.0/)
 - Tracciati da [f1-circuits](https://github.com/bacinger/f1-circuits), licenza MIT
 - Tracciati da [racetrack-database](https://github.com/TUMFTM/racetrack-database), licenza LGPL-3.0
 - Altimetrie ricavate dalla telemetria di [TracingInsights](https://github.com/TracingInsights), licenza Apache-2.0
