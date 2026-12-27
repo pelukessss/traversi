@@ -894,7 +894,7 @@ function*passiPezzi(){
   if(!celFlusso)for(const p of pezzi){celRende(p);yield}
   else if(inGara){const da=[];celZona(pezzi,camx,camy,cv.width/celS,cv.height/celS,p=>{da.push(p)});for(const p of da){celRende(p);yield}} // cambio di scala in corsa: solo ciò che si vede
   else{const vw=cv.width/celS,vh=cv.height/celS; // al via: la zona di partenza e i primi 150 metri
-    for(let d=-48;d<=90;d+=6){const q=S[(d+S.length)%S.length];const da=[];celZona(pezzi,q.x,q.y,vw,vh,p=>{if(!p.dati)da.push(p)});for(const p of da){celRende(p);yield}}}
+    for(let d=-48;d<=90;d+=6){const q=S[(d+S.length)%S.length];const da=[];celZona(pezzi,q.x+Math.cos(q.a)*vw*.2,q.y+Math.sin(q.a)*vh*.2,vw*1.1,vh*1.1,p=>{if(!p.dati)da.push(p)});for(const p of da){celRende(p);yield}}}
   return pezzi;
 }
 const CEL_GRANDE=4e7,CEL_MEMORIA=6e7,CEL_MAX=420; // pixel di pista oltre i quali non si tiene tutto in memoria
@@ -925,7 +925,7 @@ function celAnticipa(vw,vh){
   const pz=sfondo.pezzi,N=S.length,t0=performance.now();if(celCorso&&(celCorso.pz!==pz||celCorso.s!==celS||celCorso.p.dati)){celCorso.g.restore();celCorso=null}
   let manca=null,vicino=999;
   for(const c of auto){if(!c.umano)continue;
-    for(let d=0;d<=210;d+=6){const q=S[((c.idx+d)%N+N)%N];if(celZona(pz,q.x,q.y,vw+120,vh+120,p=>{if(p.dati){p.uso=quadro;return false}if(d<vicino){vicino=d;manca=p}return true}))break}}
+    for(let d=0;d<=210;d+=6){const q=S[((c.idx+d)%N+N)%N];if(celZona(pz,q.x+(umani===1?Math.cos(q.a)*vw/2*AVANTI[0]:0),q.y+(umani===1?Math.sin(q.a)*vh/2*AVANTI[1]:0),vw+160,vh+160,p=>{if(p.dati){p.uso=quadro;return false}if(d<vicino){vicino=d;manca=p}return true}))break}}
   if(celCorso||manca){
     const quanto=conto>0?6:vicino<=36?6:vicino<=90?3.5:2; // millisecondi per fotogramma: di più solo se il riquadro sta per vedersi
     do{if(!celCorso){if(!manca||manca.dati)break;celAvvia(manca)}celPasso()}while(performance.now()-t0<quanto)}
@@ -2144,7 +2144,7 @@ function parti(){conCarica(scelta.pista,avvia)}
 function avvia(){
   if(!inCamp)try{localStorage.setItem('sbandata-scelta',JSON.stringify(scelta))}catch(e){}
   ascolto=null;vista=impost.vista;contaFps=impost.fps;if(impost.audio&&!audio)impostaAudio(true);for(const k in tasti)tasti[k]=false;
-  pausa=false;$('pausa').hidden=true;padUsato=[false,false];scegliMeteo();creaGara();risoluzione();pulisciPonti();stato='gara';$('velo').hidden=true;preparaMeteo();$('hud').hidden=false;
+  pausa=false;$('pausa').hidden=true;padUsato=[false,false];scegliMeteo();creaGara();risoluzione();mostrato=prossimo=camA=null;pulisciPonti();stato='gara';$('velo').hidden=true;preparaMeteo();$('hud').hidden=false;
   $('touch').hidden=!(matchMedia('(pointer:coarse)').matches&&umani===1);
   document.activeElement&&document.activeElement.blur();
   reg=null;if(regArmato)regAvvia();
@@ -2299,9 +2299,10 @@ function grafica(){ // {nome, cpu}: cpu vero se il browser disegna con il proces
 }
 // la scheda può essere presente e il browser disegnare lo stesso col processore: si vede solo cronometrando
 let pennello_=null;
-function pennello(){if(pennello_)return pennello_;const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.imageSmoothingQuality='high';
-  const giro=n=>{const t=performance.now();for(let i=0;i<n;i++){g.globalAlpha=.3;g.drawImage(b,-i,-i,1100,1100)}g.getImageData(0,0,1,1);return performance.now()-t};giro(1);const t=giro(6);a.width=b.width=1;return pennello_={ms:Math.round(t*10)/10,cpu:t>12}}
-const VERSIONE='beta 3'; // versione del gioco: si vede nel menu e nel log
+function pennello(){if(pennello_)return pennello_;
+  const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
+  prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
+const VERSIONE='beta 4'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -2508,7 +2509,7 @@ function sImpost(){
       nota(pads.length?'Grilletti e levetta sono progressivi. Il joypad guida il Giocatore 1, un secondo joypad il Giocatore 2. La tastiera resta sempre attiva.':'Funziona con i joypad Xbox, PlayStation e compatibili, via cavo o Bluetooth.')),
     h('div',{class:'sez'},riga('Ali 2026',sw('Con il tasto',!impost.aliAuto,()=>{impost.aliAuto=false}),sw('Automatiche',impost.aliAuto,()=>{impost.aliAuto=true})),
       nota('Le Monoposto 2026 aprono le ali nei rettilinei segnati dal cartello verde. Si chiudono da sole se freni o lasci il gas.')),
-    nota(grafica().cpu?'Il browser sta disegnando con il processore, non con la scheda grafica: accendi l’accelerazione hardware nelle impostazioni del browser e riavvialo.':(pennello().cpu?'Il browser vede la scheda grafica ma disegna il gioco con il processore: ':'Scheda grafica in uso: ')+grafica().nome.replace(/^ANGLE \((.*)\)$/,'$1')),
+    nota(grafica().cpu?'Il browser sta disegnando con il processore, non con la scheda grafica: accendi l’accelerazione hardware nelle impostazioni del browser e riavvialo.':'Scheda grafica in uso: '+grafica().nome.replace(/^ANGLE \((.*)\)$/,'$1')),
     h('div',{class:'sez'},riga('Diagnostica',sw('Mostra fotogrammi',impost.fps,()=>{impost.fps=contaFps=!impost.fps}),
       bott(regArmato?'Log pronto: parte con la gara':'Registra log',regArmato,()=>{regArmato=!regArmato;$('bLog').textContent=regArmato?'Log pronto: parti':'Registra log';disegnaMenu()},{id:'log'})))];
 }
@@ -2557,7 +2558,7 @@ let dtFoto=1/60;
 let reg=null,regArmato=false,regDis=[0,0,1];
 function regAvvia(){
   regArmato=false;contaFps=true;const q=$('gioco');
-  reg={righe:[],lunghi:[],t0:performance.now(),meta:{versione:VERSIONE,grafica:grafica().nome,disegno:pennello().cpu?'processore':'scheda grafica',disegnoMs:pennello().ms,ora:ora==null?'giorno':ora,giocatori:umani,risoluzione:impost.risol,scala:celS,densita:densita(),data:new Date().toISOString(),pista:pista.nome,auto:auto[0].sc.nome,guida:scelta.guida,meteo,dinamico:!!dina,browser:navigator.userAgent,dpr:devicePixelRatio,finestra:[innerWidth,innerHeight],tela:[q.width,q.height],tocco:matchMedia('(pointer:coarse)').matches,riquadri:sfondo.pezzi.length,nuclei:navigator.hardwareConcurrency,memoria:navigator.deviceMemory||null}};
+  reg={righe:[],lunghi:[],t0:performance.now(),meta:{versione:VERSIONE,grafica:grafica().nome,disegnoMs:pennello().ms,ora:ora==null?'giorno':ora,giocatori:umani,risoluzione:impost.risol,scala:celS,densita:densita(),data:new Date().toISOString(),pista:pista.nome,auto:auto[0].sc.nome,guida:scelta.guida,meteo,dinamico:!!dina,browser:navigator.userAgent,dpr:devicePixelRatio,finestra:[innerWidth,innerHeight],tela:[q.width,q.height],tocco:matchMedia('(pointer:coarse)').matches,riquadri:sfondo.pezzi.length,nuclei:navigator.hardwareConcurrency,memoria:navigator.deviceMemory||null}};
   try{reg.oss=new PerformanceObserver(l=>l.getEntries().forEach(e=>reg&&reg.lunghi.push([Math.round(e.startTime-reg.t0),Math.round(e.duration)])));reg.oss.observe({entryTypes:['longtask']})}catch(e){}
   $('bLog').textContent='Registro… (1 giro)';
 }
@@ -3224,33 +3225,41 @@ function preparaVelo(z){
   velo={pista:S,tipo,w,h,z,cx:camx,cy:camy,x:Math.round((camx*z-W_/2)/2)*2/z,y:Math.round((camy*z-H_/2)/2)*2/z,lw:W_/z,lh:H_/z}; // sempre sugli stessi punti dello schermo: rifarlo non cambia un pixel
   dipingiVelo(velo,W_,H_,z,veloA,veloB,mas);evento|=1}
 // il tempo a terra si fonde nei riquadri dello sfondo: si rifà solo quando cambia davvero, pochi riquadri per fotogramma
-const cotti=new Map(),COTTI_MAX=130,COTTURE=3;let cottiDi=null,cottiLiberi=[],mosM=null;
-function livelloSuolo(){ // null = sereno
-  if(stato==='menu')return null;const q=mq,passo=(v,n)=>dina?Math.round(v*n)/n:v;
-  if(!q.p&&!q.g&&!q.s&&!q.n)return null;
-  preparaMeteo();const buio=buioCielo().map(v=>dina?Math.min(255,Math.round(v/2)*2):v),g=q.s?0:passo(Math.min(1,q.g),48),b=q.s&&dina?passo(q.b,24):0,tipo=tipoVelo(),forza=(255-Math.min(...buio))/255+g;
-  if(!q.s&&g<.01&&Math.min(...buio)>=254)return null;
-  return{k:[tipo,buio,g,b].join(),tipo,buio,g,b,neve:!!q.s,lieve:!q.s&&forza<.12};
+const cotti=new Map(),COTTI_MAX=130,COTTURE=4;let cottiDi=null,cottiLiberi=[],mosM=null;
+const SERENO_={k:'sereno',zero:true,buio:[255,255,255],g:0,b:0};let mostrato=null,prossimo=null; // livello in vista su tutti i riquadri, e quello in preparazione
+function livelloSuolo(){
+  if(stato==='menu')return SERENO_;const q=mq,passo=(v,n)=>dina?Math.round(v*n)/n:v;
+  if(!q.p&&!q.g&&!q.s&&!q.n)return SERENO_;
+  preparaMeteo();const buio=buioCielo().map(v=>dina?Math.min(255,Math.round(v/2)*2):v),g=q.s?0:passo(Math.min(1,q.g),48),b=q.s&&dina?passo(q.b,24):0,tipo=tipoVelo();
+  if(!q.s&&g<.01&&Math.min(...buio)>=254)return SERENO_;
+  return{k:[tipo,buio,g,b].join(),tipo,buio,g,b,neve:!!q.s};
 }
 function cuoci(p,L){
   if(cottiDi!==sfondo.pezzi){cottiDi=sfondo.pezzi;cottiLiberi.push(...cotti.values());cotti.clear()}
   let t=cotti.get(p);if(!t){
     if(cotti.size>=COTTI_MAX){let v=null;for(const [q,u] of cotti)if(u.uso<quadro-1&&(!v||u.uso<v[1].uso))v=[q,u];if(v){cotti.delete(v[0]);cottiLiberi.push(v[1])}}
-    t=cottiLiberi.pop();if(!t){const c=()=>document.createElement('canvas');t={c:c(),A:c(),B:c()};evento|=4}t.tipo=null;cotti.set(p,t)}
-  const f=carica(p),w=f.width,h=f.height;if(t.c.width!==w||t.c.height!==h){t.c.width=w;t.c.height=h}
+    t=cottiLiberi.pop();if(!t){const c=()=>document.createElement('canvas');t={v:[{c:c(),k:''}],A:c(),B:c()};evento|=4}t.tipo=null;t.v.forEach(v=>v.k='');cotti.set(p,t)}
+  const f=carica(p),w=f.width,h=f.height;t.uso=quadro;
+  // si riscrive la versione che non è in vista
+  let v=t.v.find(v=>v.k===L.k)||t.v.find(v=>!v.k||v.k!==(mostrato&&mostrato.k)&&v.k!==(prossimo&&prossimo.k));if(!v){v={c:document.createElement('canvas'),k:''};t.v.push(v);evento|=4}
+  if(v.c.width!==w||v.c.height!==h){v.c.width=w;v.c.height=h}
   if((L.neve||L.g)&&t.tipo!==L.tipo){if(!mosM)mosM=document.createElement('canvas');const z=w/(p.w||w);dipingiVelo({x:p.x,y:p.y,lw:p.w||w,lh:p.h||h},w,h,z,t.A,t.B,mosM);t.tipo=L.tipo}
-  const g=t.c.getContext('2d',{alpha:false});g.globalAlpha=1;g.globalCompositeOperation='copy';g.drawImage(f,0,0);g.globalCompositeOperation='source-over';
+  const g=v.c.getContext('2d',{alpha:false});g.globalAlpha=1;g.globalCompositeOperation='copy';g.drawImage(f,0,0);g.globalCompositeOperation='source-over';
   if(L.neve){g.globalAlpha=L.tipo==='tormenta'?.86:.8;g.drawImage(t.A,0,0);if(L.b){g.globalAlpha=.31*L.b;g.fillStyle='#f1f5f9';g.fillRect(0,0,w,h)}g.globalAlpha=1}
   if(Math.min(...L.buio)<254){g.globalCompositeOperation='multiply';g.fillStyle=`rgb(${L.buio})`;g.fillRect(0,0,w,h)}
   if(L.g>.01){g.globalCompositeOperation='multiply';g.globalAlpha=L.g;g.drawImage(t.A,0,0);g.globalCompositeOperation='screen';g.globalAlpha=.24*L.g;g.drawImage(t.B,0,0,w,h);g.globalAlpha=1}
-  g.globalCompositeOperation='source-over';t.k=L.k;t.uso=t.fatto=quadro;evento|=1;return t.c;
+  g.globalCompositeOperation='source-over';v.k=L.k;evento|=1;return v.c;
 }
-function suoloCotto(p,L){const t=cottiDi===sfondo.pezzi&&cotti.get(p);if(t){t.uso=quadro;return t.c}return L.lieve?carica(p):cuoci(p,L)}
-function rinfresca(L,vis,vicino){ // i più vecchi prima; poi, se avanza tempo, uno di quelli che stanno per vedersi
-  const v=vis.map(p=>[p,cotti.get(p)]).filter(([,t])=>!t||t.k!==L.k).sort((a,b)=>(a[1]?a[1].fatto:0)-(b[1]?b[1].fatto:0)),n=conto>0?8:COTTURE;v.slice(0,n).forEach(([p])=>cuoci(p,L));
-  if(v.length<n){const p=vicino.find(p=>!cotti.has(p));if(p)cuoci(p,L)}
+const giaCotto=(p,L)=>{p.uso=quadro;if(L.zero)return p.c;const t=cottiDi===sfondo.pezzi&&cotti.get(p);if(!t)return null;t.uso=quadro;const v=t.v.find(v=>v.k===L.k);return v?v.c:null};
+const suoloCotto=(p,L)=>L.zero?carica(p):giaCotto(p,L)||cuoci(p,L); // in vista c'è solo il livello mostrato, mai uno vecchio
+function rinfresca(L,vicini){ // vicini: riquadri in vista e quelli che stanno per esserlo
+  let n=COTTURE;
+  if(!prossimo&&L.k!==mostrato.k)prossimo=L;
+  if(prossimo){for(const p of vicini)if(!giaCotto(p,prossimo)){if(n--<=0)return;cuoci(p,prossimo)}
+    mostrato=prossimo;prossimo=null;return}
+  const p=vicini.find(p=>!giaCotto(p,mostrato));if(p)cuoci(p,mostrato);
 }
-const tonoSuolo=(c,L)=>{if(!L||!/^#[0-9a-f]{6}$/i.test(c))return c;const k=L.neve?(L.tipo==='tormenta'?.86:.8):0;return`rgb(${rgb(c).map((v,i)=>Math.round(mescola(v,[241,245,249][i],k)*L.buio[i]/255))})`};
+const tonoSuolo=(c,L)=>{if(!L||L.zero||!/^#[0-9a-f]{6}$/i.test(c))return c;const k=L.neve?(L.tipo==='tormenta'?.86:.8):0;return`rgb(${rgb(c).map((v,i)=>Math.round(mescola(v,[241,245,249][i],k)*L.buio[i]/255))})`};
 // oltre il bordo della mappa non ci sono strade: né bagnate né innevate
 function soloMappa(g){const E=1e5;g.clearRect(-E,-E,E,3*E);g.clearRect(W,-E,E,3*E);g.clearRect(-E,-E,3*E,E);g.clearRect(-E,H,3*E,E)}
 function dipingiVelo(V,W_,H_,z,cA,cB,cM){
@@ -3464,7 +3473,7 @@ function zonaVista(z,col,fitto,largo,forza=1){ // zona visibile irregolare e sfu
     const q=16,lw=Math.ceil(w/q)+2,lh=Math.ceil(h/q)+2;if(lay.width!==lw||lay.height!==lh){lay.width=lw;lay.height=lh}
     const g=lay.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,lw,lh);g.fillStyle=`rgba(${col},${fitto})`;g.fillRect(0,0,lw,lh);g.globalCompositeOperation='destination-out';
     const R=(pista.w>2400?660:475)*z/q*largo,foro=(x,y,r,a)=>{g.globalAlpha=a;g.drawImage(bucoI,x-r,y-r,r*2,r*2)};if(!bucoI)buco();g.imageSmoothingEnabled=true;
-    for(const c of auto){if(!c.umano)continue;const v=Math.hypot(c.vx,c.vy)||1,av=Math.min(1,v/30)*R*.15,X=((c.x-camx)*z+w/2)/q+c.vx/v*av,Y=((c.y-camy)*z+h/2)/q+c.vy/v*av;
+    for(const c of auto){if(!c.umano)continue;const v=Math.hypot(c.vx,c.vy)||1,av=Math.min(1,v/30),k_=c.nebX==null||Math.hypot(c.x-c.nebU,c.y-c.nebV)>200?1:1-Math.exp(-dtFoto*2.2);c.nebX=(c.nebX||0)+(c.vx/v*av-(c.nebX||0))*k_;c.nebY=(c.nebY||0)+(c.vy/v*av-(c.nebY||0))*k_;c.nebU=c.x;c.nebV=c.y;const X=((c.x-camx)*z+w/2)/q+c.nebX*R*.15,Y=((c.y-camy)*z+h/2)/q+c.nebY*R*.15;
       foro(X,Y,R*.62,.72);for(let k=0;k<9;k++){const a=k*.698+mT*.05*(k%2?1:-1)+cas_(k)*.6,d=R*(.16+.16*cas_(k+.4)+.05*Math.sin(mT*.5+k*2));foro(X+Math.cos(a)*d,Y+Math.sin(a)*d*.85,R*(.22+.16*cas_(k+.7)),.13)}}
     const N_=telaNebbia();N_.globalAlpha=forza;N_.drawImage(lay,0,0,lw*q,lh*q)
 }
@@ -3529,17 +3538,26 @@ cx.quadraticCurveTo((x+xe)/2-uy*onda,(y+ye)/2+ux*onda,xe,ye);cx.stroke()}}
     siglaAuto(c)
   }
 }
+// da soli l'auto sta indietro sullo schermo, dalla parte opposta a dove va: si vede più strada. Lo spostamento è dolce, senza strappi in urti e testacoda
+let camA=null;const AVANTI=matchMedia('(pointer:coarse)').matches?[.28,.28]:[.42,.5]; // quota di mezzo schermo, in orizzontale e in verticale
+function avanti_(c,hw,hh){
+  const v=Math.hypot(c.vx,c.vy),hx=Math.cos(c.a),hy=Math.sin(c.a),retro=v>2&&c.vx*hx+c.vy*hy<0,N=S.length;let dx=hx,dy=hy;
+  if(!retro&&v>6){const k=Math.min(1,(v-6)/12);dx+=(c.vx/v-hx)*k;dy+=(c.vy/v-hy)*k} // in derapata conta dove si va, non dove punta il muso
+  const q=S[c.idx];if(!retro&&q&&dx*Math.cos(q.a)+dy*Math.sin(q.a)>.2){const u=S[(c.idx+Math.round(Math.max(14,Math.min(48,v*.8))))%N],ux=u.x-c.x,uy=u.y-c.y,l=Math.hypot(ux,uy)||1;dx=dx*.55+ux/l*.45;dy=dy*.55+uy/l*.45} // sbircia già dentro la curva
+  const l=Math.hypot(dx,dy)||1,f=(retro?.25:.6+.4*Math.min(1,v/35))/Math.max(1,l),mx=dx*f*AVANTI[0]*hw,my=dy*f*AVANTI[1]*hh;
+  if(!camA)camA=[mx,my,mx,my];const k=1-Math.exp(-dtFoto*2.7);camA[0]+=(mx-camA[0])*k;camA[1]+=(my-camA[1])*k;camA[2]+=(camA[0]-camA[2])*k;camA[3]+=(camA[1]-camA[3])*k;return[camA[2],camA[3]]}
 function scena(){
   fontSigla=fontSigla||'900 24px '+getComputedStyle(document.body).getPropertyValue('--display');
   const cw=cv.width,ch=cv.height,d=densita();
   cx.setTransform(1,0,0,1,0,0);
   const intera=vista==='intera'||stato!=='gara';
   let z=Math.min(cw/W,ch/H),tx=W/2,ty=H/2;
-  if(!intera){const h=auto.filter(c=>c.umano);tx=h.reduce((s,c)=>s+c.x+c.vx*.25,0)/h.length;ty=h.reduce((s,c)=>s+c.y+c.vy*.25,0)/h.length;
+  if(!intera){const h=auto.filter(c=>c.umano);tx=h.reduce((s,c)=>s+c.x+c.vx*PXM/8,0)/h.length;ty=h.reduce((s,c)=>s+c.y+c.vy*PXM/8,0)/h.length; // l'anticipo annulla il ritardo della telecamera
     z=Math.max(z,Math.min(cw,ch)/(pista.w>2400?660:475));
     if(h.length>1)z=Math.max(Math.min(cw/W,ch/H),Math.min(z,cw/(Math.abs(h[0].x-h[1].x)+260),ch/(Math.abs(h[0].y-h[1].y)+260)))}
+  if(!intera&&umani===1){const [ax,ay]=avanti_(auto.find(c=>c.umano),cw/2/z,ch/2/z);tx+=ax;ty+=ay}else camA=null;
   const segue=intera?1:1-Math.exp(-dtFoto*8);camx+=(tx-camx)*segue;camy+=(ty-camy)*segue;
-  if(camx-cw/2/z<0||camy-ch/2/z<0||camx+cw/2/z>W||camy+ch/2/z>H){cx.fillStyle=tonoSuolo(!!pista.osm?suoloDi()[0]:pista.terra,z<=(sfondo.mini.z||RIDOTTA)*1.25?null:livelloSuolo());cx.fillRect(0,0,cw,ch)}
+  if(camx-cw/2/z<0||camy-ch/2/z<0||camx+cw/2/z>W||camy+ch/2/z>H){cx.fillStyle=tonoSuolo(!!pista.osm?suoloDi()[0]:pista.terra,z<=(sfondo.mini.z||RIDOTTA)*1.25?null:mostrato||livelloSuolo());cx.fillRect(0,0,cw,ch)}
   if(reg)regDis=[auto[0].x,auto[0].y,z];
   cx.setTransform(z,0,0,z,Math.round(cw/2-camx*z),Math.round(ch/2-camy*z));
   const vx0=camx-cw/2/z,vy0=camy-ch/2/z,vx1=camx+cw/2/z,vy1=camy+ch/2/z;
@@ -3547,10 +3565,10 @@ function scena(){
   quadro++;
   let cotto=false;if(z<=(sfondo.mini.z||RIDOTTA)*1.25)cx.drawImage(sfondo.mini,0,0,W,H);
   else{const cel=sfondo.pezzi[0].cel;if(cel){celScala();cx.imageSmoothingEnabled=Math.abs(z/celS-1)>1e-3}// i bordi cadono su pixel interi: niente fessure fra un riquadro e l'altro
-    const L=livelloSuolo(),vis=[];cotto=true;const {e:te,f:tf}=cx.getTransform();cx.setTransform(1,0,0,1,0,0);for(const p of sfondo.pezzi)if(visibile(p)){vis.push(p);const c=L?suoloCotto(p,L):carica(p),x=Math.round(p.x*z+te),y=Math.round(p.y*z+tf);cx.drawImage(c,x,y,Math.round((p.x+(p.w||c.width))*z+te)-x,Math.round((p.y+(p.h||c.height))*z+tf)-y)}
+    const L=livelloSuolo();mostrato=stato!=='menu'&&mostrato||L;cotto=true;const {e:te,f:tf}=cx.getTransform();cx.setTransform(1,0,0,1,0,0);for(const p of sfondo.pezzi)if(visibile(p)){const c=suoloCotto(p,mostrato),x=Math.round(p.x*z+te),y=Math.round(p.y*z+tf);cx.drawImage(c,x,y,Math.round((p.x+(p.w||c.width))*z+te)-x,Math.round((p.y+(p.h||c.height))*z+tf)-y)}
     cx.setTransform(z,0,0,z,te,tf);cx.imageSmoothingEnabled=true;
     if(cel)celAnticipa(cw/z,ch/z);const avanti=sfondo.pezzi.find(p=>!p.c&&(!cel||p.dati)&&visibile(p,!!pista.osm?260:300));if(avanti)carica(avanti); // uno per volta, prima che serva
-    if(L)rinfresca(L,vis,sfondo.pezzi.filter(p=>p.c&&visibile(p,260)))}
+    if(!L.zero||!mostrato.zero||prossimo)rinfresca(L,sfondo.pezzi.filter(p=>p.c&&visibile(p,260)))}
   if(segni.size){cx.globalAlpha=cotto&&mq.s?.3:1;const {e:te,f:tf}=cx.getTransform();cx.setTransform(1,0,0,1,0,0);for(const p of segni.values())if(visibile(p)){const uno=Math.abs(z/p.s-1)<1e-3;cx.imageSmoothingEnabled=!uno;cx.drawImage(p.c,Math.round(p.x*z+te),Math.round(p.y*z+tf),uno?SEGNO:p.w*z,uno?SEGNO:p.h*z)}cx.setTransform(z,0,0,z,te,tf);cx.globalAlpha=1}
   cx.imageSmoothingEnabled=true;if(stato!=='menu')meteoSuolo(z,cotto);
   if(volanti.length)disegnaVolanti(vx0,vy0,vx1,vy1);
