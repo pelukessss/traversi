@@ -400,18 +400,21 @@ function trovaSpigoli(out){
 // una casa che col marciapiede ad angolo finirebbe sotto la transenna arretra di quanto basta
 function spostaCase(S){const K=pista.osm.case,bordo=a=>{const o=[];for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1],u=a[(i+2)%a.length],v=a[(i+3)%a.length],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/8));for(let k=0;k<n;k++)o.push([x+(u-x)*k/n,y+(v-y)*k/n])}return o},
     dentro=(a,x,y)=>{let d=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)if((a[i+1]>y)!==(a[j+1]>y)&&x<(a[j]-a[i])*(y-a[i+1])/(a[j+1]-a[i+1])+a[i])d=!d;return d},
-    urta=(a,b)=>bordo(a).some(([x,y])=>dentro(b,x,y))||bordo(b).some(([x,y])=>dentro(a,x,y));
-  let n=0;for(const s of S.spigoli)for(const k of K){let a=k[1];if(!a.some((v,i)=>!(i%2)&&Math.hypot(v-s.x,a[i+1]-s.y)<500))continue;
-    const male=(b,m)=>bordo(b).some(([x,Y])=>[0,14,28].some(h=>{const y=Y+h;return S.spigoli.some(s=>Math.abs(x-s.x)<450&&Math.abs(y-s.y)<450&&nelloSpigolo(s,x,y,s.m+m))})),prima=male(a,7);if(!prima)continue;
-    const vic=K.filter(c=>c!==k&&Math.hypot(c[1][0]-a[0],c[1][1]-a[1])<700),gia=vic.filter(c=>urta(a,c[1])),pista_=S.filter(q=>Math.hypot(q.x-a[0],q.y-a[1])<700),ok=b=>!male(b,7)&&!vic.some(c=>!gia.includes(c)&&urta(b,c[1]))&&!bordo(b).some(([x,y])=>pista_.some(q=>Math.hypot(q.x-x,q.y-y)<q.muro+5)),
+    urta=(a,b)=>bordo(a).some(([x,y])=>dentro(b,x,y))||bordo(b).some(([x,y])=>dentro(a,x,y)),
+    Q=200,G=new Map();S.forEach(q=>{const k=Math.floor(q.x/Q)+','+Math.floor(q.y/Q);(G.get(k)||G.set(k,[]).get(k)).push(q)});
+  const via=(x,y,m)=>{const u=Math.floor(x/Q),v=Math.floor(y/Q);for(let j=v-1;j<=v+1;j++)for(let i=u-1;i<=u+1;i++)for(const q of G.get(i+','+j)||[])if((q.x-x)**2+(q.y-y)**2<(q.muro+m)**2&&!q.ponte)return true;return false};
+  let n=0;for(const k of K){const a=k[1];let vicina=false;for(let i=0;i<a.length&&!vicina;i+=2)vicina=via(a[i],a[i+1],70)||S.spigoli.some(s=>Math.hypot(a[i]-s.x,a[i+1]-s.y)<450);if(!vicina)continue;
+    const z=k[0]===1?17:altezzaCasa(k[0],a),quote=[0,z/2,z+3], // la transenna non deve passare davanti alla facciata
+      male=b=>bordo(b).some(([x,Y])=>quote.some(h=>via(x,Y+h,3)||S.spigoli.some(s=>Math.abs(x-s.x)<450&&Math.abs(Y+h-s.y)<450&&nelloSpigolo(s,x,Y+h,s.m+4))));if(!male(a))continue;
+    const vic=K.filter(c=>c!==k&&Math.hypot(c[1][0]-a[0],c[1][1]-a[1])<700),gia=vic.filter(c=>urta(a,c[1])),ok=b=>!male(b)&&!vic.some(c=>!gia.includes(c)&&urta(b,c[1])),
       X=a.filter((v,i)=>!(i%2)),Y=a.filter((v,i)=>i%2),cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2;let fatto=null;
     cerca:for(const z of [1,.92,.84,.76,.68,.6,.5])for(let d=0;d<=54;d+=6)for(let g=0;g<16;g++){const b=a.map((v,i)=>i%2?cy+(v-cy)*z+Math.sin(g*.3927)*d:cx+(v-cx)*z+Math.cos(g*.3927)*d);if(ok(b)){fatto=b.map(v=>Math.round(v*10)/10);break cerca}if(!d)break}
     if(fatto){k[1]=fatto;n++}}
-  return n}
+  return S.caseMosse=n}
 // tribune e gazebo accanto a uno spigolo: scorrono lungo la via, o si allontanano, finché non stanno fuori dalla pista
-function accantoSpigolo(i,l,u,v,messi){const N=S.length;if(!S.spigoli?.length)return[i,l];
+function accantoSpigolo(i,l,u,v,messi){const N=S.length;if(!S.spigoli?.length)return[i,l];const Q0=S[(i+N)%N],pt=(j,f)=>{const q=S[(j+N)%N],d=f(q.muro);return[q.x-Math.sin(q.a)*d,q.y+Math.cos(q.a)*d]},tolte=[...[0,1,2,3,4,5].map(k=>pt(-34+k*11,m=>m+62)),...[0,1,2].map(k=>pt(-24+k*22,m=>-m-66))],case_=pista.osm.case.map(c=>c[1]).filter(a=>Math.hypot(a[0]-Q0.x,a[1]-Q0.y)<900&&!a.some((v,j)=>!(j%2)&&tolte.some(([x,y])=>Math.hypot(v-x,a[j+1]-y)<75))); // le case tolte per fare posto non contano
   for(let e=0;e<=64;e+=8)for(const di of [0,3,-3,6,-6,9,-9,12,-12,15,-15,18,-18,21,-21]){const q=S[(i+di+N)%N];if(q.ang)continue;const d=l+Math.sign(l)*e,x=q.x-Math.sin(q.a)*d,y=q.y+Math.cos(q.a)*d,c=Math.cos(q.a),n=Math.sin(q.a);let ok=!messi.some(m=>Math.hypot(m[0]-x,m[1]-y)<u*2+6);
-    for(let a=-1;a<=1&&ok;a+=.25)for(const b of [-1,0,1]){const X=x+a*u*c-b*v*n,Y=y+a*u*n+b*v*c;if(S.spigoli.some(s=>Math.abs(X-s.x)<450&&Math.abs(Y-s.y)<450&&nelloSpigolo(s,X,Y,s.m+6))){ok=false;break}}
+    for(let a=-1;a<=1&&ok;a+=.25)for(const b of [-1,0,1]){const X=x+a*u*c-b*v*n,Y=y+a*u*n+b*v*c;if(S.spigoli.some(s=>Math.abs(X-s.x)<450&&Math.abs(Y-s.y)<450&&nelloSpigolo(s,X,Y,s.m+6))||case_.some(k=>[0,-8,-17].some(h=>dentroPoli(k,X,Y+h)))){ok=false;break}}
     if(ok){messi.push([x,y]);return[i+di,d]}}
   return null}
 const versoSpigolo=(s,k,x,y)=>((x-s.x)*s.tx+(y-s.y)*s.ty)*(k?1:-1)>-.01; // il punto sta dalla parte della sua via
@@ -599,7 +602,7 @@ function fondoCitta(g,rnd){ // strade vere chiuse per la gara: paese a est del f
 // per ogni punto della pista, a sinistra e a destra: c'è il gradino del marciapiede?
 function segnaGradini(c_e){for(const q of S)q.gradino=[-1,1].map(l=>c_e(q,q.x-Math.sin(q.a)*l*(HALF+10),q.y+Math.cos(q.a)*l*(HALF+10)))}
 // circuiti cittadini: si urta solo ciò che si vede. solidi = segmenti [x1,y1,x2,y2,spessore]; volanti = coni e cartelli
-let folla=[],teliV=[],caseViste=[];let solidi=[],volanti=[],griglia_s=new Map(),spriteCartello;
+let folla=[],teliV=[],caseViste=[],faccViste=[];let solidi=[],volanti=[],griglia_s=new Map(),spriteCartello;
 const CELLA=96;
 function seg(x1,y1,x2,y2,r,h=0){solidi.push([x1,y1,x2,y2,r,h])} // h: quota
 function rett(x,y,a,x0,y0,w,h){const c=Math.cos(a),n=Math.sin(a),P=[[x0,y0],[x0+w,y0],[x0+w,y0+h],[x0,y0+h]].map(([u,v])=>[x+c*u-n*v,y+n*u+c*v]);
@@ -701,7 +704,7 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
   const varco={},divise=[],dividi=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.round(L/10),mx=(x0+x1)/2,my=(y0+y1)/2;
     if(L<60||L>420||divise.some(([a,b])=>Math.hypot(a-mx,b-my)<90))return;
     for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n;if(S.some(o=>Math.hypot(o.x-x,o.y-y)<62))return}
-    divise.push([mx,my]);seg(x0,y0,x1,y1,4);for(let k=1;k<n;k++){g.save();g.translate(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n);g.rotate(Math.atan2(y1-y0,x1-x0));muroPixel(g,'via',k);g.restore()}};
+    divise.push([mx,my,x0,y0,x1,y1]);seg(x0,y0,x1,y1,4);for(let k=1;k<n;k++){g.save();g.translate(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n);g.rotate(Math.atan2(y1-y0,x1-x0));muroPixel(g,'via',k);g.restore()}};
   for(const l of [-1,1])for(const {q,i,x,y,a:a_} of bordoPista(l,2)){{if(inRotonda(x,y)){q.aperto=true;continue}
     if(S.some((o,j)=>j%3===0&&Math.min(Math.abs(i-j),N-Math.abs(i-j))>40&&Math.hypot(o.x-x,o.y-y)<o.muro-4)||S.spigoli.some(s=>s!==q.ang&&Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,s.m-4))){q.aperto=true;varco[l]=varco[l]||prima[l>0?1:0];continue}
     if(varco[l]){dividi(...varco[l],x,y);varco[l]=null}
@@ -714,9 +717,11 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
     else if(i%3===0){g.fillStyle='#4b3620';g.fillRect(-3,-3,7,7)}else{g.fillStyle='#8a6a44';g.fillRect(-6,-1,12,3)}
     g.restore()}}
   // balle di fieno all'esterno delle curve, coni davanti alle vie chiuse
-  for(const s of S.spigoli)bordoPista(s.fuori,-9).filter(e=>e.s===s&&Math.hypot(e.x-s.punta(s.fuori*s.m)[0],e.y-s.punta(s.fuori*s.m)[1])<230).forEach((e,k)=>{if(k%3===1)balla(e.x,e.y,e.a)});
+  const balleOk=(s,e)=>!S.spigoli.some(o=>o!==s&&Math.abs(e.x-o.x)<420&&Math.abs(e.y-o.y)<420&&nelloSpigolo(o,e.x,e.y,o.m-18))&&!S.some((o,j)=>Math.min(Math.abs(e.i-j),N-Math.abs(e.i-j))>40&&Math.hypot(o.x-e.x,o.y-e.y)<o.muro-18)
+    &&!divise.some(([,,a,b,c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((e.x-a)*u+(e.y-b)*v)/(u*u+v*v)));return Math.hypot(e.x-a-t*u,e.y-b-t*v)<30});
+  for(const s of S.spigoli)bordoPista(s.fuori,-9).filter(e=>e.s===s&&balleOk(s,e)&&Math.hypot(e.x-s.punta(s.fuori*s.m)[0],e.y-s.punta(s.fuori*s.m)[1])<230).forEach((e,k)=>{if(k%3===1)balla(e.x,e.y,e.a)});
   S.forEach((q,i)=>{if(q.curva&&!q.ang&&!q.ponte&&i%3===0&&!inRotonda(...punto(q,q.curva*(q.muro-8)))){const [x,y]=punto(q,q.curva*(q.muro-8));balla(x,y,q.a)}
-    if(i%2===0&&!q.ang)for(const l of [-1,1]){const [x,y]=punto(q,l*(q.muro-14));if(suVia(...punto(q,l*(q.muro+8)),40)&&!q.ponte&&!inRotonda(x,y))cono(x,y)}});
+    if(i%2===0&&!q.ang)for(const l of [-1,1]){const [x,y]=punto(q,l*(q.muro-14));if(suVia(...punto(q,l*(q.muro+8)),40)&&!q.ponte&&!inRotonda(x,y)&&!S.spigoli.some(s=>Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,HALF+6)))cono(x,y)}});
   // pubblico assiepato dietro le protezioni
   const colori=['#e8483f','#ffc531','#3fc1e8','#f4f6f8','#b07cff','#2c3440','#54c06a'];
   S.forEach((q,i)=>{if(q.ponte||!(q.paese?i%2===0:q.curva&&i%3===0))return;for(const l of [-1,1])if(rnd()<.55)for(let k=0;k<4;k++){const [x,y]=punto(q.ang?{x:q.X,y:q.Y,a:q.A}:q,l*(q.muro+(i<40||i>S.length-38?21:12)+rnd()*30));
@@ -1220,7 +1225,7 @@ function svMuri(g,P,z,colore,passo,finestra){
   let A=0;P.forEach(([x,y],i)=>{const [u,v]=P[(i+1)%P.length];A+=x*v-u*y});const verso=A>0?1:-1;
   P.forEach(([x,y],i)=>{const [u,v]=P[(i+1)%P.length],l=Math.hypot(u-x,v-y)||1,nx=verso*(v-y)/l,ny=-verso*(u-x)/l;if(ny<=.03)return;
     cFill(g,[[x,y],[u,v],[u,v+z],[x,y+z]],celMix(colore,nx>.35?-.34:nx<-.35?0:-.16));
-    if(l>passo&&celS>.3){const n=Math.floor(l/passo);for(let k=0;k<n;k++){const t=(k+.5)/n;finestra(x+(u-x)*t,y+(v-y)*t,k,n)}}
+    if(l>passo&&celS>.3){const n=Math.floor(l/passo),d=u>x?1:-1;for(let k=0;k<n;k++){const t=(k+.5)/n;g.save();g.transform(d*(u-x)/l,d*(v-y)/l,0,1,x+(u-x)*t,y+(v-y)*t);finestra(0,0,k,n);g.restore()}}
     cLine(g,x,y+z,u,v+z,'#2b241c70',1)});
 }
 function svCapannone(g,a,n){
@@ -1237,12 +1242,29 @@ function svCapannone(g,a,n){
     for(let k=0;k<Math.min(7,L*K/9000);k++){const x=u0+L*(.12+.76*mcCaso(k,a[0])),y=v0+K*(.12+.76*mcCaso(a[1],k));cRect(g,x+3,y+4,13,10,OMBRA);cRect(g,x,y,13,10,'#cfd3d6',1.5);cDisco(g,x+6.5,y+5,3,'#6b7076')}
     g.restore();cPath(g,Q);g.lineJoin='miter';g.strokeStyle='#dedbd1';g.lineWidth=3;g.stroke();g.strokeStyle='#2c201a80';g.lineWidth=.7;g.stroke()});
 }
+/* facciate: porte e finestre appoggiate al muro, tutte nella stessa scala (circa 3,7 punti al metro) */
+const SV_SCURI=['#4f6f4c','#6b4a34','#5b6d78','#7a3f34','#8a8274'],altezzaCasa=(t,a)=>{if(t===2)return 20;let x=0,y=0;const n=a.length/2;for(let i=0;i<a.length;i+=2){x+=a[i]/n;y+=a[i+1]/n}let r=0;for(let i=0;i<a.length;i+=2)r=Math.max(r,Math.hypot(a[i]-x,a[i+1]-y));return r<26?6:12};
+// muri che si vedono (verso sud): inizio, direzione, lunghezza
+function muriVisti(a){const P=mcPunti(a);let A=0;P.forEach(([x,y],i)=>{const [u,v]=P[(i+1)%P.length];A+=x*v-u*y});const w=A>0?1:-1,o=[];
+  P.forEach(([x,y],i)=>{const [u,v]=P[(i+1)%P.length],l=Math.hypot(u-x,v-y)||1,ny=-w*(u-x)/l;if(ny<=.03)return;o.push(u>x?{x,y,ux:(u-x)/l,uy:(v-y)/l,l,ny}:{x:u,y:v,ux:(x-u)/l,uy:(y-v)/l,l,ny})});return o}
+// ogni apertura: s = distanza dallo spigolo del muro, v = quota dal tetto, w e h = misure
+function facciate(a,t,n){const z=altezzaCasa(t,a);if(z<10)return[];const M=muriVisti(a),piani=z>=18?2:1;let porta=null;for(const m of M)if(m.l>=17&&(!porta||m.l*m.ny>porta.l*porta.ny))porta=m;
+  return M.map(m=>{const o=[],k=m.l<11?0:Math.max(1,Math.floor((m.l-5)/14.5)),passo=m.l/(k||1),kp=m===porta?(k>2?k>>1:mcCaso(n,3)<.5?0:k-1):-1;
+    for(let i=0;i<k;i++)for(let p=0;p<piani;p++){const s=passo*(i+.5),v=2.7+p*8.2;if(p===piani-1&&i===kp)o.push({porta:true,s,v:z-7.9,w:3.7,h:7.9});else o.push({s,v,w:3.5,h:4.6})}
+    return{m,z,o}})}
+function disegnaFacciate(g,a,t,n,X,Y){const col=SV_SCURI[Math.floor(mcCaso(n,7)*SV_SCURI.length)],leg=['#6b4a34','#54392a','#4c5a50'][n%3];
+  for(const {m,o} of facciate(a,t,n)){g.save();g.transform(m.ux,m.uy,0,1,m.x-X,m.y-Y);
+    for(const e of o){if(e.porta){cRect(g,e.s-2.5,e.v-.7,5,e.h+.7,'#efe8d6');cRect(g,e.s-1.85,e.v,3.7,e.h,leg);cRect(g,e.s-1.25,e.v+.8,2.5,2.4,celMix(leg,-.35));cRect(g,e.s+.9,e.v+4.4,.6,.6,'#d9b45a');cRect(g,e.s-3,e.v+e.h-.9,6,1.5,'#b9b2a2');continue}
+      cRect(g,e.s-1.75-.45,e.v-.45,4.4,e.h+.9,'#efe8d6');cRect(g,e.s-1.75,e.v,3.5,e.h,'#2f3d4b');cRect(g,e.s-1.75,e.v,3.5,1.1,'#1f2a35');cRect(g,e.s+.35,e.v+1.4,.9,2.4,'#58708299');cRect(g,e.s-.2,e.v,.4,e.h,'#d9d3c4');
+      for(const q of [-1,1]){const x=q<0?e.s-4.05:e.s+2.25;cRect(g,x,e.v-.2,1.8,e.h+.4,col);for(let r=.7;r<e.h;r+=1.1)cRect(g,x+.25,e.v+r,1.3,.35,celMix(col,-.3))}
+      cRect(g,e.s-2.7,e.v+e.h+.45,5.4,.8,'#cfc7b5')}
+    g.restore()}}
 const SV_MURI=['#e6d3b0','#eadfc8','#d9b596','#dcc9a0','#e3c2ae','#d5d0c4'];
 function svCase(g,a,t,n){
   if(t===1){svCapannone(g,a,n);return}
   celCasa(g,a,'',t,n);
-  const P=mcPunti(a),x=P.reduce((s,p)=>s+p[0],0)/P.length,y=P.reduce((s,p)=>s+p[1],0)/P.length,r=Math.max(...P.map(p=>Math.hypot(p[0]-x,p[1]-y))),z=t===2?20:r<26?6:12;
-  recA(g,x,y,r+z+4,g=>svMuri(g,P.map(p=>[p[0]-x,p[1]-y]),z,SV_MURI[n%6],17,(u,v,k,m)=>{if(z<10)return;k===m>>1?cRect(g,u-2.6,v+3.5,5.2,z-3.5,'#6b4a34'):(cRect(g,u-4.4,v+3,8.8,5.4,'#5c7a56'),cRect(g,u-2.4,v+3,4.8,5.4,'#33414f'))}));
+  const P=mcPunti(a),x=P.reduce((s,p)=>s+p[0],0)/P.length,y=P.reduce((s,p)=>s+p[1],0)/P.length,r=Math.max(...P.map(p=>Math.hypot(p[0]-x,p[1]-y))),z=altezzaCasa(t,a);
+  recA(g,x,y,r+z+4,g=>svMuri(g,P.map(p=>[p[0]-x,p[1]-y]),z,SV_MURI[n%6],1e9));recA(g,x,y,r+z+4,g=>{if(celS>.3)disegnaFacciate(g,a,t,n,x,y)});
 }
 let svFitto=new Map();
 const svOccupato=(x,y)=>{for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)for(const [a,b,r] of svFitto.get((Math.floor(x/60)+i)+','+(Math.floor(y/60)+j))||[])if((a-x)**2+(b-y)**2<(r+7)**2)return true;return false};
@@ -1713,7 +1735,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
   const coperta=a=>a.some((v,i)=>!(i%2)&&arredi.some(([x,y])=>Math.hypot(v-x,a[i+1]-y)<75));
   const edificiOSM=[];if(pista.sv)svOggetti(g,arredi);
   o.case.forEach(([tipo,a],n)=>{if(coperta(a))return;const sagoma=new Path2D();for(let i=0;i<a.length;i+=2)i?sagoma.lineTo(a[i],a[i+1]):sagoma.moveTo(a[i],a[i+1]);sagoma.closePath();const xs=a.filter((v,i)=>!(i%2)),ys=a.filter((v,i)=>i%2);sagoma.x0=Math.min(...xs);sagoma.x1=Math.max(...xs);sagoma.y0=Math.min(...ys);sagoma.y1=Math.max(...ys);edificiOSM.push(sagoma);for(let i=0;i<a.length;i+=2)seg(a[i],a[i+1],a[(i+2)%a.length],a[(i+3)%a.length],1);const col=tipo===1?['#9a9da3','#8b8f96','#b3b0a8'][n%3]:tipo===2?'#d9cdb4':tetti[n%5],alto=tipo===2?16:8;
-    if(pixel){pista.sv?svCase(g,a,tipo,n):casaPixel(g,a,col,tipo,n);caseViste.push(a);return}
+    if(pixel){pista.sv?svCase(g,a,tipo,n):casaPixel(g,a,col,tipo,n);caseViste.push(a);if(pista.sv&&tipo!==1)faccViste.push([a,tipo,n]);return}
     g.fillStyle='#0004';traccia(a.map((v,i)=>v+alto));g.closePath();g.fill();g.fillStyle=col;traccia(a);g.closePath();g.fill();g.lineJoin='miter';g.strokeStyle='#00000040';g.lineWidth=2;g.stroke()});
   if(pista.sv)svAlberi(g,arredi);
   // alberi nei boschi e lungo il fiume
@@ -1723,7 +1745,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
     for(let y=Math.min(...Y),j=0;y<Math.max(...Y);y+=30,j++)for(let x=Math.min(...X)+(j%2)*15,i=0;x<Math.max(...X);x+=32,i++){const px=x+caso(i,j,40)*16,py=y+caso(i,j,41)*16;
       if(g.isPointInPath(px,py)&&!vicino(px,py,24)&&!suVia(px,py,56))albero(g,px,py,11+caso(i,j,42)*9,i+j)}g.restore()}
   arredo(g,rnd,suVia,vicino,()=>false,(x,y)=>!!pista.sv&&svOccupato(x,y)||edificiOSM.some(f=>x>=f.x0&&x<=f.x1&&y>=f.y0&&y<=f.y1&&g.isPointInPath(f,x,y)));
-  for(const [x,y,a] of o.incroci){if(inRotonda(x,y,230))continue;const c=Math.cos(a),n=Math.sin(a);for(let l=-28;l<=28;l+=14){cono(x-c*30-n*l,y-n*30+c*l)}devia(x-c*18+n*44,y-n*18-c*44,a)}
+  for(const [x,y,a] of o.incroci){if(inRotonda(x,y,230))continue;const c=Math.cos(a),n=Math.sin(a);for(let l=-28;l<=28;l+=14){const X=x-c*30-n*l,Y=y-n*30+c*l;if(!S.spigoli.some(s=>Math.abs(X-s.x)<420&&Math.abs(Y-s.y)<420&&nelloSpigolo(s,X,Y,s.m+6)))cono(X,Y)}devia(x-c*18+n*44,y-n*18-c*44,a)}
   for(const [rx,ry] of o.rotonde)for(const [w,a] of strade)for(let i=0;i<a.length-2;i+=2){
     const d0=Math.hypot(a[i]-rx,a[i+1]-ry)-182,d1=Math.hypot(a[i+2]-rx,a[i+3]-ry)-182;if(d0*d1>0||w<38)continue;
     const t=d0/(d0-d1||1),x=a[i]+(a[i+2]-a[i])*t,y=a[i+1]+(a[i+3]-a[i+1])*t;if(vicino(x,y,6))continue;
@@ -1796,11 +1818,11 @@ function preparaPista(i){ // tutto in un colpo (o quel che manca di un lavoro gi
 }
 function*passiPista(i){
   preparata=-1;
-  f1Attiva(PISTE[i]);pista=PISTE[i];HALF=pista.half||45;W=pista.w;H=pista.h;camx=W/2;camy=H/2;S=campiona(pista.p);if(S.spigoli.length)spostaCase(S);preparaPonti();const intero=tela();segni=new Map(),fumo=[];
+  f1Attiva(PISTE[i]);pista=PISTE[i];HALF=pista.half||45;W=pista.w;H=pista.h;camx=W/2;camy=H/2;S=campiona(pista.p);if(pista.osm&&!pista.autodromo)spostaCase(S);preparaPonti();const intero=tela();segni=new Map(),fumo=[];
   if(!!pista.osm)intero.width=intero.height=1;
   const g=intero.getContext('2d');g.fillStyle=pista.terra;g.fillRect(0,0,W,H);
   let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
-  solidi=[];volanti=[];isole=[];folla=[];teliV=[];caseViste=[];
+  solidi=[];volanti=[];isole=[];folla=[];teliV=[];caseViste=[];faccViste=[];
   if(pista.aperta||pista.citta){yield;REC=!!pista.osm?[]:null;(pista.autodromo?fondoAutodromo:pista.osm?fondoOSM:pista.citta?fondoCitta:fondoAperto)(g,rnd);const cose=REC;REC=null;yield;if(cose){ordinaPubblico(cose);yield}yield*passiIndice();yield;if(cose)sfondo=yield*passiSfondo(cose);else sfondo=spezza(intero);yield;yield*passiLuci(cose);yield;preparaAli(cose);preparata=i;return}
   for(let k=0;k<2600;k++){g.fillStyle=k%2?'#ffffff12':'#00000016';g.fillRect(rnd()*W,rnd()*H,3+rnd()*5,3)}
   const tr=(w,c,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.setLineDash(dash||[]);g.beginPath();S.forEach((q,j)=>j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.stroke();g.setLineDash([])};
@@ -2439,7 +2461,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 11'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 13'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -3470,8 +3492,8 @@ const ambiente0=h=>{let i=0;while(LUCE_H[i+1][0]<h)i++;const a=LUCE_H[i],b=LUCE_
 const fariAccesi=()=>ora==null?0:(l=>Math.max(0,Math.min(1,(175-l)/70)))(ambiente(ora).reduce((a,b)=>a+b)/3);
 // i fari sono uguali per tutti i tempi e tutte le ore: o accesi (maltempo o buio) o spenti
 const morbido=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},FARI=.9,accesi=()=>mq.l>=.2||fariAccesi()>.2;
-// anabbaglianti dove la strada è illuminata (o c'è nebbia o bufera, che rimandano la luce), abbaglianti al buio
-const abbaglianti=c=>fariAccesi()>.5&&mq.n<.3&&mq.b<.3&&!!luci&&luci.S===S&&!luci.lume[c.idx]&&!S[c.idx]?.coperto;
+// anabbaglianti dove la strada è illuminata da qui a 50 m più avanti, abbaglianti al buio
+const abbaglianti=c=>fariAccesi()>.5&&!!luci&&luci.S===S&&!luci.lume[c.idx]&&!S[c.idx]?.coperto;
 function fariSopra(){sopra(()=>{notturna=true;cx.save();for(const B of pista.ponti||[])if(B.alfa>.7){const p=new Path2D();p.rect(-1e4,-1e4,W+2e4,H+2e4);p.addPath(B.sagoma);cx.clip(p,'evenodd')}fariMeteo(false);cx.restore();fariMeteo(true);notturna=false;for(const c of auto)siglaAuto(c)})}
 let telaLuce=null,fascioS={},pozzaS=null;
 function spFascio(col){ // un faro: forte al centro del cono, sfuma ai lati e con la distanza
@@ -3505,7 +3527,7 @@ function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è gi
     else for(const [x,y,u,v,r] of solidi)lungo(x,y,u,v,r+4);
     for(const v of volanti)metti(v.x0,v.y0,12,5);for(const [x,y] of folla)metti(x,y,5);
     const teli=cose?cose.filter(e=>e.r===56).map(e=>[e.x,e.y,Math.atan2(e.m.b,e.m.a)]):teliV,sulTelo=(x,y)=>teli.some(([u,v,a])=>{const dx=x-u,dy=y-v;return Math.abs(dx)+Math.abs(dy)<90&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<46&&Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<11});yield; // il braccio non passa sopra gli striscioni
-    for(const q of S){metti(q.x,q.y,(q.muro||MURO)+4);if(q.ang)metti(q.X,q.Y,q.muro+4)}for(const s of S.spigoli||[])metti(...s.punta(s.fuori*s.m*.5),s.m*.6);
+    for(const q of S){metti(q.x,q.y,(q.muro||MURO)+4);if(q.ang)metti(q.X,q.Y,q.muro+4)}for(const s of S.spigoli||[])metti(...s.punta(s.fuori*s.m*.5),s.m*.6);for(const [x,y] of pista.osm?.rotonde||[])metti(x,y,166);
     if(pista.osm)for(const [w,a] of pista.osm.strade)for(let i=0;i<a.length-2;i+=2)lungo(a[i],a[i+1],a[i+2],a[i+3],w/2+2);
     for(const B of pista.ponti||[])for(const p of B.p)metti(p[0],p[1],B.w/2+22);yield;
     const K=caseLuce().map(a=>{let b=[1e9,1e9,-1e9,-1e9];for(let k=0;k<a.length;k+=2)b=[Math.min(b[0],a[k]-9),Math.min(b[1],a[k+1]-9),Math.max(b[2],a[k]+9),Math.max(b[3],a[k+1]+9)];return{a,b}});
@@ -3516,7 +3538,7 @@ function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è gi
     for(let i=0;i<N;i+=passo){const q=S[i];if(q.coperto||acceso&&!acceso[i])continue;if(++fatti%24===0)yield;
       let base=null;for(const s_ of A?[0]:[0,1]){if(base)break;for(const l of [lato,-lato]){for(const di of A?[0,3,-3,5,-5]:[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8,-8,...s_?[9,-9,10,-10]:[]]){const w=S[((i+di)%N+N)%N],mu=w.muro||MURO;for(let d=mu+(A?16:12);d<mu+(A?70:s_?46:34);d+=4){const x=w.x-Math.sin(w.a)*d*l,y=w.y+Math.cos(w.a)*d*l,te=mu-10,hx=w.x-Math.sin(w.a)*te*l,hy=w.y+Math.cos(w.a)*te*l;if(libero(x,y,5,s_)&&(A||!L.lampioni.some(o=>(o.x-x)**2+(o.y-y)**2<(s_?9000:13000))&&!volanti.some(v=>(v.x0-hx)**2+(v.y0-hy)**2<(s_?49:361))&&![0,.2,.4,.6,.8,1].some(t=>sulTelo(x+(hx-x)*t,y+(hy-y)*t)))){base={x,y,l,w,d,mu};break}}if(base)break}if(base)break}}
       lato=-lato;if(!base&&!A&&i-ultima<27)continue;ultima=i;const w=base?base.w:q,l=base?base.l:lato,u=A||!base?0:HALF*.7*l;
-      L.lampioni.push({x:base?.x,y:base?.y,a:w.a+(l>0?-1:1)*Math.PI/2,b:A||!base?0:base.d-base.mu+10,u:w.x-Math.sin(w.a)*u,v:w.y+Math.cos(w.a)*u,r:A?230:195,palo:!!base&&!q.sospeso})}
+      L.lampioni.push({x:base?.x,y:base?.y,a:w.a+(l>0?-1:1)*Math.PI/2,b:A||!base?0:base.d-base.mu+10,u:w.x-Math.sin(w.a)*u,v:w.y+Math.cos(w.a)*u,r:A?230:195,h:w.alt||0,palo:!!base&&!q.sospeso})}
     if(acceso?.abitato){const vicina=new Map(),q_=500;S.forEach(q=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)vicina.set((Math.floor(q.x/q_)+a)+','+(Math.floor(q.y/q_)+b),1)});const G=new Map(),kg=(x,y)=>Math.floor(x/220)+','+Math.floor(y/220),segna=(x,y)=>{const k=kg(x,y);(G.get(k)||G.set(k,[]).get(k)).push([x,y])},troppo=(x,y,d)=>{const u=Math.floor(x/220),v=Math.floor(y/220);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)for(const [p,q] of G.get((u+a)+','+(v+b))||[])if((p-x)**2+(q-y)**2<d*d)return true;return false};L.lampioni.forEach(l=>segna(l.u,l.v));let conta=0;
       for(const [w,a] of [...pista.osm.strade].sort((p,q)=>q[0]-p[0])){if(w<38)continue;let r=60,l=1;for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],D=Math.hypot(dx,dy)||1,n=-dy/D,o=dx/D,an=Math.atan2(dy,dx);
           for(;r<D;r+=180){const cx_=a[i]+dx*r/D,cy=a[i+1]+dy*r/D;if(++conta%12===0)yield;if(!vicina.has(Math.floor(cx_/q_)+','+Math.floor(cy/q_))||!acceso.abitato(cx_,cy)||troppo(cx_,cy,150)||cx_<0||cy<0||cx_>W||cy>H)continue;
@@ -3524,7 +3546,11 @@ function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è gi
             l=-l;if(!base)continue;const u=base.d-w/2+w*.3,X=base.x-n*base.s*u,Y=base.y-o*base.s*u;segna(X,Y);L.lampioni.push({x:base.x,y:base.y,a:Math.atan2(-o*base.s,-n*base.s),b:Math.min(26,u),u:X,v:Y,r:172,palo:true})}
           r-=D}}}
   }yield;
-  L.lume=tipo==='buio'?S.map(()=>false):L.acceso||S.map(()=>true);
+  if(tipo==='buio'||A||tipo==='tutta')L.lume=S.map(()=>tipo!=='buio');
+  else{const luce=S.map(q=>L.lampioni.some(l=>Math.abs(l.u-q.x)<l.r+20&&Math.hypot(l.u-q.x,l.v-q.y)<l.r+20)),v=L.lume=S.map((_,i)=>{for(let k=0;k<=30;k+=3)if(luce[(i+k)%N])return true;return false}); // tratti corti: niente lampeggi
+    for(const [val,min] of [[false,120],[true,45]]){const k0=v.findIndex((x,k)=>x!==v[(k+N-1)%N]);if(k0<0)break;const w=v.map((_,k)=>v[(k0+k)%N]);for(let k=0;k<N;){let j=k;while(j<N&&w[j]===w[k])j++;if(w[k]===val&&j-k<min)for(let q=k;q<j;q++)v[(k0+q)%N]=!val;k=j}}}
+  // i pali fermano le auto
+  for(const l of L.lampioni)if(l.palo){const t=[l.x,l.y,l.x,l.y,A?6:4,l.h||0];for(let j=Math.floor((l.y-40)/CELLA);j<=Math.floor((l.y+40)/CELLA);j++)for(let i=Math.floor((l.x-40)/CELLA);i<=Math.floor((l.x+40)/CELLA);i++){const k=j*1000+i;(griglia_s.get(k)||griglia_s.set(k,[]).get(k)).push(t)}}
   if(!A)yield*passiFinestre(L.finestre);luci=L}
 /* finestre: la luce esce dai muri e si allarga sul terreno davanti */
 let ventaglioS=null;
@@ -3533,10 +3559,23 @@ function spVentaglio(){if(ventaglioS)return ventaglioS;const L=120,A=150,c=docum
   g.putImageData(I,0,0);return ventaglioS=c}
 function*passiFinestre(o){const K=caseLuce().map(a=>{let b=[1e9,1e9,-1e9,-1e9];for(let k=0;k<a.length;k+=2)b=[Math.min(b[0],a[k]),Math.min(b[1],a[k+1]),Math.max(b[2],a[k]),Math.max(b[3],a[k+1])];return{a,b}});
   const dentro=(a,x,y)=>{let d=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)if((a[i+1]>y)!==(a[j+1]>y)&&x<(a[j]-a[i])*(y-a[i+1])/(a[j+1]-a[i+1])+a[i])d=!d;return d},coperta=(x,y)=>K.some(k=>x>k.b[0]&&x<k.b[2]&&y>k.b[1]&&y<k.b[3]&&dentro(k.a,x,y));
+  const sv=pista.sv?new Map(faccViste.map(f=>[f[0],f])):null;
   for(let n=0;n<K.length;n++){const a=K[n].a;if(n%12===11)yield;if(cas_(n*3.7+.2)<.22)continue; // qualcuno dorme
+    if(sv){const f=sv.get(a);if(!f)continue;for(const {m,z,o:ap} of facciate(...f)){const acc=ap.filter((e,i)=>!e.porta&&cas_(n*1.3+i*2.7+m.x*.01)<.62);if(!acc.length)continue;const nx=-m.uy,ny=m.ux,mx=m.x+m.ux*m.l/2,my=m.y+m.uy*m.l/2+z; // la luce arriva a terra ai piedi del muro
+        const sm=(acc[0].s+acc[acc.length-1].s)/2,X=m.x+m.ux*sm,Y=m.y+m.uy*sm+z;let R=14;while(R<84&&![-.45,0,.45].some(q=>coperta(X+nx*(R+6)-ny*q*R,Y+ny*(R+6)+nx*q*R)))R+=6;
+        o.push({x:X,y:Y,r:R<26?0:R,a:Math.atan2(ny,nx),w:0,f:.8+.2*cas_(n*2.3),m,acc})}continue}
     const lati=[];for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1],u=a[(i+2)%a.length],v=a[(i+3)%a.length],d=Math.hypot(u-x,v-y);if(d<26)continue;const mx=(x+u)/2,my=(y+v)/2;let nx=(v-y)/d,ny=-(u-x)/d;if(dentro(a,mx+nx*4,my+ny*4)){nx=-nx;ny=-ny}if(coperta(mx+nx*14,my+ny*14))continue;lati.push({x,y,u,v,d,nx,ny})}
     lati.sort((p,q)=>q.d-p.d);lati.slice(0,4).forEach((l,k)=>{if(k&&cas_(n*1.9+k*5.3)<.3)return;const m=l.d>120?2:1;for(let h=0;h<m;h++){const t=m===1?.35+cas_(n+k*2.1)*.3:(h+.5)/m+(cas_(n+k+h)-.5)*.12;const X=l.x+(l.u-l.x)*t,Y=l.y+(l.v-l.y)*t;let R=14;while(R<96&&![-.45,0,.45].some(q=>coperta(X+l.nx*(R+6)-l.ny*q*R,Y+l.ny*(R+6)+l.nx*q*R)))R+=6;if(R<26)continue;o.push({x:X,y:Y,r:Math.min(96,R),a:Math.atan2(l.ny,l.nx),w:Math.min(13,l.d*.3),f:.75+.25*cas_(n*2.3+k)})}})}}
 let aloneL={};const spAlone=(c,r)=>{if(aloneL[c])return aloneL[c];const t=document.createElement('canvas');t.width=t.height=64;const g=t.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${c},.9)`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(0,0,64,64);return aloneL[c]=t};
+function disegnaPali(z,f){ // f: quanto è accesa la lampada (0 = spenta)
+  if(!luci||luci.S!==S)return;const A=tipoLuce()==='pista',w=cv.width/2/z+60,h=cv.height/2/z+60,su=Math.min(1,f*2);cx.save();cx.lineCap='round';
+  for(const l of luci.lampioni){if(!l.palo||Math.abs(l.x-camx)>w||Math.abs(l.y-camy)>h)continue;cx.save();cx.translate(l.x,l.y);
+    if(!f){cx.save();cx.translate(5,6);cx.rotate(l.a);cx.strokeStyle=cx.fillStyle=OMBRA;cx.lineWidth=2.6;cx.beginPath();if(A)cx.rect(-1.5,-8,3.6,16);else{cx.moveTo(0,0);cx.lineTo(l.b+3,0)}A?cx.fill():cx.stroke();cx.restore()}
+    cx.rotate(l.a);cx.globalAlpha=f?su:1;cx.fillStyle='#10151b';cx.beginPath();cx.arc(0,0,3.6,0,7);cx.fill();
+    if(A){cx.fillStyle='#4c565f';cx.fillRect(-1.5,-8,3.6,16);cx.fillStyle=f?'#f4f8ff':'#aeb8c0';for(const y of [-7,-2,3])cx.fillRect(1.4,y,2.6,4)}
+    else{cx.strokeStyle='#10151b';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,0);cx.lineTo(l.b,0);cx.stroke();cx.strokeStyle='#6b7680';cx.lineWidth=1.6;cx.stroke();if(!f){cx.fillStyle='#10151b';cx.fillRect(l.b-5.3,-3,10.6,6)}cx.fillStyle=f?'#ffe6b8':'#b9bfc2';cx.fillRect(l.b-4.5,-2.2,9,4.4)}
+    if(f){cx.globalCompositeOperation='lighter';const R=A?24:17;cx.globalAlpha=(A?.66:.46)*f;cx.drawImage(spAlone(A?'225,236,255':'255,220,160'),l.b+2-R,-R,R*2,R*2)}cx.restore()}
+  cx.restore()}
 function luceDelGiorno(z){
   if(ora==null)return;let am=ambiente(ora);if(Math.min(...am)>253){if(accesi())fariSopra();return}
   if(mq.p>1.4&&stato==='gara'){const l=lampo().l*.65;if(l>.02)am=am.map((v,i)=>Math.round(Math.max(v,mescola(v,[176,192,226][i],l))))} // il lampo rischiara la notte
@@ -3547,16 +3586,13 @@ function luceDelGiorno(z){
   const T=[z*k,0,0,z*k,(w/2-camx*z)*k,(h/2-camy*z)*k];
   if(f>0||su){g.globalCompositeOperation='lighter';
     g.setTransform(...T);g.globalAlpha=(A?.9:1)*f*(A?1-.3*mq.n:smorza);for(const l of L_.lampioni){if(Math.abs(l.u-camx)<w/2/z+240&&Math.abs(l.v-camy)<h/2/z+240)g.drawImage(spPozza(),l.u-l.r,l.v-l.r,2*l.r,2*l.r)}
-    for(const n of L_.finestre){if(Math.abs(n.x-camx)>w/2/z+110||Math.abs(n.y-camy)>h/2/z+110)continue;g.setTransform(...T);g.translate(n.x,n.y);g.rotate(n.a);g.globalAlpha=.85*n.f*f*smorza;g.drawImage(spVentaglio(),0,-60*Math.max(.55,n.r/96),n.r,120*Math.max(.55,n.r/96))}
+    for(const n of L_.finestre){if(!n.r||Math.abs(n.x-camx)>w/2/z+110||Math.abs(n.y-camy)>h/2/z+110)continue;g.setTransform(...T);g.translate(n.x,n.y);g.rotate(n.a);g.globalAlpha=.85*n.f*f*smorza;g.drawImage(spVentaglio(),0,-60*Math.max(.55,n.r/96),n.r,120*Math.max(.55,n.r/96))}
     for(const c of auto){const t=c.sc.modello,L=ARTE[t][0],l=LUCI[t]?.[c.versione||0];g.setTransform(...T);g.translate(c.x,c.y);g.rotate(c.a);
       if(!l||!su)continue;
       const [col,,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),R=(ab?640:390)*port;g.globalAlpha=(ab?1:.8)*scuro*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
       g.globalAlpha=.55*scuro;g.drawImage(spAlone('255,60,45'),-L*.5-26,-26,52,52)}}
   {const c=Math.max(0,1-Math.abs(ora-19)/1.5)+.6*Math.max(0,1-Math.abs(ora-6.4)/1.2);if(c>0)strato.tono=strato.tono.map((v,i)=>v+[58,20,22][i]*c)}
-  if(f>.2)sopra(()=>{cx.save();for(const n of L_.finestre)if(Math.abs(n.x-camx)<w/2/z+30&&Math.abs(n.y-camy)<h/2/z+30){cx.save();cx.translate(n.x,n.y);cx.rotate(n.a);cx.globalAlpha=f*n.f;cx.fillStyle='#ffdc9a';cx.fillRect(-.4,-n.w/2,2.2,n.w);cx.restore()}cx.globalAlpha=1;for(const l of L_.lampioni){if(!l.palo||Math.abs(l.x-camx)>w/2/z+60||Math.abs(l.y-camy)>h/2/z+60)continue;const col=A?'225,236,255':'255,220,160';cx.save();cx.translate(l.x,l.y);cx.rotate(l.a);cx.lineCap='round';cx.fillStyle='#10151b';cx.beginPath();cx.arc(0,0,3.6,0,7);cx.fill();
-      if(A){cx.fillStyle='#4c565f';cx.fillRect(-1.5,-8,3.6,16);cx.fillStyle='#f4f8ff';for(const y of [-7,-2,3])cx.fillRect(1.4,y,2.6,4)}else{cx.strokeStyle='#10151b';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,0);cx.lineTo(l.b,0);cx.stroke();cx.strokeStyle='#6b7680';cx.lineWidth=1.6;cx.stroke();cx.fillStyle='#ffe6b8';cx.fillRect(l.b-4.5,-2.2,9,4.4)}
-      cx.globalCompositeOperation='lighter';const R=A?24:17;cx.globalAlpha=(A?.66:.46)*f;cx.drawImage(spAlone(col),l.b+2-R,-R,R*2,R*2);cx.restore()}
-    cx.restore()});
+  if(f>0)sopra(()=>{cx.save();for(const n of L_.finestre)if(Math.abs(n.x-camx)<w/2/z+30&&Math.abs(n.y-camy)<h/2/z+30){cx.save();cx.globalAlpha=f*n.f;cx.fillStyle='#ffdc9a';if(n.acc){cx.transform(n.m.ux,n.m.uy,0,1,n.m.x,n.m.y);for(const e of n.acc){cx.fillRect(e.s-1.75,e.v,3.5,e.h);cx.fillStyle='#8a6a3c';cx.fillRect(e.s-.2,e.v,.4,e.h);cx.fillStyle='#ffdc9a'}cx.restore();continue}cx.translate(n.x,n.y);cx.rotate(n.a);cx.fillRect(-.4,-n.w/2,2.2,n.w);cx.restore()}cx.restore();disegnaPali(z,f)});
   if(su)fariSopra();
 }
 
@@ -3638,6 +3674,7 @@ function disegnaSpruzzi(alte=false){
     if(x<-r||y<-r||x>cv.width+r||y>cv.height+r)continue;const a=p.g+t*.5;cx.globalAlpha=p.a*Math.min(1,t*9)*(1-t)*(1-t*.35);cx.setTransform(Math.cos(a)*r/32,Math.sin(a)*r/32,-Math.sin(a)*r/32,Math.cos(a)*r/32,x,y);cx.drawImage(im[p.t],-32,-32)}
   cx.setTransform(T);cx.globalAlpha=1;
 }
+let tramaB=null;
 function banchi(){ban=document.createElement('canvas');ban.width=ban.height=256;const g=ban.getContext('2d');for(let i=0;i<46;i++){const x=cas_(i)*256,y=cas_(i+.5)*256,r=35+cas_(i+.8)*45;for(const a of [-256,0,256])for(const b of [-256,0,256]){if(x+a+r<0||x+a-r>256||y+b+r<0||y+b-r>256)continue;const q=g.createRadialGradient(x+a,y+b,0,x+a,y+b,r);q.addColorStop(0,'rgba(226,232,235,.075)');q.addColorStop(1,'rgba(226,232,235,0)');g.fillStyle=q;g.fillRect(x+a-r,y+b-r,2*r,2*r)}}}
 function lampo(){let t0=1.6,k=0;if(mT<t0)return{k:-1,l:0};for(;;){const d=4+cas_(k+.77)*3;if(t0+d>mT)break;t0+=d;k++} // due colpi ravvicinati ogni 4-7 secondi
   const u=mT-t0;return{k,u,l:Math.max(u<.1?1:Math.exp(-(u-.1)*14),u>.19?.55*Math.exp(-(u-.19)*5):0)}}
@@ -3657,7 +3694,7 @@ function meteoAria(z){ // sopra le auto
   const T=cx.getTransform(),w=cv.width,h=cv.height,u0=Math.min(w,h)/700,gara=stato==='gara';cx.save();
   disegnaSpruzzi();disegnaPonti(z);cx.setTransform(T);
   if(q.n>.01&&gara){if(!ban)banchi();const N_=telaNebbia();N_.transform(T.a,0,0,T.d,T.e,T.f);
-    for(const [k,vx,vy,a] of [[1.5,11,4,.85],[2.4,-7,6,.8]]){const l=512*k/1.3;N_.globalAlpha=a*q.n;const ox=mT*vx,oy=mT*vy;for(let i=Math.floor((camx-w/2/z-ox)/l);i*l+ox<camx+w/2/z;i++)for(let j=Math.floor((camy-h/2/z-oy)/l);j*l+oy<camy+h/2/z;j++)N_.drawImage(ban,i*l+ox,j*l+oy,l,l)}
+    for(const [k,vx,vy,a] of [[1.5,11,4,.85],[2.4,-7,6,.8]]){const l=512*k/1.3;N_.globalAlpha=a*q.n;tramaB=tramaB||N_.createPattern(ban,'repeat');tramaB.setTransform(new DOMMatrix([l/256,0,0,l/256,mT*vx%l,mT*vy%l]));N_.imageSmoothingQuality='low';N_.fillStyle=tramaB;N_.fillRect(camx-w/2/z-9,camy-h/2/z-9,w/z+18,h/z+18)}
     zonaVista(z,'206,214,218',.97,1,q.n)}
   cx.setTransform(1,0,0,1,0,0);
   if(q.p>.01){cx.lineCap='round';cx.strokeStyle='#dcebf5';
@@ -3751,6 +3788,7 @@ function scena(){
   disegnaCartelliAli(vx0,vy0,vx1,vy1);cx.lineCap='round';
   disegnaAuto(z,false);
   if(inPixel())disegnaFumo();
+  if(stato!=='menu')disegnaPali(z,0);
   stratiVia();if(stato!=='menu'){meteoAria(z);luceDelGiorno(z)}else disegnaPonti(z);stratiFine();
   mostra('oMappa',stato==='gara'&&pista.w>2400);if(stato==='gara'&&pista.w>2400)minimappa(d);
   crediti_(pista.osm?pista.crediti||'Mappa © contributori di OpenStreetMap':'');
