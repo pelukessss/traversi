@@ -288,7 +288,6 @@ const MOTORI={
   v8bi:{nome:'V8 biturbo da supercar',massa:230,cv:700,nm:760,giriC:3600,giriP:7400,limite:8200,marce:6,suono:.85},
   v12:{nome:'5.0 V12 turbo',massa:250,cv:500,nm:560,giriC:4400,giriP:7000,limite:7800,marce:6,suono:.8},
   elettrico:{nome:'Elettrico',istantanea:[1.8,.85],massa:520,cv:506,nm:660,giriC:200,giriP:5400,limite:15000,marce:1,suono:2.2},
-  ibrido:{nome:'1.6 V6 ibrido',massa:150,cv:1000,nm:750,giriC:6500,giriP:10500,limite:12000,marce:8,suono:1.25},
   ibrido26:{nome:'1.6 V6 ibrido, metà elettrico',massa:155,cv:1000,nm:900,giriC:6000,giriP:10500,limite:12000,marce:8,suono:1.15}};
 // telaio kg (senza motore), davanti = quota di peso sull'avantreno senza motore, posMotore: 1 davanti, 0 dietro
 const MODELLI={
@@ -317,8 +316,7 @@ const MODELLI={
   f26:{nome:'Monoposto 2026',rigido:1.6,dim:[5.4,1.9],slitta:{fango:.35,sterrato:.45,ghiaia:.35,neve:.35,ghiaccio:.3,erba:.4,sabbia:.3},
     stretto:.3,carico:1.05,puntaArcade:1.02,spintaArcade:.5,tenutaArcade:1,cauto:.75,agile:1.1,telaio:613,passo:3.4,davanti:.46,posMotore:.2,h:.30,cda:1.08,gomme:2.2,terreni:{fango:.7,sterrato:.75,ghiaia:.7,neve:.75,ghiaccio:.85,erba:.8,sabbia:.7},motore:'ibrido26',trazione:'RWD'},
   // ruote scoperte: tanto carico aerodinamico (cresce con la velocità), pochissima tolleranza per i fondi sporchi
-  formula:{nome:'Monoposto',rigido:1.8,dim:[5.6,2],slitta:{fango:.35,sterrato:.45,ghiaia:.35,neve:.35,ghiaccio:.3,erba:.4,sabbia:.3}, // quota di trazione che resta
-    stretto:.3,carico:1.15,puntaArcade:1.042,spintaArcade:.585,tenutaArcade:1.08,agile:1.08,telaio:650,passo:3.6,davanti:.46,posMotore:.2,h:.30,cda:1.2,gomme:2.3,terreni:{fango:.7,sterrato:.75,ghiaia:.7,neve:.75,ghiaccio:.85,erba:.8,sabbia:.7},motore:'ibrido',trazione:'RWD'}};
+};
 // per ogni tipo, i modelli: nome di fantasia e scheda dell'auto vera. Sono solo descrittivi: la guida dipende dal tipo
 const scheda_vera=(nome,anno,motore,cil,cv,nm,peso)=>({nome,righe:[['Anno',anno],['Motore',motore],['Cilindrata',cil],['Potenza',cv],['Coppia',nm],['Peso',peso]]});
 const VERSIONI={
@@ -447,10 +445,7 @@ const VERSIONI={
     scheda_vera('Giaguara XJ220','1992','V6 biturbo','3498 cm³','549 CV','644 Nm','1470 kg'),
     scheda_vera('Loto Spirito Turbo','1980','4 in linea turbo','2174 cm³','213 CV','271 Nm','1220 kg'),
     scheda_vera('Weave Vipera GTS','1996','V10 aspirato','7990 cm³','456 CV','664 Nm','1530 kg')],
-  formula:[scheda_vera('Ferraglia','2025','V6 turbo ibrido','1600 cm³','circa 1000 CV','non dichiarata','800 kg con pilota'),
-    scheda_vera('Freccia di Stagno','2025','V6 turbo ibrido','1600 cm³','circa 1000 CV','non dichiarata','800 kg con pilota'),
-    scheda_vera('Aston Taylor','2025','V6 turbo ibrido','1600 cm³','circa 1000 CV','non dichiarata','800 kg con pilota'),
-    scheda_vera('Red Mule Racing','2025','V6 turbo ibrido','1600 cm³','circa 1000 CV','non dichiarata','800 kg con pilota')]};
+};
 const SCARPE=new Set(['rally','wrc']); // gomme e assetto da rally
 const TRAZIONI={FWD:['Anteriore',1],RWD:['Posteriore',0],'4WD':['4WD',.32]}; // [nome, quota di coppia davanti]
 const PXM=6,TS=1.6,G_=9.81,RUOTA=.31; // pixel per metro, ritmo arcade del tempo, gravità, raggio ruota
@@ -485,6 +480,7 @@ const TEMPI_OK=['sereno','pioggia','temporale','nebbia','neve','tormenta','caso'
 let scelta={meteo:'sereno',guida:'arcade',pista:0,giocatori:1,livello:'Medio',giri:3,officina:0,garage:[['coupe','turbo','RWD'],['rally','boxer','4WD']]};
 try{Object.assign(scelta,JSON.parse(localStorage.getItem('sbandata-scelta')||'{}'))}catch(e){}
 if(scelta.parco!==22){const sposta={coupe:[['coupe',0],['coupe',1],['berl',0],['coupe',2]],rally:[['wrc',0],['wrc',1],['rally',0],['rally',1]]};scelta.garage=scelta.garage.map(g=>{const n=sposta[g[0]]?.[g[3]||0];return n?[n[0],MODELLI[n[0]].motore,MODELLI[n[0]].trazione,n[1]]:g});scelta.parco=22}
+scelta.garage=scelta.garage.map(g=>g[0]==='formula'?['f26','','RWD',[1,3,4,2][g[3]||0]]:g);if(scelta.categoria==='formula')scelta.categoria='f26';
 scelta.garage=scelta.garage.map(([t,,tr,v])=>{if(!MODELLI[t])t='coupe';return[t,MODELLI[t].motore,TRAZIONI[tr]?tr:MODELLI[t].trazione,VERSIONI[t][v]?v:0]});
 let records={};try{records=JSON.parse(localStorage.getItem('sbandata-record-v6')||'{}')}catch(e){}
 
@@ -2193,12 +2189,12 @@ function celAli(g,fine){cRect(g,-18.5,-10.5,37,21,'#22262b',2.5);cRect(g,-17,-9,
 
 function creaGara(){
   preparaPista(scelta.pista);ripristina();umani=scelta.giocatori;auto=[];arrivati=[];tempo=0;conto=3.2;
-  const N=S.length,sorte=TIPI_AUTO.filter(k=>k!=='formula'&&k!=='f26'&&k!=='speciali');
+  const N=S.length,sorte=TIPI_AUTO.filter(k=>k!=='f26'&&k!=='speciali');
   for(let i=sorte.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[sorte[i],sorte[j]]=[sorte[j],sorte[i]]}
   for(let i=0;i<4;i++){
     const idx=(N-7-i*6+N)%N,q=S[idx],lato=(i%2?1:-1)*24;
     const cat=scelta.auto==='categoria'&&scelta.categoria!=='speciali'?scelta.categoria:null,umane=scelta.garage.slice(0,umani).map(x=>cat&&x[0]!==cat?[cat,MODELLI[cat].motore,MODELLI[cat].trazione,0]:x);
-    const mono=umane.map(x=>x[0]).find(k=>k==='formula'||k==='f26'),fissa=inCamp&&camp.griglia;
+    const mono=umane.map(x=>x[0]).find(k=>k==='f26'),fissa=inCamp&&camp.griglia;
     const salvata_=fissa&&i>=umani&&fissa[i][0]==='speciali'; // vecchi campionati: la CPU lascia le Speciali
     if(salvata_){fissa[i]=['citta',MODELLI.citta.motore,MODELLI.citta.trazione,0];camp.rinomina=[...camp.rinomina||[],i]}
     const g=fissa?fissa[i]:i<umani?umane[i]:cat?[cat,MODELLI[cat].motore,MODELLI[cat].trazione]:mono?[mono,MODELLI[mono].motore,'RWD',VERSIONI[mono].map((_,v)=>v).filter(v=>!umane.some(x=>x[0]===mono&&(x[3]||0)===v))[i-umani]]:(k=>[k,MODELLI[k].motore,MODELLI[k].trazione])(sorte.filter(k=>!umane.some(x=>x[0]===k))[i-umani]);
@@ -2294,7 +2290,7 @@ function dinamicaArcade(c,u,dt,fuori){
   c.a+=c.r*dt;c.x+=c.vx*PXM*dt;c.y+=c.vy*PXM*dt;
 }
 // stesso ordine di VERSIONI
-const MARCE_VERE={citta:[5,5,5,5,5,5,5,5,5,5,5],rally:[5,5,5,5,6,5,5,5,5,5],wrc:[5,5,6,6,6,6,6,6,6,6],coupe:[5,5,6,5,5,6,6,6,5,6],muscle:[6,4,6,3,4,4,4,4,4,4],gt:[1,1,2,2,1,1,1,1,1,2],supercar:[5,5,6,6,5,5,6,5,5,6],hotm:[6,5,7,6,6,6,7,6,6,6],coupem:[7,8,7,6,7,8,6,6,6,6],superm:[7,7,7,7,7,7,7,9,8,7],berlr:[5,5,5,6,5,6,4,5,5,5],berl:[6,6,7,8,6,7,8,7,8,8],formula:[8,8,8,8],f26:Array(11).fill(8),speciali:[5,5,5]};
+const MARCE_VERE={citta:[5,5,5,5,5,5,5,5,5,5,5],rally:[5,5,5,5,6,5,5,5,5,5],wrc:[5,5,6,6,6,6,6,6,6,6],coupe:[5,5,6,5,5,6,6,6,5,6],muscle:[6,4,6,3,4,4,4,4,4,4],gt:[1,1,2,2,1,1,1,1,1,2],supercar:[5,5,6,6,5,5,6,5,5,6],hotm:[6,5,7,6,6,6,7,6,6,6],coupem:[7,8,7,6,7,8,6,6,6,6],superm:[7,7,7,7,7,7,7,9,8,7],berlr:[5,5,5,6,5,6,4,5,5,5],berl:[6,6,7,8,6,7,8,7,8,8],f26:Array(11).fill(8),speciali:[5,5,5]};
 const PASSI_V={2:[.45,1.05],3:[.42,.68,1.05],4:[.34,.55,.78,1.05],1:[1.15],5:[.3,.47,.65,.83,1.05],6:[.28,.43,.58,.73,.87,1.05],7:[.26,.39,.52,.65,.78,.91,1.05],8:[.24,.35,.46,.57,.68,.79,.91,1.05],9:[.22,.32,.42,.52,.62,.72,.82,.93,1.05]};
 function cambioVirtuale(c,o,lungo,punta,gas,freno,dt){
   const M=o.M,P=PASSI_V[MARCE_VERE[o.modello][c.versione||0]],v=Math.max(0,lungo),giri=g=>M.limite*v/(punta*P[g]);
@@ -2624,7 +2620,7 @@ function prestazioni(g,ader=1){ // accelerazione e velocità massima misurate co
   pista=prima;return{t100,t150,vmax:c.vx*3.6};
 }
 /* ---------- menu: pagina iniziale e schermate ---------- */
-const TIPI_AUTO=['citta','hotm','coupe','coupem','supercar','superm','rally','wrc','berlr','berl','muscle','gt','formula','f26','speciali'];
+const TIPI_AUTO=['citta','hotm','coupe','coupem','supercar','superm','rally','wrc','berlr','berl','muscle','gt','f26','speciali'];
 if(!TEMPI_OK.includes(scelta.meteo))scelta.meteo='sereno';
 const TIPI_PISTA=[['circuito','Circuito'],['neve','Neve e sterrato'],['citta','Cittadino']];
 const TIPO_DI={'Melbourne':'circuito','Shanghai':'circuito','Miami':'circuito','Montréal':'circuito','Barcellona':'circuito','Spielberg':'circuito','Silverstone':'circuito','Spa':'circuito','Budapest':'circuito','Zandvoort':'circuito','Madrid':'circuito','Sepang':'circuito','Austin':'circuito','Città del Messico':'circuito','San Paolo':'circuito','Lusail':'circuito','Yas Marina':'circuito','Sakhir':'circuito','Laguna Seca':'circuito','Suzuka':'circuito','Monza':'circuito','Il Borgo':'circuito','Autodromo':'circuito','Serpentina':'circuito','Gran Circuito':'circuito','Tornanti':'neve','Lago gelato':'neve'};
@@ -2763,7 +2759,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 22'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 23'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -2772,7 +2768,7 @@ function sHome(){
       tile('Gara singola','Scegli pista, auto e avversari',immagineAuto('coupe',0,160,68),()=>vai('gara')),
       tile('Campionato',camp?`In corso: gara ${camp.i+1} di ${camp.piste.length}`:'Più gare, classifica a punti',ALLORO(108),()=>vai('camp')),
       tile('Multiplayer','Sfida gli amici online',fila(immagineAuto('gt',1,116,54),h('em',{},'VS'),immagineAuto('muscle',3,116,54)),null,'Prossimamente'),
-      tile('Showroom','Tutte le auto in esposizione',fila(immagineAuto('wrc',1,96,66),immagineAuto('muscle',2,96,66),immagineAuto('formula',0,96,66)),()=>vai('garage')),
+      tile('Showroom','Tutte le auto in esposizione',fila(immagineAuto('wrc',1,96,66),immagineAuto('muscle',2,96,66),immagineAuto('f26',1,96,66)),()=>vai('garage')),
       tile('Tracciati','Tutte le piste con anteprima',miniatura(PISTE[7],240,104,7),()=>vai('tracciati')),
       tile('Impostazioni','Audio, comandi e punti',ingranaggio(100),()=>vai('impost'))),h('p',{class:'nota',id:'versione',style:'text-align:right;margin:10px 2px 0;opacity:.75'},'Versione '+VERSIONE)];
 }
@@ -3070,15 +3066,15 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const tinta=(h,k)=>'#'+rgb(h).map(v=>Math.max(0,Math.min(255,Math.round(k>0?v+(255-v)*k:v*(1+k)))).toString(16).padStart(2,'0')).join('');
 // ingombro disegnato (px di pista), colore dell'auto e tinta leggibile per scritte e mappa
 const ARTE={citta:[22,10,'#213a78','#6f8fe8'],rally:[26,11,'escort','#ff9a45'],wrc:[26,11,'livrea','#ff5a4e'],coupe:[26,11,'#ffc52e','#ffc52e'],hotm:[25,11,'mimi','#fff'],coupem:[27,12,'a110','#fff'],superm:[28,12,'laferraglia','#fff'],berlr:[27,11,'centonovanta','#fff'],berl:[26,11,'m3','#4f86ff'],
-  muscle:[28,11,'#1f4db0','#5b8cff'],gt:[30,12,'#e9ebf0','#eef3f6'],supercar:[27,12,'#d3261f','#ff5a4e'],formula:[34,12,'#e32b25','#ff5a4e'],f26:[32,11,'papaia','#ff9a3d'],speciali:[23,10,'#c2c8ce','#dfe4e9']};
+  muscle:[28,11,'#1f4db0','#5b8cff'],gt:[30,12,'#e9ebf0','#eef3f6'],supercar:[27,12,'#d3261f','#ff5a4e'],f26:[32,11,'papaia','#ff9a3d'],speciali:[23,10,'#c2c8ce','#dfe4e9']};
 // doppioni in gara (griglia di monoposto, o due giocatori con la stessa auto): colori di riserva
 const RISERVA=[['#ffc52e','gialla'],['#2f9fe0','azzurra'],['#8f5ae0','viola']];
 // lunghezza in pista (pixel) dei disegni in scala vera; gli altri usano quella del tipo
 const LUNGHE={cinque:21.6,p106:22.25,ritmo:24.22,a112:19.56,virgola:22.84,corsetta:21.93,siestars:22.84,mimi:21.89,fuocus:25.08,gulf8:26.06,megaton:26.49,iunn:26.19,p308:25.67,leone:26.65,corsaopc:24.29,yarin:24.22,gta147:25.6,fcupe:25.27,nove:25.5,sofia:26.65,cielo:27.9,sdue:24.95,eclisse:26.16,titti:24.52,a110:25.27,tipof:26.98,gt3:28.23,caimano:26.72,stagnogt:27.18,vantaggio:26.98,quattroc:24.03,ermina:26.46,gterre:28.03,ottantasei:25.8,testacalda:27.37,diavoletto:27.31,effeuno:26.06,xj220:29.34,spirito:25.4,vipera:26.62,laferraglia:28.19,avventura:28.39,uragano:26.91,piuno:27.7,chiringuito:27.21,uaira:27.57,p918:27.8,gesko:29.02,mcventi:28.0,furbgt:28.62,integrale:23.83,essequattro:26.46,quattordici:27.93,tsedici:25.27,duecento:25.93,serra:28.75,tram:24.09,maxi:22.58,carola:26.52,yarinwrc:27.14,dueze:26.19,sara:27.05,cquattro:27.44,pollo:25.93,fuocuswrc:26.98,iventi:26.32,centonovanta:27.93,settantacinque:26.13,dilemma:27.64,omicron:28.88,emmetre:26.19,rsdue:27.05,cinquecento:28.49,centocinquanta5:26.72,quattrocento5:26.46,ottocento50:28.03,rsquattro:27.9,cisessantatre:28.59,giuliva:28.16,alanera:29.9,emmecinque:29.44,rssei:30.3,panettone:30.07,xferre:30.1,lessico:28.29,scialbi:28.52,contender:29.34,loaderday:34.1,sardina:28.52,bip:31.08,firechicken:29.77,iquattro:28.65,zaffiro:29.7,evsei:28.13,eqs:31.21,polistirolo:30.36,emilia:30.75};
 const lungaPx=(t,v)=>LUNGHE[LIVREE[t]?.[v]?.[0]]||ARTE[t][0];
-const LIVREE={f26:[0,['ferraglia26','#ff5a4e'],['mule26','#7f9bff'],['stagno26','#3fe0d0'],['taylor26','#3ee0a8'],['alpestre','#ff9ccb'],['guglielmi','#6fb4ff'],['muli','#dfe6ff'],['hasso','#ff9a94'],['audace','#c9ced5'],['cavillac','#e6cf8e']],speciali:[0,['formentera','#b9beb9'],['piuma','#5f86ff']],supercar:[0,['caspita','#ffd417'],['p959','#c3c9d1'],['centodieci','#6f8fff'],['testacalda','#e07676'],['diavoletto','#a78fc1'],['effeuno','#f28b36'],['xj220','#b6bdc5'],['spirito','#c48d6f'],['vipera','#8c9ccb']],gt:[0,['su7','#5cc9cf'],['taycan','#f2a3bd'],['etron','#aab0bd'],['iquattro','#d28c91'],['zaffiro','#879bc8'],['evsei','#9ba0a3'],['eqs','#c6cace'],['polistirolo','#dcdfdd'],['emilia','#e7ba16']],muscle:[0,['charger','#aab0bd'],['camallo','#ffd417'],['torino','#ff5a5f'],['scialbi','#8f9f94'],['contender','#eb854e'],['loaderday','#eceeed'],['sardina','#87c92b'],['bip','#6ab5bc'],['firechicken','#a1a2a5']],coupe:[0,['rx7','#ff5a5f'],['supra','#ff8a3d'],['fcupe','#eec01d'],['nove','#d685a3'],['sofia','#eaeceb'],['cielo','#86a2da'],['sdue','#df7c7c'],['eclisse','#77b45e'],['titti','#b9bfc4']],citta:[0,['ralletto','#f2f1ec'],['sax','#ff6b6b'],['unoturbo','#b9bfc7'],['cinque','#969ba4'],['p106','#7f9fd8'],['ritmo','#da7f7a'],['a112','#eb8144'],['virgola','#f2c522'],['corsetta','#c4cbd3'],['siestars','#eef0ea']],rally:[['escort','#ff9a45'],['celica','#4fd08a'],['integrale','#6eaaeb'],['essequattro','#9399b4'],['quattordici','#f6c211'],['tsedici','#d9dce0'],['duecento','#7896f0'],['serra','#a1a2a5'],['tram','#8897c7'],['maxi','#f4c40f']],wrc:[['livrea','#ff5a4e'],['livrea2','#6f8fff'],['carola','#53c688'],['yarinwrc','#f37f83'],['dueze','#e2797d'],['sara','#e57a80'],['cquattro','#ee7a7a'],['pollo','#89a2d7'],['fuocuswrc','#eef0ea'],['iventi','#a1a2a6']],hotm:[['mimi','#89a898'],['fuocus','#889cd4'],['gulf8','#c4c8c8'],['megaton','#f0c419'],['iunn','#86bfe6'],['p308','#df7b80'],['leone','#93979b'],['corsaopc','#7fbf3a'],['yarin','#eef0ee'],['gta147','#d08287']],coupem:[['a110','#71a8df'],['tipof','#8ba197'],['gt3','#eaeceb'],['caimano','#f0c116'],['stagnogt','#abb3bb'],['vantaggio','#bbd029'],['quattroc','#e08487'],['ermina','#8c9edf'],['gterre','#969ba3'],['ottantasei','#ed894e']],superm:[['laferraglia','#e88488'],['avventura','#f07d2e'],['uragano','#6fbf2a'],['piuno','#f5c815'],['chiringuito','#a0a2ac'],['uaira','#c5b7a8'],['p918','#9ba0a6'],['gesko','#e8eaeb'],['mcventi','#a7c9ca'],['furbgt','#8ec3e4']],berlr:[['centonovanta','#999ca4'],['settantacinque','#e08588'],['dilemma','#969fb5'],['omicron','#93a49f'],['emmetre','#b4bac1'],['rsdue','#7799dc'],['cinquecento','#a69da4'],['centocinquanta5','#c2858e'],['quattrocento5','#e7eaeb'],['ottocento50','#ebdb95']],berl:[['m3','#4f86ff'],['rsquattro','#efc81d'],['cisessantatre','#b5bcc3'],['giuliva','#d3858b'],['alanera','#959799'],['emmecinque','#909ac7'],['rssei','#999fa4'],['panettone','#b79b8c'],['xferre','#78a9e2'],['lessico','#eaecec']],formula:[0,['argento','#c3c9d1'],['verde','#3ee0a8'],['navy','#7f9bff']]};
+const LIVREE={f26:[0,['ferraglia26','#ff5a4e'],['mule26','#7f9bff'],['stagno26','#3fe0d0'],['taylor26','#3ee0a8'],['alpestre','#ff9ccb'],['guglielmi','#6fb4ff'],['muli','#dfe6ff'],['hasso','#ff9a94'],['audace','#c9ced5'],['cavillac','#e6cf8e']],speciali:[0,['formentera','#b9beb9'],['piuma','#5f86ff']],supercar:[0,['caspita','#ffd417'],['p959','#c3c9d1'],['centodieci','#6f8fff'],['testacalda','#e07676'],['diavoletto','#a78fc1'],['effeuno','#f28b36'],['xj220','#b6bdc5'],['spirito','#c48d6f'],['vipera','#8c9ccb']],gt:[0,['su7','#5cc9cf'],['taycan','#f2a3bd'],['etron','#aab0bd'],['iquattro','#d28c91'],['zaffiro','#879bc8'],['evsei','#9ba0a3'],['eqs','#c6cace'],['polistirolo','#dcdfdd'],['emilia','#e7ba16']],muscle:[0,['charger','#aab0bd'],['camallo','#ffd417'],['torino','#ff5a5f'],['scialbi','#8f9f94'],['contender','#eb854e'],['loaderday','#eceeed'],['sardina','#87c92b'],['bip','#6ab5bc'],['firechicken','#a1a2a5']],coupe:[0,['rx7','#ff5a5f'],['supra','#ff8a3d'],['fcupe','#eec01d'],['nove','#d685a3'],['sofia','#eaeceb'],['cielo','#86a2da'],['sdue','#df7c7c'],['eclisse','#77b45e'],['titti','#b9bfc4']],citta:[0,['ralletto','#f2f1ec'],['sax','#ff6b6b'],['unoturbo','#b9bfc7'],['cinque','#969ba4'],['p106','#7f9fd8'],['ritmo','#da7f7a'],['a112','#eb8144'],['virgola','#f2c522'],['corsetta','#c4cbd3'],['siestars','#eef0ea']],rally:[['escort','#ff9a45'],['celica','#4fd08a'],['integrale','#6eaaeb'],['essequattro','#9399b4'],['quattordici','#f6c211'],['tsedici','#d9dce0'],['duecento','#7896f0'],['serra','#a1a2a5'],['tram','#8897c7'],['maxi','#f4c40f']],wrc:[['livrea','#ff5a4e'],['livrea2','#6f8fff'],['carola','#53c688'],['yarinwrc','#f37f83'],['dueze','#e2797d'],['sara','#e57a80'],['cquattro','#ee7a7a'],['pollo','#89a2d7'],['fuocuswrc','#eef0ea'],['iventi','#a1a2a6']],hotm:[['mimi','#89a898'],['fuocus','#889cd4'],['gulf8','#c4c8c8'],['megaton','#f0c419'],['iunn','#86bfe6'],['p308','#df7b80'],['leone','#93979b'],['corsaopc','#7fbf3a'],['yarin','#eef0ee'],['gta147','#d08287']],coupem:[['a110','#71a8df'],['tipof','#8ba197'],['gt3','#eaeceb'],['caimano','#f0c116'],['stagnogt','#abb3bb'],['vantaggio','#bbd029'],['quattroc','#e08487'],['ermina','#8c9edf'],['gterre','#969ba3'],['ottantasei','#ed894e']],superm:[['laferraglia','#e88488'],['avventura','#f07d2e'],['uragano','#6fbf2a'],['piuno','#f5c815'],['chiringuito','#a0a2ac'],['uaira','#c5b7a8'],['p918','#9ba0a6'],['gesko','#e8eaeb'],['mcventi','#a7c9ca'],['furbgt','#8ec3e4']],berlr:[['centonovanta','#999ca4'],['settantacinque','#e08588'],['dilemma','#969fb5'],['omicron','#93a49f'],['emmetre','#b4bac1'],['rsdue','#7799dc'],['cinquecento','#a69da4'],['centocinquanta5','#c2858e'],['quattrocento5','#e7eaeb'],['ottocento50','#ebdb95']],berl:[['m3','#4f86ff'],['rsquattro','#efc81d'],['cisessantatre','#b5bcc3'],['giuliva','#d3858b'],['alanera','#959799'],['emmecinque','#909ac7'],['rssei','#999fa4'],['panettone','#b79b8c'],['xferre','#78a9e2'],['lessico','#eaecec']],};
 // colore dominante di ogni modello, per non mettere in griglia due auto simili
-const TINTA_LIVREA={citta:['blu','bianco','rosso','grigio','nero','blu','rosso','arancio','giallo','grigio','bianco'],rally:['arancio','bianco','bianco','blu','giallo','bianco','bianco','nero','blu','giallo'],wrc:['rosso','blu','verde','bianco','rosso','rosso','rosso','blu','bianco','nero'],coupe:['giallo','rosso','arancio','giallo','rosso','bianco','blu','rosso','verde','grigio'],muscle:['blu','nero','giallo','rosso','verde','arancio','bianco','verde','azzurro','nero'],gt:['bianco','azzurro','rosa','grigio','rosso','blu','grigio','grigio','bianco','giallo'],supercar:['rosso','giallo','grigio','blu','rosso','viola','arancio','grigio','arancio','blu'],hotm:['verde','blu','grigio','giallo','azzurro','rosso','grigio','verde','bianco','rosso'],coupem:['blu','verde','bianco','giallo','grigio','verde','rosso','blu','grigio','arancio'],superm:['rosso','arancio','verde','giallo','blu','grigio','grigio','bianco','grigio','azzurro'],berlr:['blu','rosso','blu','verde','grigio','blu','grigio','rosso','bianco','giallo'],berl:['blu','giallo','grigio','rosso','nero','blu','grigio','marrone','blu','bianco'],formula:['rosso','grigio','verde','blu'],f26:['arancio','rosso','navy','argento','verde','rosa','blu','bianco','biancorosso','titanio','bianconero'],speciali:['grigio','grigio','blu']};
+const TINTA_LIVREA={citta:['blu','bianco','rosso','grigio','nero','blu','rosso','arancio','giallo','grigio','bianco'],rally:['arancio','bianco','bianco','blu','giallo','bianco','bianco','nero','blu','giallo'],wrc:['rosso','blu','verde','bianco','rosso','rosso','rosso','blu','bianco','nero'],coupe:['giallo','rosso','arancio','giallo','rosso','bianco','blu','rosso','verde','grigio'],muscle:['blu','nero','giallo','rosso','verde','arancio','bianco','verde','azzurro','nero'],gt:['bianco','azzurro','rosa','grigio','rosso','blu','grigio','grigio','bianco','giallo'],supercar:['rosso','giallo','grigio','blu','rosso','viola','arancio','grigio','arancio','blu'],hotm:['verde','blu','grigio','giallo','azzurro','rosso','grigio','verde','bianco','rosso'],coupem:['blu','verde','bianco','giallo','grigio','verde','rosso','blu','grigio','arancio'],superm:['rosso','arancio','verde','giallo','blu','grigio','grigio','bianco','grigio','azzurro'],berlr:['blu','rosso','blu','verde','grigio','blu','grigio','rosso','bianco','giallo'],berl:['blu','giallo','grigio','rosso','nero','blu','grigio','marrone','blu','bianco'],f26:['arancio','rosso','navy','argento','verde','rosa','blu','bianco','biancorosso','titanio','bianconero'],speciali:['grigio','grigio','blu']};
 function aCaso(griglia){ // gli avversari scelgono un modello a caso; chi ha meno scelta va per primo
   const presi=new Set(griglia.filter(c=>c.umano).map(c=>TINTA_LIVREA[c.sc.modello][c.versione||0])),modelli={};for(const c of griglia)if(c.umano){const k=c.sc.modello+(c.versione||0);modelli[k]=(modelli[k]||0)+1}
   for(const c of griglia){if(c.umano)continue;const m=c.sc.modello;const usi=VERSIONI[m].map((_,i)=>modelli[m+i]||0),min=Math.min(...usi);let v=usi.map((_,i)=>i).filter(i=>usi[i]===min);
@@ -3177,20 +3173,6 @@ function gt(c_){const S=sagoma([[-212,0],[-210,84],[-188,104],[-118,110],[-50,90
     faro(`M164 ${s*82} L208 ${s*48} L204 ${s*38} L156 ${s*74} Z`);L(`M-200 ${s*20} L-206 ${s*78}`,'#c23a37',8)}
   F(P('M100 -18 Q160 -8 212 0 Q160 8 100 18 Z'),mix(c_,-.1),mix(c_,-.3),1.6);L('M-208 -20V20','#6f2226',8);
   F(P('M218 -44 Q230 0 218 44 L208 34 Q216 0 208 -34 Z'),'#1b1d22');F(P('M-214 -56 L-200 -50 L-200 50 L-214 56 Z'),'#24272e')}
-function formula(c_){const N='#1d1f24';
-  for(const s of [-1,1]){L(`M-150 ${s*24}L-150 ${s*70}M-118 ${s*30}L-146 ${s*70}M-182 ${s*26}L-152 ${s*70}`,'#30333a',8);L(`M150 ${s*14}L156 ${s*72}M112 ${s*26}L152 ${s*72}M178 ${s*10}L158 ${s*72}`,'#30333a',7)}
-  for(const [x,y,w,h] of [[-148,-83,104,70],[-148,83,104,70],[155,-84,86,56],[155,84,86,56]]){F(RR(x-w/2,y-h/2,w,h,16),'#17181a','#08090a');F(RR(x-w/2+10,y-h/2+8,w-20,h*.3,8),'#2e3035');for(const i of [-1,1])L(`M${x-w/2+6} ${y+i*h*.18}h${w-12}`,'#24262a',3);L(`M${x-w*.3} ${y+Math.sign(y)*(h/2-4)}h${w*.6}`,'#d8b23a',3)}
-  // alettoni
-  F(RR(196,-102,44,204,8),N,'#08090a');F(RR(212,-98,16,196,4),c_,mix(c_,-.65));for(const s of [-1,1])F(RR(190,s*100-7,56,14,4),c_,mix(c_,-.65));
-  const corpo=P('M-196 -30 L-150 -34 L-110 -40 C-96 -66 -40 -66 10 -58 C44 -50 56 -34 70 -26 L196 -12 C218 -8 222 8 196 12 L70 26 C56 34 44 50 10 58 C-40 66 -96 66 -110 40 L-150 34 L-196 30 Z');
-  scocca(corpo,c_);
-  for(const s of [-1,1]){F(P(`M24 ${s*28} Q52 ${s*34} 50 ${s*50} L22 ${s*54} Z`),'#101216',mix(c_,-.65));linea(`M-100 ${s*48} Q-50 ${s*50} -20 ${s*30}`,c_);fessure(-92,s*40-4,1,44,9,c_)}
-  const posto=P('M62 0 C58 -26 30 -28 0 -24 C-18 -20 -18 20 0 24 C30 28 58 26 62 0 Z');F(posto,'#14161a',mix(c_,-.65),3);
-  E(8,0,23,21,'#e9e7e2','#14161a',2.6);F(P('M16 -19 C34 -12 34 12 16 19 C22 6 22 -6 16 -19Z'),'#2b3d4f');L('M-12 -6H8','#c52b27',6);
-  L('M70 0L40 0M40 0C20 -34 -6 -34 -18 -22M40 0C20 34 -6 34 -18 22','#2a2d33',9);
-  const cofano=P('M-18 -26 C-70 -22 -130 -12 -188 -8 L-188 8 C-130 12 -70 22 -18 26 Z');F(cofano,mix(c_,-.2),mix(c_,-.65));clip(cofano,()=>{g.translate(0,-9);F(cofano,mix(c_,.12))});E(-24,0,15,17,'#101216',mix(c_,-.65));
-  linea('M76 0L188 0',c_);
-  F(RR(-248,-86,46,172,8),N,'#08090a');F(RR(-238,-84,18,168,4),c_,mix(c_,-.65));for(const s of [-1,1])F(RR(-252,s*86-8,56,16,4),c_,mix(c_,-.65));F(RR(-200,-8,8,16,2),'#e0453c')}
 function fquaranta(col){const c_=col[0]==='#'?col:'#d3261f',N='#15171c',S=sagoma([[-212,0],[-214,84],[-204,98],[-128,102],[-70,94],[40,90],[118,99],[176,94],[206,76],[213,40],[214,0]]);
   ombra(S);for(const x of [-124,128])for(const s of [-1,1])ruota(x,s*92,x<0?84:76,x<0?36:30,'#c9ced5');scocca(S,c_);specchio(64,82,c_);
   // muso: sfoghi, prese NACA, fari a scomparsa chiusi e luci carenate
@@ -3374,7 +3356,7 @@ function piuma(col){const c_=col.includes('#')?col.slice(col.indexOf('#')):'#274
     const coda=P(`M-179 ${s*40} Q-176 ${s*63} -160 ${s*79} Q-146 ${s*89} -128 ${s*89} Q-141 ${s*79} -150 ${s*67} Q-162 ${s*49} -179 ${s*40} Z`);
     clip(S,()=>{F(coda,'#1c2028','#0c0e12',2.4);E(-168,s*56,6,7,'#dfe6ec','#5b6470',1.2);E(-159,s*69,7,7,'#c8262c','#4a0d10',1.2);E(-146,s*80,6,5,'#f0962a','#5a3208',1.2)})}
 }
-const forme={citta:[utilitaria,340,'#304c9e'],rally:[rally,414,'#c4302b'],wrc:[rally,414,'#c4302b'],hotm:[utilitaria,340,'#304c9e'],coupem:[coupe,421,'#e2ae2c'],superm:[fquaranta,436,'#d3261f'],berlr:[coupe,421,'#e2ae2c'],berl:[coupe,421,'#e2ae2c'],coupe:[coupe,421,'#e2ae2c'],muscle:[muscle,439,'#1f4db0'],gt:[gt,438,'#e7e9ec'],supercar:[fquaranta,436,'#d3261f'],formula:[formula,492,'#c52b27'],f26:[F26.papaia,474,'#ff8416'],speciali:[siesta,348,'#c2c8ce']};
+const forme={citta:[utilitaria,340,'#304c9e'],rally:[rally,414,'#c4302b'],wrc:[rally,414,'#c4302b'],hotm:[utilitaria,340,'#304c9e'],coupem:[coupe,421,'#e2ae2c'],superm:[fquaranta,436,'#d3261f'],berlr:[coupe,421,'#e2ae2c'],berl:[coupe,421,'#e2ae2c'],coupe:[coupe,421,'#e2ae2c'],muscle:[muscle,439,'#1f4db0'],gt:[gt,438,'#e7e9ec'],supercar:[fquaranta,436,'#d3261f'],f26:[F26.papaia,474,'#ff8416'],speciali:[siesta,348,'#c2c8ce']};
 const cache=new Map();
 function impresa(col){const bl=col[0]==='#'?col:'#1f46b8',gi='#ffd21f',oro='#d8a93a',S=sagoma([[-200,0],[-203,74],[-185,92],[-125,103],[-82,91],[50,91],[98,103],[150,92],[192,74],[200,0]]);
   ombra(S);for(const x of [-124,120])for(const s of [-1,1])ruota(x,s*95,84,34,oro);scocca(S,bl);
@@ -3399,31 +3381,6 @@ function impresa(col){const bl=col[0]==='#'?col:'#1f46b8',gi='#ffd21f',oro='#d8a
   F(RR(-200,-88,30,176,10),bl,mix(bl,-.65));F(RR(-192,-66,8,132,4),gi);for(const s of [-1,1])F(RR(-204,s*88-8,40,16,6),gi,mix(gi,-.6));
   for(const s of [-1,1]){faro(`M172 ${s*82} Q194 ${s*68} 196 ${s*46} L180 ${s*48} L166 ${s*76} Z`);fanale(`M-202 ${s*72} h10 v${s*-26} h-10 Z`)}
   F(RR(186,-70,10,140,4),'#15171c');for(const y of [-54,-19,19,54]){E(194,y,13,16,'#1b1d22','#08090c',2.4);E(190,y-4,6,8,'#3b3f47');F(P(`M200 ${y-12} Q210 ${y} 200 ${y+12} Q204 ${y} 200 ${y-12}Z`),gi)}}
-function freccia(col){const arg=col[0]==='#'?col:'#c3c9d1',tq='#14c4b4',nero='#1b1e24';
-  formula(arg);
-  // cofano motore nero che sfuma verso la coda, filetti turchesi
-  F(P('M-58 -19 C-100 -17 -140 -10 -188 -8 L-188 8 C-140 10 -100 17 -58 19 C-76 6 -76 -6 -58 -19Z'),nero);
-  for(const s of [-1,1]){
-    L(`M-108 ${s*56} C-70 ${s*56} -20 ${s*54} 8 ${s*52} C32 ${s*49} 48 ${s*38} 68 ${s*24} L192 ${s*11}`,tq,7);
-    L(`M-110 ${s*36} C-90 ${s*24} -70 ${s*22} -40 ${s*22}`,tq,4);
-    F(RR(190,s*100-7,56,14,4),tq,'#0b0f1a');F(RR(-252,s*86-8,56,16,4),tq,'#0b0f1a')}
-  L('M214 -96V96',tq,4)}
-function martello(col){const base=col[0]==='#'?col:'#0d6b55',lime='#cdf23a',nero='#10211d';
-  formula(base);
-  F(P('M-70 -17 C-110 -14 -150 -9 -188 -8 L-188 8 C-150 9 -110 14 -70 17 C-84 6 -84 -6 -70 -17Z'),nero);
-  for(const s of [-1,1]){
-    L(`M-104 ${s*55} C-60 ${s*56} -10 ${s*55} 14 ${s*50} C36 ${s*46} 50 ${s*34} 70 ${s*23} L190 ${s*11}`,lime,5);
-    F(RR(190,s*100-7,56,14,4),lime,'#0b0f1a');F(RR(-252,s*86-8,56,16,4),base,'#0b0f1a');L(`M-246 ${s*86}h44`,lime,4)}
-  L('M-229 -80V80',lime,4)}
-function mulo(col){const bl=col[0]==='#'?col:'#172352',gi='#ffcc1f',ro='#d9262b';
-  formula(bl);
-  // muso giallo, fiancate con lama rossa e filo giallo
-  F(P('M150 -16 L196 -12 C218 -8 222 8 196 12 L150 16 C162 6 162 -6 150 -16Z'),gi,'#0b0f1a');
-  for(const s of [-1,1]){
-    F(P(`M-108 ${s*40} C-80 ${s*60} -30 ${s*62} 6 ${s*56} C36 ${s*50} 52 ${s*36} 72 ${s*25} L140 ${s*15} C90 ${s*22} 50 ${s*30} 20 ${s*38} C-30 ${s*48} -70 ${s*44} -108 ${s*40}Z`),ro,'#0b0f1a');
-    L(`M-104 ${s*30} C-70 ${s*22} -50 ${s*21} -26 ${s*22}`,gi,5);
-    F(RR(190,s*100-7,56,14,4),ro,'#0b0f1a');F(RR(-252,s*86-8,56,16,4),ro,'#0b0f1a')}
-  E(-132,0,17,7,gi,'#0b0f1a',2);L('M214 -96V96',gi,4);L('M-229 -80V80',ro,5)}
 function escort(col){const bl=col[0]==='#'?col:'#eef0ea',S=sagoma([[-200,0],[-203,74],[-185,92],[-125,103],[-82,91],[50,91],[98,103],[150,92],[192,74],[200,0]]);
   ombra(S);for(const x of [-124,120])for(const s of [-1,1])ruota(x,s*95,84,34,'#e9e9e4');scocca(S,bl);
   clip(S,()=>{for(const s of [-1,1]){F(P(`M-210 ${s*110} L-210 ${s*78} C-110 ${s*78} 0 ${s*84} 210 ${s*76} L210 ${s*110}Z`),'#14265c');
@@ -4454,11 +4411,11 @@ return(mod,col,L,s,ali=0)=>{ // s = punti schermo per pixel di pista; ali = 1 co
   const nuova=HATCH[col.split('#')[0]]?col.split('#')[0]:'',[f,lunga_,base]=forme[mod],lunga=nuova?LUNGHE[nuova]*15.233333:lunga_,colore=col==='livrea'||col===CEL_TINTE[mod]?base:col,k=L/lunga,p=Math.round(k*s*2*200)/200,chiave=mod+colore+p+(ali?'ali':'');
   let v=cache.get(chiave);if(v)return v;
   const c=document.createElement('canvas');c.width=Math.ceil(540*p);c.height=Math.ceil(300*p);g=c.getContext('2d');
-  g.translate(c.width/2,c.height/2);g.scale(p,p);ALI26=ali;(HATCH[col.split('#')[0]]?c=>{ATT=1;try{HATCH[col.split('#')[0]](col.includes('#')?col.slice(col.indexOf('#')):'');ATT=0;SC=null;for(const m of SPECCHI)specchio(...m)}finally{ATT=0;SC=null;SPECCHI=[]}}:F26[col]?F26[col]:col.startsWith('formentera')?formentera:col.startsWith('piuma')?piuma:col==='caspita'?caspita:col==='p959'?p959:col==='centodieci'?centodieci:col==='su7'?su7:col==='taycan'?taycan:col==='etron'?etron:col==='charger'?charger:col==='camallo'?camallo:col==='torino'?torino:col==='rx7'?rx7:col==='m3'?m3:col==='supra'?supra:col==='ralletto'?ralletto:col==='sax'?sax:col==='unoturbo'?unoturbo:col==='escort'?escort:col==='celica'?celica:col==='verde'?martello:col==='navy'?mulo:col==='argento'?freccia:col==='livrea2'?impresa:col==='livrea'?rally:f)(colore);
+  g.translate(c.width/2,c.height/2);g.scale(p,p);ALI26=ali;(HATCH[col.split('#')[0]]?c=>{ATT=1;try{HATCH[col.split('#')[0]](col.includes('#')?col.slice(col.indexOf('#')):'');ATT=0;SC=null;for(const m of SPECCHI)specchio(...m)}finally{ATT=0;SC=null;SPECCHI=[]}}:F26[col]?F26[col]:col.startsWith('formentera')?formentera:col.startsWith('piuma')?piuma:col==='caspita'?caspita:col==='p959'?p959:col==='centodieci'?centodieci:col==='su7'?su7:col==='taycan'?taycan:col==='etron'?etron:col==='charger'?charger:col==='camallo'?camallo:col==='torino'?torino:col==='rx7'?rx7:col==='m3'?m3:col==='supra'?supra:col==='ralletto'?ralletto:col==='sax'?sax:col==='unoturbo'?unoturbo:col==='escort'?escort:col==='celica'?celica:col==='livrea2'?impresa:col==='livrea'?rally:f)(colore);
   const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const h=o.getContext('2d');h.drawImage(c,0,0);h.globalCompositeOperation='source-in';h.fillStyle='#0b0f1a';h.fillRect(0,0,o.width,o.height);
   v={c,o,w:c.width*k/p,h:c.height*k/p};cache.set(chiave,v);if(cache.size>40)cache.delete(cache.keys().next().value);return v};
 })();
-const CEL_TINTE={citta:'#213a78',wrc:'livrea',coupe:'#ffc52e',muscle:'#1f4db0',gt:'#e9ebf0',supercar:'#d3261f',formula:'#e32b25',f26:'papaia',speciali:'#c2c8ce'};
+const CEL_TINTE={citta:'#213a78',wrc:'livrea',coupe:'#ffc52e',muscle:'#1f4db0',gt:'#e9ebf0',supercar:'#d3261f',f26:'papaia',speciali:'#c2c8ce'};
 function accodaSprite(){}
 /* ---------- meteo: fisso per tutta la gara, oppure dinamico dentro il suo gruppo ---------- */
 const TEMPI=[['sereno','Sereno'],['pioggia','Pioggia'],['temporale','Temporale'],['nebbia','Nebbia'],['neve','Neve'],['tormenta','Tormenta']];
@@ -4468,7 +4425,7 @@ let meteo='sereno',mT=0;
 const tempiPista=P=>TEMPI.map(t=>t[0]).filter(m=>P.base!=='ghiaccio'||m!=='pioggia'&&m!=='temporale'); // sul ghiaccio non piove
 const meteoPer=(P,m)=>tempiPista(P).includes(m)?m:'neve';
 // le vere gare delle Monoposto non si corrono con neve o nebbia
-const inMonoposto=()=>scelta.garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='formula'||g[0]==='f26'),VERE=['sereno','pioggia','temporale'];
+const inMonoposto=()=>scelta.garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='f26'),VERE=['sereno','pioggia','temporale'];
 function scegliMeteo(){ // al via; in campionato la gara tiene il suo tempo anche se la si ricomincia
   const P=PISTE[scelta.pista],v0=tempiPista(P),v1=inMonoposto()?v0.filter(m=>VERE.includes(m)):v0,v=v1.length?v1:v0,caso=()=>v[Math.random()*v.length|0];
   if(scelta.meteo!=='caso')meteo=meteoPer(P,scelta.meteo);
@@ -5083,7 +5040,7 @@ const SUONI={
   v8b:{cil:8,sf:[0,.12,-.1,.05,0,-.12,.1,-.05],amp:[1,.7,.92,.78,1,.68,.88,.8],ris:[66,200,600],soffio:.3,giri:[1500,3500,6100],vol:1.5,turbo:.5},
   v8bi:{cil:8,sf:[0,.03,-.03,.02,0,-.03,.03,-.02],amp:[1,.88,.95,.9,.98,.87,.94,.9],ris:[98,320,1050],soffio:.22,giri:[1700,4300,7300],vol:1.4,turbo:.9},
   ibrido26:{cil:6,sf:[0,.02,-.02,0,.02,-.02],amp:[1,.93,.97,.9,.98,.94],ris:[210,820,2300],soffio:.2,giri:[4500,7500,10500],vol:1.15,turbo:1.5},
-  ibrido:{cil:6,sf:[0,.02,-.02,0,.02,-.02],amp:[1,.93,.97,.9,.98,.94],ris:[230,900,2500],soffio:.18,giri:[4500,7500,10500],vol:1.2,turbo:1.2},
+
   v12:{cil:12,sf:[0,.04,-.03,.02,0,-.04,.03,-.02,.02,0,-.03,.03],amp:[1,.9,.96,.88,.98,.92,1,.89,.95,.9,.97,.91],ris:[120,390,1300],soffio:.2,giri:[1700,4200,7200],vol:1.35,turbo:.6},
   elettrico:{elettrico:true,vol:1}};
 const anelliSuono=new Map(),rumoriSuono=new Map();
@@ -5642,55 +5599,6 @@ _mano(x,y,r,col,cap,t,ang,num){ // manopola con ghiera a spicchi e indice
   const a=ang*D;g.lineCap='round';g.strokeStyle=cap==='#17181b'?'#eef1f4':'#111';g.lineWidth=2.5;g.beginPath();g.moveTo(x+Math.cos(a)*k*.45,y+Math.sin(a)*k*.45);g.lineTo(x+Math.cos(a)*(k-1.5),y+Math.sin(a)*(k-1.5));g.stroke();g.lineCap='butt';
   if(t)testo(t,x,y+1,7,cap==='#17181b'?'#eef1f4':'#111',900)},
 _rullo(x,y,c){rr(x-11,y-17,22,34,4,'#08090b','#555a63',1);[5,6,7].forEach((n,i)=>{rr(x-8,y-14+i*10,16,8,1,c);testo(n,x,y-10+i*10,7,'#fff',900)})},
-ferraglia(x,y,s){
-  MOD._corpo(x,y,[[-150,-102],[-104,-114],[104,-114],[150,-102],[152,-10],[128,30],[130,104],[98,122],[-98,122],[-130,104],[-128,30],[-152,-10]],'#222327','#141416');
-  MOD._luci(x,y,s,['#2fe06a','#ff3a28','#4a7dff']);
-  MOD._schermo(x,y,s,{fondo:'#050506',tit:'#9aa1ac',val:'#fff',acc:'#ffd21f',marcia:'#fff',linea:'#c8141c',box:'#17070a'});
-  MOD._tasto(x-132,y-86,13,'#7ed321','N','#000');MOD._tasto(x-114,y-60,9,'#f4f4f4','PC','#c8141c');MOD._tasto(x-132,y-34,9,'#d9261c');MOD._tasto(x-116,y-8,10,'#232a1e','CHR','#a8e05a');
-  MOD._tasto(x+132,y-86,13,'#ff9a1a','P','#000');MOD._tasto(x+114,y-60,9,'#7a3fd0','+1');MOD._tasto(x+132,y-34,9,'#7a3fd0','10');MOD._tasto(x+116,y-8,10,'#f4f4f4','OIL','#c8141c');
-  MOD._rullo(x-170,y-78,'#e0a81c');MOD._rullo(x+170,y-78,'#e0a81c');MOD._rullo(x-138,y+28,'#e0a81c');MOD._rullo(x+138,y+28,'#e0a81c');
-  const A=['#e8322a','#2a6fd8','#f4f4f4','#2aa84a','#17181b','#e8a81c','#7a3fd0','#1fb8c8'];
-  MOD._mano(x-72,y+50,20,A,'#17181b','',190);MOD._mano(x+72,y+50,20,['#f4f4f4','#e8322a','#2aa84a','#f4f4f4','#e8a81c','#2a6fd8'],'#17181b','',60);
-  MOD._mano(x,y+56,29,['#f4f4f4','#e8a81c','#ff7a1a','#e8322a','#7a3fd0','#2a6fd8','#f4f4f4','#ffd21f'],'#ffd21f','',90);
-  const N=['#e8322a','#ff7a1a','#e8a81c','#ffd21f','#8ac82a','#2aa84a','#f4f4f4','#1fb8c8','#2a6fd8','#4a3fd0','#e8a81c','#ffd21f'];
-  MOD._mano(x-100,y+96,19,N,'#17181b','',150,12);MOD._mano(x,y+103,17,N,'#17181b','',270,9);MOD._mano(x+100,y+96,19,N,'#17181b','',10,12);
-  testo('SAT',x-66,y+100,9,'#eef1f4');testo('ENG',x+66,y+100,9,'#eef1f4');testo('PHASE',x-37,y+108,9,'#eef1f4');testo('BS',x-108,y+28,9,'#eef1f4');testo('TRQ',x+108,y+28,9,'#eef1f4')},
-freccia(x,y,s){
-  MOD._corpo(x,y,[[-150,-104],[-128,-116],[128,-116],[150,-104],[140,-20],[118,6],[126,108],[108,120],[-108,120],[-126,108],[-118,6],[-140,-20]],'#2a2c31','#101113');
-  MOD._luci(x,y,s,['#2fe06a','#ff3a28','#b04aff']);
-  MOD._schermo(x,y,s,{fondo:'#061226',tit:'#7fa6d8',val:'#eaf4ff',acc:'#24e0c4',marcia:'#fff',linea:'#24e0c4',box:'#0c2240',inverti:true});
-  MOD._tasto(x-136,y-88,10,'#f2d21f','DRS','#000');MOD._tasto(x-113,y-84,10,'#3b3fc4','+10');MOD._tasto(x-116,y-52,11,'#4fe0cc','N','#000');
-  MOD._tasto(x+136,y-88,11,'#ff8a1a','PC','#000');MOD._tasto(x+113,y-84,10,'#3b3fc4','+1');MOD._tasto(x+116,y-52,11,'#f2d21f','PL','#000');
-  MOD._tasto(x-110,y-6,10,'#1a72d8','OT');MOD._tasto(x-110,y+22,10,'#d9261c','✕');MOD._tasto(x-108,y+102,10,'#17181b','BB-');
-  MOD._tasto(x+110,y-6,10,'#2b2d33','MARK');MOD._tasto(x+110,y+22,10,'#f4f4f4','TALK','#000');MOD._tasto(x+108,y+102,10,'#3a4a66','BB+');
-  MOD._rullo(x-170,y-80,'#c8141c');MOD._rullo(x+170,y-80,'#1a62d8');MOD._rullo(x-134,y-22,'#c89a1c');MOD._rullo(x+134,y-22,'#c89a1c');
-  MOD._mano(x-66,y+68,30,['#e8a81c','#f2d21f','#2a6fd8','#f2d21f'],'#f2d21f','',300,16);
-  MOD._mano(x,y+68,30,['#d9261c','#3b3fc4','#3b3fc4','#2aa84a','#e8a81c','#3b3fc4','#1fb8c8','#1fb8c8'],'#3b3fc4','',330,16);
-  MOD._mano(x+66,y+68,30,['#1fb8c8','#24c8b4','#1fb8c8','#24c8b4'],'#4fe0cc','',220,16);
-  testo('STRAT',x-77,y+31,10,'#f2d21f',900);testo('HPP',x+77,y+31,10,'#4fe0cc',900)},
-aston(x,y,s){
-  MOD._corpo(x,y,[[-152,-100],[-112,-124],[112,-124],[152,-100],[146,-12],[124,22],[120,112],[100,122],[-100,122],[-120,112],[-124,22],[-146,-12]],'#2b2a25','#63676e');
-  rr(x-104,y-122,208,10,5,'#8a8266','#4a4636',1);
-  MOD._luci(x,y,s,['#2fe06a','#ff3a28','#4a7dff']);
-  MOD._schermo(x,y,s,{fondo:'#020807',tit:'#7fb0a4',val:'#eafff8',acc:'#c8f03a',marcia:'#c8f03a',linea:'#0f6e5a',box:'#06231d'});
-  MOD._tasto(x-136,y-86,11,'#1fb85a');MOD._tasto(x-113,y-76,10,'#ff7a1a','TALK','#000');MOD._tasto(x-116,y-48,10,'#17181b','MARK');MOD._tasto(x-110,y-20,10,'#f2c81f');MOD._tasto(x-116,y+8,10,'#2a8ae8','ODIF');MOD._tasto(x-106,y+40,10,'#f4f4f4','−','#000');
-  MOD._tasto(x+136,y-86,11,'#e8322a','PIT');MOD._tasto(x+113,y-76,10,'#3aa0f0');MOD._tasto(x+116,y-48,11,'#c44fd0','ACS');MOD._tasto(x+110,y-20,10,'#f4f4f4');MOD._tasto(x+116,y+8,10,'#3aa0f0');MOD._tasto(x+106,y+40,10,'#f4f4f4','+1','#000');
-  MOD._rullo(x-170,y-78,'#2b2d33');MOD._rullo(x+170,y-78,'#2b2d33');MOD._rullo(x-138,y+30,'#8a1c1c');MOD._rullo(x+138,y+30,'#2b2d33');
-  const M=['#f4f4f4','#ff7a1a','#1fb8c8','#2aa84a','#f4f4f4','#f2c81f','#e8322a','#3aa0f0'];
-  MOD._mano(x-64,y+54,24,M,'#17181b','',120);MOD._mano(x,y+54,24,M.slice().reverse(),'#17181b','',90);MOD._mano(x+64,y+54,22,['#1fb8c8','#0f8a80','#1fb8c8','#0f8a80'],'#17181b','',160);
-  MOD._mano(x-34,y+98,21,['#e8322a','#f2c81f','#d040a0','#2a8ae8','#2aa84a','#f4f4f4'],'#17181b','',95);MOD._mano(x+34,y+98,21,['#f4f4f4','#2a8ae8','#d040a0','#e8322a','#f2c81f','#7a3fd0'],'#17181b','',85)},
-redmule(x,y,s){
-  MOD._corpo(x,y,[[-156,-104],[-114,-116],[114,-116],[156,-104],[148,-30],[120,0],[132,100],[106,122],[60,112],[-60,112],[-106,122],[-132,100],[-120,0],[-148,-30]],'#17181c','#0f1012');
-  MOD._luci(x,y,s,['#2fe06a','#ff3a28','#4a7dff']);
-  MOD._schermo(x,y,s,{fondo:'#0a0e1c',tit:'#98a2c0',val:'#fff',acc:'#ffc21f',marcia:'#ffc21f',linea:'#d9261c',box:'#141b36',inverti:true});
-  MOD._tasto(x-133,y-86,13,'#1fa85a','N');MOD._tasto(x-113,y-60,11,'#e6e8ea','−10','#000');MOD._tasto(x-120,y-24,10,'#d9261c','RADIO');
-  MOD._tasto(x+133,y-86,13,'#d9261c','PIT');MOD._tasto(x+113,y-60,11,'#e6e8ea','+1','#000');MOD._tasto(x+120,y-24,10,'#ff8a1a','FAIL','#000');
-  MOD._tasto(x-110,y+34,10,'#bfe0f4','BB−','#000');MOD._tasto(x-108,y+64,10,'#f2d21f');MOD._tasto(x+110,y+34,10,'#bfe0f4','BB+','#000');MOD._tasto(x+108,y+64,10,'#f2d21f','REV','#000');
-  MOD._rullo(x-170,y-80,'#2b2d33');MOD._rullo(x+170,y-80,'#2b2d33');MOD._rullo(x-138,y+6,'#2b2d33');MOD._rullo(x+138,y+6,'#2b2d33');
-  MOD._mano(x-60,y+55,25,['#f4f4f4','#2aa84a','#e8a81c','#e8322a','#f4f4f4','#2a6fd8','#8fc4ff','#1fb8c8'],'#2a6fd8','TYRE',270);
-  MOD._mano(x+60,y+52,22,['#e8322a'],'#17181b','STRAT',270);
-  MOD._mano(x-72,y+99,18,['#f4f4f4'],'#17181b','ENGINE',270);MOD._mano(x-4,y+88,19,['#f2d21f'],'#17181b','DISP',300);
-  MOD._mano(x+60,y+99,22,['#2b2d33','#2b2d33','#2aa84a','#f2d21f','#e8322a','#e84fa0','#e84fa0','#2b2d33'],'#17181b','MODE',90)},
 formentera(x,y,s){ // dalla foto: pannello nero opaco, cifre bianche, scale a puntini gialli e lancette gialle, spie spente in basso
   rr(x-213,y-80,426,162,14,'#0a0b0c','#34373c',4);rr(x-205,y-72,410,146,8,'#131416');
   const G='#f2d81e',B='#eef0ee',Or='#f0902a',C='#24262a';
@@ -6402,12 +6310,12 @@ emilia(x,y,s){const Y='#ffe21c',W='#f2f4f6',i=info(s),c=K(x,y,s,{ago:Y});
   c.quadro({r:12,h:62},['#26282b','#141517'],'#3b3f45',4);c.linea([[-206,-46],[206,-46]],Y,3);c.schermo(0,8,408,92,6,'#05070a','#0b0c0d',2);const q=g.createRadialGradient(x,y+44,4,x,y+30,130);q.addColorStop(0,'#24407a');q.addColorStop(1,'#05070a00');g.save();g.beginPath();g.rect(x-130,y-36,260,88);g.clip();g.fillStyle=q;g.fillRect(x-130,y-36,260,88);g.restore();
   c.vel(0,-6,48,W);const p=s.power?cl(s.q):0;for(const l of [-1,1]){const P=t=>[l*(52+t*74),44-16*t*t];c.linea([0,.2,.4,.6,.8,1].map(P),'#2b3a5a',4);if(p>.02)c.linea([0,.2,.4,.6,.8,1].map(t=>P(t*p)),Y,4)}c.testo(s.m,-104,-4,40,Y,700);c.righe(-168,-22,[['POTENZA',i.cv(918)+' CV']],{pb:15,g:15});c.testo('SPORT',-168,24,12,Y,800);c.righe(96,-22,[['MIGLIORE',i.b]],{pb:15,g:15});c.testo(i.p,96,18,13,W);c.batt(150,-14,40,12,Y);c.testo(Math.round(480*s.fuel)+' km',166,12,13,W)}
 });
-const PER_MODELLO={citta:[0,'d205','saxo','uno','cinque','p106','ritmo','a112','virgola','corsetta','siestars'],rally:['escort','celica','integrale','essequattro','quattordici','tsedici','duecento','serra','tram','maxi'],wrc:['lancer','CRUrally','carola','yarinwrc','dueze','sara','cquattro','pollo','fuocuswrc','iventi'],coupe:['zx',0,'supra','fcupe','nove','sofia','cielo','sdue','eclisse','titti'],muscle:['mustang',0,'camaro','torino','scialbi','contender','loaderday','sardina','bip','firechicken'],gt:['tesla','su7',0,'etron','iquattro','zaffiro','evsei','eqs','polistirolo','emilia'],supercar:['fquaranta','caspita','p959','centodieci','testacalda','diavoletto','effeuno','xj220','spirito','vipera'],hotm:['mimi','fuocus','gulf8','megaton','iunn','p308','leone','corsaopc','yarin','gta147'],coupem:['a110','tipof','gt3','caimano','stagnogt','vantaggio','quattroc','ermina','gterre','ottantasei'],superm:['laferraglia','avventura','uragano','piuno','chiringuito','uaira','p918','gesko','mcventi','furbgt'],berlr:['centonovanta','settantacinque','dilemma','omicron','emmetre','rsdue','cinquecento','centocinquanta5','quattrocento5','ottocento50'],berl:['m3','rsquattro','cisessantatre','giuliva','alanera','emmecinque','rssei','panettone','xferre','lessico'],formula:['ferraglia','freccia','aston','redmule'],f26:['papaia','ferraglia26','mule26','stagno26','taylor26','alpestre','guglielmi','muli','hasso','audace','cavillac'],speciali:['siesta','formentera','piuma']};
+const PER_MODELLO={citta:[0,'d205','saxo','uno','cinque','p106','ritmo','a112','virgola','corsetta','siestars'],rally:['escort','celica','integrale','essequattro','quattordici','tsedici','duecento','serra','tram','maxi'],wrc:['lancer','CRUrally','carola','yarinwrc','dueze','sara','cquattro','pollo','fuocuswrc','iventi'],coupe:['zx',0,'supra','fcupe','nove','sofia','cielo','sdue','eclisse','titti'],muscle:['mustang',0,'camaro','torino','scialbi','contender','loaderday','sardina','bip','firechicken'],gt:['tesla','su7',0,'etron','iquattro','zaffiro','evsei','eqs','polistirolo','emilia'],supercar:['fquaranta','caspita','p959','centodieci','testacalda','diavoletto','effeuno','xj220','spirito','vipera'],hotm:['mimi','fuocus','gulf8','megaton','iunn','p308','leone','corsaopc','yarin','gta147'],coupem:['a110','tipof','gt3','caimano','stagnogt','vantaggio','quattroc','ermina','gterre','ottantasei'],superm:['laferraglia','avventura','uragano','piuno','chiringuito','uaira','p918','gesko','mcventi','furbgt'],berlr:['centonovanta','settantacinque','dilemma','omicron','emmetre','rsdue','cinquecento','centocinquanta5','quattrocento5','ottocento50'],berl:['m3','rsquattro','cisessantatre','giuliva','alanera','emmecinque','rssei','panettone','xferre','lessico'],f26:['papaia','ferraglia26','mule26','stagno26','taylor26','alpestre','guglielmi','muli','hasso','audace','cavillac'],speciali:['siesta','formentera','piuma']};
 // giri massimi riportati alla scala del contagiri disegnato
 MOD.CRUrally=CRU.rally;
 // contagiri dei disegni nuovi: ognuno ha il suo massimo
 const GIRI_MAX={cinque:6300,p106:7300,ritmo:6700,a112:7000,virgola:6800,corsetta:6400,siestars:6500,mimi:7000,fuocus:6700,gulf8:6800,megaton:7100,iunn:6800,p308:6700,leone:6800,corsaopc:6700,yarin:7200,gta147:7200,fcupe:7100,nove:6900,sofia:7700,cielo:8200,sdue:8700,eclisse:7300,titti:6900,a110:7000,tipof:6700,gt3:9200,caimano:8200,stagnogt:7200,vantaggio:7200,quattroc:6700,ermina:7200,gterre:7200,ottantasei:7700,testacalda:7100,diavoletto:7800,effeuno:7700,xj220:7200,spirito:6800,vipera:6200,laferraglia:9250,avventura:8700,uragano:8700,piuno:8200,chiringuito:6900,uaira:6200,p918:9200,gesko:8500,mcventi:8200,furbgt:7200,integrale:6800,essequattro:8000,quattordici:8200,tsedici:8000,duecento:8900,serra:6500,tram:9300,maxi:8800,carola:7800,yarinwrc:8300,dueze:7700,sara:7700,cquattro:7700,pollo:8300,fuocuswrc:7700,iventi:8300,centonovanta:7700,settantacinque:6500,dilemma:7000,omicron:6600,emmetre:7300,rsdue:6800,cinquecento:6200,centocinquanta5:6500,quattrocento5:7200,ottocento50:6400,rsquattro:8400,cisessantatre:7300,giuliva:7300,alanera:6650,emmecinque:8350,rssei:7100,panettone:6900,xferre:6800,lessico:7100,scialbi:6300,contender:6100,loaderday:6100,sardina:6100,bip:5700,firechicken:5300,iquattro:15000,zaffiro:15000,evsei:15000,eqs:15000,polistirolo:15000,emilia:15000};
-const VERO={wrc:7800,berl:8200,citta:7000,rally:7800,coupe:8200,muscle:5600,gt:15000,supercar:7700,formula:12000,f26:12000,speciali:6200};
+const VERO={wrc:7800,berl:8200,citta:7000,rally:7800,coupe:8200,muscle:5600,gt:15000,supercar:7700,f26:12000,speciali:6200};
 function dati(c,dt){
   const M=c.sc.M,u=comandi(c),v=Math.hypot(c.vx,c.vy),via=conto>0,t=c.sc.modello;
   c.folleC=c.folleC||900;c.folleC+=((u.gas?M.limite*.6:900)-c.folleC)*Math.min(1,dt*(u.gas?5:2.5));
