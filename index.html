@@ -2367,7 +2367,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 8'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 9'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -3413,11 +3413,19 @@ function zoneAccese(){ // l'abitato è un blocco unico: gruppi di case vicine, c
   const N=S.length,C=(pista.osm.case||[]).map(([t,a])=>{let x=0,y=0;for(let k=0;k<a.length;k+=2){x+=a[k];y+=a[k+1]}return[x*2/a.length,y*2/a.length]}),n=C.length;
   const capo=C.map((_,i)=>i),di=i=>{while(capo[i]!==i)i=capo[i]=capo[capo[i]];return i},Q=420,m=new Map();
   C.forEach(([x,y],i)=>{const u=Math.floor(x/Q),v=Math.floor(y/Q);for(let b=v-1;b<=v+1;b++)for(let a=u-1;a<=u+1;a++)for(const j of m.get(a+','+b)||[])if((C[j][0]-x)**2+(C[j][1]-y)**2<Q*Q)capo[di(i)]=di(j);const k=u+','+v;(m.get(k)||m.set(k,[]).get(k)).push(i)});
-  const quante=new Map();C.forEach((_,i)=>quante.set(di(i),(quante.get(di(i))||0)+1));const paese=C.filter((_,i)=>quante.get(di(i))>=15);
-  const v=S.map(q=>paese.some(([x,y])=>(x-q.x)**2+(y-q.y)**2<360*360));
+  const quante=new Map();C.forEach((_,i)=>quante.set(di(i),(quante.get(di(i))||0)+1));const griglia=new Map();
+  C.forEach((c,i)=>{if(quante.get(di(i))<15)return;const k=Math.floor(c[0]/360)+','+Math.floor(c[1]/360);(griglia.get(k)||griglia.set(k,[]).get(k)).push(c)});
+  const abitato=(x,y)=>{const u=Math.floor(x/360),v=Math.floor(y/360);for(let b=v-1;b<=v+1;b++)for(let a=u-1;a<=u+1;a++)for(const c of griglia.get(a+','+b)||[])if((c[0]-x)**2+(c[1]-y)**2<360*360)return true;return false};
+  const v=S.map(q=>abitato(q.x,q.y));
   const cuci=(val,min)=>{const k0=v.findIndex((x,k)=>x!==v[(k+N-1)%N]);if(k0<0)return;const w=v.map((_,k)=>v[(k0+k)%N]);for(let k=0;k<N;){let j=k;while(j<N&&w[j]===w[k])j++;if(w[k]===val&&j-k<min)for(let q=k;q<j;q++)v[(k0+q)%N]=!val;k=j}};
   cuci(false,210);cuci(true,120);
-  return v}
+  // una strada è illuminata tutta o per niente: i tratti finiscono alle rotonde e dove si svolta in un'altra via
+  const gira=S.map((_,i)=>Math.abs(norm(S[(i+9)%N].a-S[(i-9+N)%N].a))),fine=new Set();
+  gira.forEach((g,i)=>{if(g<.85)return;for(let k=-14;k<=14;k++){const h=gira[(i+k+N)%N];if(h>g||h===g&&k<0)return}fine.add(i)});
+  for(const [x,y] of pista.osm.rotonde||[]){let k=0,d=1e12;S.forEach((q,i)=>{const e=(q.x-x)**2+(q.y-y)**2;if(e<d){d=e;k=i}});if(d<260*260)fine.add(k)}
+  const F=[...fine].sort((a,b)=>a-b);F.forEach((i,j)=>{const u=j+1<F.length?F[j+1]:F[0]+N,L=u-i||N;let q=0;for(let k=0;k<L;k++)q+=v[(i+k)%N];const su=q/L>=.25;for(let k=0;k<L;k++)v[(i+k)%N]=su});
+  if(v.includes(true)&&F.length)cuci(false,210);
+  v.abitato=abitato;return v}
 function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è già tutto pronto
   const tipo=tipoLuce(),N=S.length,A=tipo==='pista',L={S,lampioni:[],finestre:[]};luci=null;
   const C=140,m=new Map(),metti=(x,y,r,stretto=r)=>{for(let j=Math.floor((y-r-9)/C);j*C<=y+r+9;j++)for(let i=Math.floor((x-r-9)/C);i*C<=x+r+9;i++){const k=j*4096+i;(m.get(k)||m.set(k,[]).get(k)).push([x,y,r,stretto])}},lungo=(x,y,u,v,r)=>{const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/Math.max(8,r*.5)));for(let k=0;k<=n;k++)metti(x+(u-x)*k/n,y+(v-y)*k/n,r)};
@@ -3438,6 +3446,12 @@ function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è gi
       let base=null;for(const s_ of A?[0]:[0,1]){if(base)break;for(const l of [lato,-lato]){for(const di of A?[0,3,-3,5,-5]:[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8,-8,...s_?[9,-9,10,-10]:[]]){const w=S[((i+di)%N+N)%N],mu=w.muro||MURO;for(let d=mu+(A?16:12);d<mu+(A?70:s_?46:34);d+=4){const x=w.x-Math.sin(w.a)*d*l,y=w.y+Math.cos(w.a)*d*l,te=mu-10,hx=w.x-Math.sin(w.a)*te*l,hy=w.y+Math.cos(w.a)*te*l;if(libero(x,y,5,s_)&&(A||!L.lampioni.some(o=>(o.x-x)**2+(o.y-y)**2<(s_?9000:13000))&&!volanti.some(v=>(v.x0-hx)**2+(v.y0-hy)**2<(s_?49:361))&&![0,.2,.4,.6,.8,1].some(t=>sulTelo(x+(hx-x)*t,y+(hy-y)*t)))){base={x,y,l,w,d,mu};break}}if(base)break}if(base)break}}
       lato=-lato;if(!base&&!A&&i-ultima<27)continue;ultima=i;const w=base?base.w:q,l=base?base.l:lato,u=A||!base?0:HALF*.7*l;
       L.lampioni.push({x:base?.x,y:base?.y,a:w.a+(l>0?-1:1)*Math.PI/2,b:A?0:base.d-base.mu+10,u:w.x-Math.sin(w.a)*u,v:w.y+Math.cos(w.a)*u,r:A?230:195,palo:!!base&&!q.sospeso})}
+    if(acceso?.abitato){const vicina=new Map(),q_=500;S.forEach(q=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)vicina.set((Math.floor(q.x/q_)+a)+','+(Math.floor(q.y/q_)+b),1)});const G=new Map(),kg=(x,y)=>Math.floor(x/220)+','+Math.floor(y/220),segna=(x,y)=>{const k=kg(x,y);(G.get(k)||G.set(k,[]).get(k)).push([x,y])},troppo=(x,y,d)=>{const u=Math.floor(x/220),v=Math.floor(y/220);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)for(const [p,q] of G.get((u+a)+','+(v+b))||[])if((p-x)**2+(q-y)**2<d*d)return true;return false};L.lampioni.forEach(l=>segna(l.u,l.v));let conta=0;
+      for(const [w,a] of [...pista.osm.strade].sort((p,q)=>q[0]-p[0])){if(w<38)continue;let r=60,l=1;for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],D=Math.hypot(dx,dy)||1,n=-dy/D,o=dx/D,an=Math.atan2(dy,dx);
+          for(;r<D;r+=180){const cx_=a[i]+dx*r/D,cy=a[i+1]+dy*r/D;if(++conta%12===0)yield;if(!vicina.has(Math.floor(cx_/q_)+','+Math.floor(cy/q_))||!acceso.abitato(cx_,cy)||troppo(cx_,cy,150)||cx_<0||cy<0||cx_>W||cy>H)continue;
+            let base=null;for(const e of [0,24,-24,48,-48]){for(const s of [l,-l]){for(const d of [w/2+9,w/2+15,w/2+22]){const x=cx_+dx/D*e+n*d*s,y=cy+dy/D*e+o*d*s;if(libero(x,y,3,1)){base={x,y,s,d,e};break}}if(base)break}if(base)break}
+            l=-l;if(!base)continue;const u=base.d-w/2+w*.3,X=base.x-n*base.s*u,Y=base.y-o*base.s*u;segna(X,Y);L.lampioni.push({x:base.x,y:base.y,a:Math.atan2(-o*base.s,-n*base.s),b:Math.min(26,u),u:X,v:Y,r:172,palo:true})}
+          r-=D}}}
   }yield;
   L.lume=tipo==='buio'?S.map(()=>false):L.acceso||S.map(()=>true);
   if(!A)yield*passiFinestre(L.finestre);luci=L}
