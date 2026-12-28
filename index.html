@@ -1658,7 +1658,9 @@ function*celPassiAutodromo(g,M,x0,y0,x1,y1,asf,erba,grane,via,tocca){
   g.lineCap='round';
   yield;
 }
-function celMarca(g,n){rec(g,26,g=>{g.save();const r=g.getTransform(),a=-Math.atan2(r.b,r.a);g.translate(Math.cos(a)*4-Math.sin(a)*5,Math.sin(a)*4+Math.cos(a)*5);cRect(g,-18.5,-10.5,37,21,OMBRA,2.5);g.restore();cRect(g,-18.5,-10.5,37,21,'#22262b',2.5);cRect(g,-17,-9,34,18,'#f4f3ee',1.5); // cartello di frenata
+// staccate senza cartelli: [metro, lato, primo cartello]
+for(const [n,f] of Object.entries({"Monza":[[4130,1,50]],"Suzuka":[[3908,1,50]],"Shanghai":[[2525,1,50]],"Miami":[[3302,1,50],[3420,1,50]],"Montréal":[[1048,-1,150]],"Monaco":[[863,-1,50],[2887,-1,100]],"Barcellona":[[3573,-1,100]],"Silverstone":[[5755,-1,100]],"Spa":[[2623,-1,50]],"Zandvoort":[[583,-1,150],[708,1,50],[2132,-1,100]],"Madrid":[[1652,-1,150],[4668,-1,100]],"Sepang":[[2122,-1,100],[3503,-1,150],[4157,-1,100]],"Singapore":[[415,1,50],[2908,1,150]],"Austin":[[4278,1,50],[4592,-1,50]],"Città del Messico":[[2593,1,150],[3768,-1,50]],"San Paolo":[[2298,-1,100],[2722,-1,150]],"Las Vegas":[[1870,1,100],[2055,1,50]],"Lusail":[[1595,-1,100]],"Yas Marina":[[4437,1,50]],"Sakhir":[[1867,-1,150]],"Gedda":[[1392,-1,50],[1642,1,50],[3015,-1,150]],"Laguna Seca":[[2673,1,150]]})){const P=PISTE.find(p=>p.nome===n);if(P?.autodromo)P.autodromo.frenate.push(...f)}
+function celMarca(g,n){rec(g,26,g=>{g.save();const r=g.getTransform(),a=-Math.atan2(r.b,r.a);g.translate(Math.cos(a)*4-Math.sin(a)*5,Math.sin(a)*4+Math.cos(a)*5);cRect(g,-20.5,-12.5,41,25,OMBRA,3);g.restore();cRect(g,-20.5,-12.5,41,25,'#22262b',3);cRect(g,-19.5,-11.5,39,23,'#d0342c',2.5);cRect(g,-16.7,-8.7,33.4,17.4,'#f8f7f2',1.2); // cartello di frenata
   g.fillStyle='#15181c';g.font='900 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,0,.8)})}
 /* taglio di una variante: fuori pista con tutte le ruote, facendo meno strada del dovuto e guadagnando tempo.
    Chi esce per errore e perde tempo non viene punito */
@@ -1716,13 +1718,13 @@ function fondoAutodromo(g,rnd){
     if(vicini(X,Y).some(u=>(u.x-X)**2+(u.y-Y)**2<(u.muro+34+R)**2)||zone.some(z=>Math.hypot(z[0]-X,z[1]-Y)<z[2])||suVia(X,Y,R+4)||acqua(X,Y,R+12)||inPal(X,Y,R))continue;
     celAlbero(g,X,Y,R,i+j)}
   // striscioni: rettilineo e staccate
-  const cartelli=[];for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=di(m-n);cartelli.push(punto(q,l*(A.stretto?q.muro+27:HALF+34.5)))}
+  const cartelli=[];for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=di(m-n);cartelli.push(punto(q,l*(A.stretto?q.muro+19:q.sabbia===l?q.muro+24:HALF+34.5)))}
   const messi=[];const pub=(i,l,k)=>{const Q=e=>{const q=S[((i+e)%N+N)%N];return punto(q,l*(q.muro+8))},[x,y]=Q(0),a=Q(-3),b=Q(3);if(suVia(x,y,24)||(A.suolo?[-13,-9,-5,0,5,9,13]:[-5,0,5]).some(e=>S[((i+e)%N+N)%N].sabbia===l)||A.suolo&&vicini(x,y).some(u=>u.sabbia&&u.muro>110&&(-(x-u.x)*Math.sin(u.a)+(y-u.y)*Math.cos(u.a))*u.sabbia>0&&Math.abs(Math.hypot(u.x-x,u.y-y)-u.muro)<24)||messi.some(m=>Math.hypot(m[0]-x,m[1]-y)<(A.suolo?92:85))||A.suolo&&gente.some(([u,v])=>Math.hypot(u-x,v-y)<52)||cartelli.some(m=>Math.hypot(m[0]-x,m[1]-y)<74)||pista.mondiale&&vicini(x,y).some(u=>Math.hypot(u.x-x,u.y-y)<u.muro-4))return;messi.push([x,y]); // seguono l'inclinazione del guardrail
     g.save();g.translate((a[0]+b[0])/2,(a[1]+b[1])/2);let r=Math.atan2(b[1]-a[1],b[0]-a[0]);if(Math.cos(r)<-.01)r+=Math.PI;g.rotate(r);celStriscione(g,k);g.restore()};
   for(let k=0;k<12;k++)for(const l of [-1,1])pub(-44+k*9,l,k+(l>0?8:0));
   A.larghi.forEach(([m0],n)=>{for(let k=0;k<3;k++)for(const l of [-1,1])pub(Math.round(m0*PXM/10)-26+k*9,l,k+n*3+(l>0?8:0))});
   // cartelli di frenata: 150, 100 e 50 metri prima della curva, sul lato esterno, di traverso: il numero si legge guardando nel senso di marcia
-  for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=di(m-n);posa(q,l*(A.stretto?q.muro+27:HALF+34.5),()=>{g.rotate(Math.PI/2);celMarca(g,n)})}
+  for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=di(m-n);posa(q,l*(A.stretto?q.muro+19:q.sabbia===l?q.muro+24:HALF+34.5),()=>{g.rotate(Math.PI/2);celMarca(g,n)})}
   celGriglia(g);
 }
 function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
@@ -1841,7 +1843,7 @@ function ordinaPubblico(cose){
 function tribuneMC(lista){
   const N=S.length,aq=inAcqua(),A=pista.autodromo,messe=[],strade=[...pista.mc.vie.filter(v=>v[0]>=24),...pista.mc.sbocchi.map(([w,a])=>[w+18,a])].flatMap(([w,a])=>{const o=[];for(let i=0;i<a.length-2;i+=2)o.push([a[i],a[i+1],a[i+2],a[i+3],w/2+3]);return o}),via=(x,y,d)=>pista.osm.strade.some(([w,a])=>{for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if((x-a[i]-t*dx)**2+(y-a[i+1]-t*dy)**2<(w/2+d)**2)return true}return false}),
     casa=(x,y)=>pista.osm.case.some(k=>[0,-10,-20,-30].some(d=>dentroPoli(k[1],x,y+d)))||pista.mc.piscine.some(k=>dentroPoli(k,x,y))||pista.mc.verde.some(k=>dentroPoli(k,x,y))||strade.some(([a,b,c,d,r])=>{const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));return(x-a-t*dx)**2+(y-b-t*dy)**2<r*r});
-  const cartelli=[];for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=S[((Math.round((m-n)*PXM/10)%N)+N)%N],d=l*(q.muro+27);cartelli.push([q.x-Math.sin(q.a)*d,q.y+Math.cos(q.a)*d])}
+  const cartelli=[];for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=S[((Math.round((m-n)*PXM/10)%N)+N)%N],d=l*(q.muro+19);cartelli.push([q.x-Math.sin(q.a)*d,q.y+Math.cos(q.a)*d])}
   const prova=(i,l)=>{const q=S[(i+N)%N];if(q.coperto)return null;const c=Math.cos(q.a),n=Math.sin(q.a);
     for(let e=46;e<=118;e+=8){const d=l*(q.muro+e),x=q.x-n*d,y=q.y+c*d;if(messe.some(m=>Math.hypot(m[0]-x,m[1]-y)<216)||A.tende.some(t=>Math.hypot(t[0]-x,t[1]-y)<165)||via(x,y,46))continue;
       const P=[];for(let u=-106;u<=106;u+=26.5)for(const v of [-44,-15,15,46])P.push([x+c*u-n*v,y+n*u+c*v]);
@@ -2498,7 +2500,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 14'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 16'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -3530,7 +3532,7 @@ const fariAccesi=()=>ora==null?0:(l=>Math.max(0,Math.min(1,(175-l)/70)))(ambient
 // i fari sono uguali per tutti i tempi e tutte le ore: o accesi (maltempo o buio) o spenti
 const morbido=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},FARI=.9,accesi=()=>mq.l>=.2||fariAccesi()>.2;
 // anabbaglianti dove la strada è illuminata da qui a 50 m più avanti, abbaglianti al buio
-const abbaglianti=c=>fariAccesi()>.5&&!!luci&&luci.S===S&&!luci.lume[c.idx]&&!S[c.idx]?.coperto;
+const abbaglianti=c=>{if(!accesi()||!luci||luci.S!==S||luci.lume[c.idx]||S[c.idx]?.coperto)c.abb=false;else if(fariAccesi()>.5)c.abb=true;return!!c.abb}; // una volta accesi restano fino ai lampioni, o finché i fari non servono più
 function fariSopra(){sopra(()=>{notturna=true;cx.save();for(const B of pista.ponti||[])if(B.alfa>.7){const p=new Path2D();p.rect(-1e4,-1e4,W+2e4,H+2e4);p.addPath(B.sagoma);cx.clip(p,'evenodd')}fariMeteo(false);cx.restore();fariMeteo(true);notturna=false;for(const c of auto)siglaAuto(c)})}
 let telaLuce=null,fascioS={},pozzaS=null;
 function spFascio(col){ // un faro: forte al centro del cono, sfuma ai lati e con la distanza
