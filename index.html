@@ -168,7 +168,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 #edDes>*{flex:none}
 #edProva{font:900 24px var(--display);text-transform:uppercase;background:var(--giallo);border-color:var(--giallo);color:#14202b}
 #edElenco{position:absolute;right:372px;bottom:12px;width:min(460px,60%);max-height:70%;overflow:auto;background:var(--pannello);border:2px solid var(--linea);border-radius:6px;padding:10px}
-#edElenco div{display:flex;gap:6px;align-items:center;padding:4px 0}#edElenco span{flex:1}#edElenco button{padding:3px 8px;font-size:13px}
+#edPezzi div{display:flex;gap:6px;align-items:center;font-size:14px;padding:3px 0}#edPezzi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#edPezzi b{display:inline-block;min-width:20px;text-align:center;border:1.5px dashed #ffc52e;border-radius:3px;margin-right:4px;font-size:12px}#edPezzi button{padding:2px 9px;font-size:13px}#edPezzi .staccato{color:#ff8a7e}#edElenco div{display:flex;gap:6px;align-items:center;padding:4px 0}#edElenco span{flex:1}#edElenco button{padding:3px 8px;font-size:13px}
 @media (max-width:700px){#editor{flex-direction:column}#edDes{width:auto;max-height:52%;border-left:0;border-top:1px solid var(--linea)}#edAiuto{display:none}#edElenco{right:12px;width:auto;left:12px}}
 </style>
 <div id="edSin"><canvas id="edMappa" aria-label="Mappa dell'editor"></canvas>
@@ -177,7 +177,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 <div id="edAtt">Mappa © contributori di OpenStreetMap</div></div>
 <aside id="edDes">
 <div class="edFila" style="justify-content:space-between"><h2>Editor <em>piste</em></h2><button id="edChiudi">Chiudi</button></div>
-<div><div class="edTit">Mappa: <span id="edFile">nessuna</span></div><button id="edCarica">Carica file .osm</button><input id="edOsm" type="file" accept=".osm,.xml" hidden></div>
+<div><div class="edTit">Mappa: <span id="edFile">nessuna</span></div><div class="edFila"><button id="edCarica" style="flex:1">Carica file .osm</button><button id="edUnisci" style="flex:1" hidden>＋ Aggiungi file</button></div><input id="edOsm" type="file" accept=".osm,.xml" multiple hidden><div id="edPezzi"></div></div>
 <div><div class="edTit">Nome della pista</div><input id="edNome" maxlength="34" value="La mia pista"></div>
 <div><div class="edTit">Tipo tracciato</div><div class="edFila" id="edTipo"><button data-t="circuito">Circuito</button><button data-t="neve">Neve e sterrato</button><button data-t="citta">Cittadino</button><button data-t="sprint">Sprint</button></div></div>
 <div id="edStat"><div><b id="edKm">–</b><span>lunghezza</span></div><div><b id="edGiro">–</b><span id="edGiroT">giro stimato</span></div><div><b id="edNum">0</b><span>punti</span></div></div>
@@ -739,10 +739,15 @@ function devia(){} // cartelli di deviazione tolti: chiusure con barriere e coni
 function ripristina(){for(const o of volanti)Object.assign(o,{x:o.x0,y:o.y0,a:o.a0,vx:0,vy:0,w:0,h:0})}
 let isole=[];
 function indicizza(){for(const _ of passiIndice());}
+// punti (o riquadri [x0,y0,x1,y1]) divisi in caselle: la funzione restituita prova f(elemento,indice) solo su quelli vicini a x,y
+function vicinanze(a,C){const m=new Map();a.forEach((q,i)=>{const k=Math.floor(q.x/C)*65536+Math.floor(q.y/C),c=m.get(k);c?c.push(i):m.set(k,[i])});
+  return(x,y,f)=>{const X=Math.floor(x/C),Y=Math.floor(y/C);for(let u=X-1;u<=X+1;u++)for(let v=Y-1;v<=Y+1;v++){const c=m.get(u*65536+v);if(c)for(const i of c)if(f(a[i],i))return true}return false}}
+function riquadriVicini(a,box,C){const m=new Map();a.forEach((q,i)=>{const b=box(q);for(let u=Math.floor(b[0]/C);u<=Math.floor(b[2]/C);u++)for(let v=Math.floor(b[1]/C);v<=Math.floor(b[3]/C);v++){const k=u*65536+v,c=m.get(k);c?c.push(i):m.set(k,[i])}});
+  return(x,y,f)=>{const c=m.get(Math.floor(x/C)*65536+Math.floor(y/C));if(c)for(const i of c)if(f(a[i]))return true;return false}}
 function*passiIndice(){
   griglia_s=new Map();let n=0;
   // la carreggiata non si blocca mai
-  const libera=(x,y,h)=>S.every(q=>(q.x-x)**2+(q.y-y)**2>(HALF+3)**2||Math.abs((q.alt||0)-h)>.5);
+  const viS=vicinanze(S,200),libera=(x,y,h)=>!viS(x,y,q=>!((q.x-x)**2+(q.y-y)**2>(HALF+3)**2||Math.abs((q.alt||0)-h)>.5));
   for(const s of solidi){const [x1,y1,x2,y2,r,h]=s;
     if(++n%60===0)yield;
     if(!libera(x1,y1,h)||!libera(x2,y2,h)||!libera((x1+x2)/2,(y1+y2)/2,h))continue;
@@ -831,8 +836,9 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
     if(L<60||L>420||divise.some(([a,b])=>Math.hypot(a-mx,b-my)<90))return;
     for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n;if(S.some(o=>Math.hypot(o.x-x,o.y-y)<62))return}
     divise.push([mx,my,x0,y0,x1,y1]);seg(x0,y0,x1,y1,4);for(let k=1;k<n;k++){g.save();g.translate(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n);g.rotate(Math.atan2(y1-y0,x1-x0));muroPixel(g,'via',k);g.restore()}};
+  const viB=vicinanze(S,200);
   for(const l of [-1,1])for(const {q,i,x,y,a:a_} of bordoPista(l,2)){{if(inRotonda(x,y)){q.aperto=true;continue}
-    if(S.some((o,j)=>j%3===0&&Math.min(Math.abs(i-j),N-Math.abs(i-j))>40&&Math.hypot(o.x-x,o.y-y)<o.muro-4)||S.spigoli.some(s=>s!==q.ang&&Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,s.m-4))){q.aperto=true;varco[l]=varco[l]||prima[l>0?1:0];continue}
+    if(viB(x,y,(o,j)=>j%3===0&&Math.min(Math.abs(i-j),N-Math.abs(i-j))>40&&Math.hypot(o.x-x,o.y-y)<o.muro-4)||S.spigoli.some(s=>s!==q.ang&&Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,s.m-4))){q.aperto=true;varco[l]=varco[l]||prima[l>0?1:0];continue}
     if(varco[l]){dividi(...varco[l],x,y);varco[l]=null}
     const lato=l>0?1:0,u=prima[lato];if(u&&Math.hypot(x-u[0],y-u[1])<30)seg(u[0],u[1],x,y,4);else seg(x,y,x,y,5);prima[lato]=[x,y];
     if(!!pista.osm){g.save();g.translate(x,y);g.rotate(a_);muroPixel(g,q.ponte?'ponte':suVia(x,y,q.ang?44:52)?'via':q.paese?'paese':'palo',i);g.restore();continue}
@@ -1052,7 +1058,8 @@ function celPrepara(){
   const o=pista.osm,strade=o.strade,N=S.length;
   const linea=a=>{const p=new Path2D();for(let i=0;i<a.length;i+=2)i?p.lineTo(a[i],a[i+1]):p.moveTo(a[i],a[i+1]);return p};
   const scatola=(a,m)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1])}return[x0-m,y0-m,x1+m,y1+m]};
-  const suStrade=(x,y,d)=>strade.some(([w,a])=>{for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[i]-t*dx,y-a[i+1]-t*dy)<w/2+d)return true}return false});
+  const boxStrade=strade.map(([w,a])=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1])}return[x0,y0,x1,y1]});
+  const suStrade=(x,y,d)=>strade.some(([w,a],n)=>{const b=boxStrade[n],m=w/2+d+1;if(x<b[0]-m||x>b[2]+m||y<b[1]-m||y>b[3]+m)return false;for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[i]-t*dx,y-a[i+1]-t*dy)<w/2+d)return true}return false});
   // tracciato a tratti, con il loro ingombro, per disegnare solo quelli vicini
   const tratti=[];for(let i=0;i<N;i+=16){const a=[],p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(i+k,N)];a.push(q.x,q.y);if(q.ang)a.push(q.X,q.Y);if(q.alt>.5||q.ang&&k<16&&S[iS(i+k+1,N)].ang===q.ang&&S[iS(i+k-1,N)].ang===q.ang){su=false;continue}su?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y);su=true}tratti.push({i,a,p,b:scatola(a,160)})}
   const lato=(q,l)=>[q.x-Math.sin(q.a)*l,q.y+Math.cos(q.a)*l];
@@ -1126,7 +1133,8 @@ function*celPassi(g,x0,y0,x1,y1){ // si può interrompere a ogni yield e riprend
     for(let k=0;k<16;k++){const i=(t.i+k)%N,q=S[i],b=S[iS(i+1,N)];if(q.t!=='asfalto')continue;if(i%5<2&&!(q.ang&&(Math.hypot(q.X-q.ang.x,q.Y-q.ang.y)<62||b.gamba!==q.gamba&&b.ang)))cLine(g,q.X,q.Y,b.X,b.Y,'#d6d3c8',2.2);
       if(i%67===33){const l=(caso(i,3,91)<.5?-1:1)*22,x=q.x-Math.sin(q.a)*l,y=q.y+Math.cos(q.a)*l;cDisco(g,x,y,5,'#3f4246');cDisco(g,x,y,4.2,'#6a675f');cDisco(g,x,y,3.3,'#57544d');for(let j=-2;j<=2;j+=1.7)cLine(g,x-2.6,y+j,x+2.6,y+j,'#7a766c',.6)}}}
   g.lineCap='round';
-  for(const [x,y] of o.rotonde)if(!S.some(q=>Math.hypot(q.x-x,q.y-y)<170)){g.setLineDash([16,16]);g.strokeStyle='#d6d3c8';g.lineWidth=2.4;g.beginPath();g.arc(x,y,100,0,7);g.stroke();g.setLineDash([])}
+  if(!M.rotVuote)M.rotVuote=o.rotonde.filter(([x,y])=>!S.some(q=>Math.hypot(q.x-x,q.y-y)<170));
+  for(const [x,y] of M.rotVuote){g.setLineDash([16,16]);g.strokeStyle='#d6d3c8';g.lineWidth=2.4;g.beginPath();g.arc(x,y,100,0,7);g.stroke();g.setLineDash([])}
   for(const q of M.zebre)if(tocca([q.x-60,q.y-60,q.x+60,q.y+60])){g.save();g.translate(q.x,q.y);g.rotate(q.a);let k=0;for(let l=-HALF+5;l<=HALF-12;l+=17,k++){cRect(g,-20,l,40,9,'#d9d6cb',.8);for(let j=0;j<16;j++)cRect(g,-19+caso(j,k,92)*35,l+1+caso(j,k,93)*6,1+caso(j,k,94)*3,1,'#56595e90')}g.restore()}
   for(const [x,y,a,tipo] of o.incroci){if(!tipo||inRotonda(x,y,200)||!tocca([x-50,y-50,x+50,y+50]))continue;g.save();g.translate(x,y);g.rotate(a);
     if(tipo===1)cRect(g,0,-33,6,33,'#d9d6cb');else for(let l=-30;l<-4;l+=10)cFill(g,[[0,l],[0,l+8],[12,l+4]],'#d9d6cb');g.restore()}
@@ -1190,7 +1198,7 @@ function celAnticipa(vw,vh){
 }
 function*passiSfondo(cose){
   celPrepara();celMondo.cose=cose;
-  const mr=W*H>CEL_GRANDE?.14:RIDOTTA;celS=mr;yield;const mini=tela_(W*mr,H*mr,()=>{}),mg=mini.getContext('2d',{willReadFrequently:true}),fascia=40;
+  const mr=W*H>CEL_GRANDE?Math.min(.14,Math.sqrt(16e6/(W*H))):RIDOTTA;celS=mr;yield;const mini=tela_(W*mr,H*mr,()=>{}),mg=mini.getContext('2d',{willReadFrequently:true}),fascia=40;
   for(let y=0;y<mini.height;y+=fascia)for(let x=0;x<mini.width;x+=400){mg.save();mg.beginPath();mg.rect(x,y,400,fascia);mg.clip();mg.scale(mr,mr);celDisegna(mg,x/mr,y/mr,Math.min(W,(x+400)/mr),Math.min(H,(y+fascia)/mr));mg.restore();yield}
   mini.z=mr;
   yield;celS=celBase();celMondo.pat=null;celFinestra=celVista=cv.width+'x'+cv.height;
@@ -2004,7 +2012,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
   const traccia=a=>{g.beginPath();for(let i=0;i<a.length;i+=2)i?g.lineTo(a[i],a[i+1]):g.moveTo(a[i],a[i+1])};
   const via=(a,w,c,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.setLineDash(dash||[]);traccia(a);g.stroke();g.setLineDash([])};
   const tratto=(da,w,c)=>{g.strokeStyle=c;g.lineCap='round';S.forEach((q,i)=>{const b=S[iS(i+1,N)];g.lineWidth=typeof w==='function'?w(q):w;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(b.x,b.y);g.stroke()})};
-  const vicino=(x,y,d)=>S.some((q,i)=>i%3===0&&(q.x-x)**2+(q.y-y)**2<(q.muro+d)**2);
+  const viV=vicinanze(S,400),vicino=(x,y,d)=>{const f=(q,i)=>i%3===0&&(q.x-x)**2+(q.y-y)**2<(q.muro+d)**2;return d<=250?viV(x,y,f):S.some(f)};
   const riquadri=strade.map(([w,a])=>{const xs=a.filter((v,i)=>!(i%2)),ys=a.filter((v,i)=>i%2);return[w,a,Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]});
   const suVia=(x,y,d)=>riquadri.some(([w,a,x0,x1,y0,y1])=>{const m=w/2+d-44;if(x<x0-m||x>x1+m||y<y0-m||y>y1+m)return false;for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[i]-t*dx,y-a[i+1]-t*dy)<w/2+d-44)return true}return false});
   const pixel=!!pista.osm;let asf=TERRENI.asfalto.col;
@@ -2054,7 +2062,8 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
   if(pixel)for(const [k,a] of o.aree)if(k==='bosco'){g.save();traccia(a);g.closePath();const X=a.filter((v,i)=>!(i%2)),Y=a.filter((v,i)=>i%2);
     for(let y=Math.min(...Y),j=0;y<Math.max(...Y);y+=30,j++)for(let x=Math.min(...X)+(j%2)*15,i=0;x<Math.max(...X);x+=32,i++){const px=x+caso(i,j,40)*16,py=y+caso(i,j,41)*16;
       if(g.isPointInPath(px,py)&&!vicino(px,py,24)&&!suVia(px,py,56))albero(g,px,py,11+caso(i,j,42)*9,i+j)}g.restore()}
-  arredo(g,rnd,suVia,vicino,()=>false,(x,y)=>!!pista.sv&&svOccupato(x,y)||edificiOSM.some(f=>x>=f.x0&&x<=f.x1&&y>=f.y0&&y<=f.y1&&g.isPointInPath(f,x,y)));
+  const viE=riquadriVicini(edificiOSM,f=>[f.x0,f.y0,f.x1,f.y1],400);
+  arredo(g,rnd,suVia,vicino,()=>false,(x,y)=>!!pista.sv&&svOccupato(x,y)||viE(x,y,f=>x>=f.x0&&x<=f.x1&&y>=f.y0&&y<=f.y1&&g.isPointInPath(f,x,y)));
   for(const [x,y,a] of o.incroci){if(inRotonda(x,y,230))continue;const c=Math.cos(a),n=Math.sin(a);for(let l=-28;l<=28;l+=14){const X=x-c*30-n*l,Y=y-n*30+c*l;if(!S.spigoli.some(s=>Math.abs(X-s.x)<420&&Math.abs(Y-s.y)<420&&nelloSpigolo(s,X,Y,s.m+6)))cono(X,Y)}devia(x-c*18+n*44,y-n*18-c*44,a)}
   for(const [rx,ry] of o.rotonde)for(const [w,a] of strade)for(let i=0;i<a.length-2;i+=2){
     const d0=Math.hypot(a[i]-rx,a[i+1]-ry)-182,d1=Math.hypot(a[i+2]-rx,a[i+3]-ry)-182;if(d0*d1>0||w<38)continue;
@@ -2777,7 +2786,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 28'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 29'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -4701,7 +4710,7 @@ function spVentaglio(){if(ventaglioS)return ventaglioS;const L=120,A=150,c=docum
   for(let y=0;y<A;y++)for(let x=0;x<L;x++){const t=x/L,largo=13+x*.52,d=Math.abs(y+.5-A/2)/largo,k=Math.max(0,1-t)**1.5*Math.exp(-(d**2.6)),j=(y*L+x)*4;I.data[j]=255;I.data[j+1]=200;I.data[j+2]=122;I.data[j+3]=255*k*Math.min(1,(1-Math.abs(y+.5-A/2)/(A/2))*5)}
   g.putImageData(I,0,0);return ventaglioS=c}
 function*passiFinestre(o,cose){const K=caseLuce().map(a=>{let b=[1e9,1e9,-1e9,-1e9];for(let k=0;k<a.length;k+=2)b=[Math.min(b[0],a[k]),Math.min(b[1],a[k+1]),Math.max(b[2],a[k]),Math.max(b[3],a[k+1])];return{a,b}});
-  const dentro=(a,x,y)=>{let d=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)if((a[i+1]>y)!==(a[j+1]>y)&&x<(a[j]-a[i])*(y-a[i+1])/(a[j+1]-a[i+1])+a[i])d=!d;return d},coperta=(x,y)=>K.some(k=>x>k.b[0]&&x<k.b[2]&&y>k.b[1]&&y<k.b[3]&&dentro(k.a,x,y));
+  const dentro=(a,x,y)=>{let d=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)if((a[i+1]>y)!==(a[j+1]>y)&&x<(a[j]-a[i])*(y-a[i+1])/(a[j+1]-a[i+1])+a[i])d=!d;return d},viK=riquadriVicini(K,k=>k.b,400),coperta=(x,y)=>viK(x,y,k=>x>k.b[0]&&x<k.b[2]&&y>k.b[1]&&y<k.b[3]&&dentro(k.a,x,y));
   const sv=pista.sv?new Map(faccViste.map((f,i)=>[f[0],i])):null,cop=sv&&copreLuci(cose,faccViste.map(f=>[f[0],0,false]));
   for(let n=0;n<K.length;n++){const a=K[n].a;if(n%12===11)yield;if(cas_(n*3.7+.2)<.22)continue; // qualcuno dorme
     if(sv){if(sv.has(a))luciFinestre(o,a,n,14.5,.5,coperta,'#ffdc9a',cop,sv.get(a));continue}
@@ -6620,23 +6629,32 @@ const ED_FONDI=['asfalto','sterrato','ghiaia','fango','erba','sabbia','neve','gh
 // fondo di un tratto: quello della mappa, poi la scelta sul tratto, poi quella comune
 const edFondo=(M,lato,scelte,comune)=>{const l=M.lati[lato];return l.fondo||(scelte&&scelte[l.via])||comune||'asfalto'};
 
-// legge il file .osm: coordinate in metri dal centro della mappa (y verso sud)
-function edLeggiOSM(testo){
+// ---- mappe: ogni file .osm diventa un pezzo leggero (solo quello che serve al gioco); più pezzi si uniscono per numero OpenStreetMap
+const ED_TAG=['highway','junction','name','surface','building','amenity','landuse','leisure','natural','waterway'];
+function edPezzo(testo,nome){
   const doc=new DOMParser().parseFromString(testo,'application/xml');
-  if(!doc.documentElement||doc.documentElement.nodeName!=='osm')throw Error('Il file non è una mappa OpenStreetMap (.osm)');
-  const tag=e=>{const t={};for(const c of e.children)if(c.tagName==='tag')t[c.getAttribute('k')]=c.getAttribute('v');return t};
-  let b=doc.querySelector('bounds');const nodi=[...doc.getElementsByTagName('node')];
-  if(!nodi.length)throw Error('La mappa è vuota');
-  let a0,o0,a1,o1;
-  if(b){a0=+b.getAttribute('minlat');a1=+b.getAttribute('maxlat');o0=+b.getAttribute('minlon');o1=+b.getAttribute('maxlon')}
-  else{a0=o0=1e9;a1=o1=-1e9;for(const n of nodi){const a=+n.getAttribute('lat'),o=+n.getAttribute('lon');a0=Math.min(a0,a);a1=Math.max(a1,a);o0=Math.min(o0,o);o1=Math.max(o1,o)}}
+  if(!doc.documentElement||doc.documentElement.nodeName!=='osm')throw Error(`“${nome}” non è una mappa OpenStreetMap (.osm)`);
+  const nodi=doc.getElementsByTagName('node'),n=[],v=[];if(!nodi.length)throw Error(`“${nome}” è vuota`);
+  const xy=new Map();let a0=1e9,o0=1e9,a1=-1e9,o1=-1e9;const segno=new Map();
+  for(const e of nodi){const id=e.getAttribute('id'),a=+e.getAttribute('lat'),o=+e.getAttribute('lon');xy.set(id,[a,o]);a0=Math.min(a0,a);a1=Math.max(a1,a);o0=Math.min(o0,o);o1=Math.max(o1,o);
+    for(const c of e.children)if(c.tagName==='tag'&&c.getAttribute('k')==='highway')segno.set(id,c.getAttribute('v'))}
+  const usati=new Set(segno.keys());
+  for(const w of doc.getElementsByTagName('way')){const nd=[],t={};for(const c of w.children){if(c.tagName==='nd'){const r=c.getAttribute('ref');if(xy.has(r))nd.push(r)}else if(c.tagName==='tag'&&ED_TAG.includes(c.getAttribute('k')))t[c.getAttribute('k')]=c.getAttribute('v')}
+    if(nd.length<2||!ED_TAG.some(k=>k!=='name'&&k!=='surface'&&t[k]))continue;nd.forEach(i=>usati.add(i));v.push([w.getAttribute('id'),+w.getAttribute('version')||0,nd,t])}
+  for(const i of usati)n.push([i,...xy.get(i),segno.get(i)||0]);
+  const b=doc.querySelector('bounds');
+  return{nome,b:b?['minlat','minlon','maxlat','maxlon'].map(k=>+b.getAttribute(k)):[a0,o0,a1,o1],n,v};
+}
+// unisce i pezzi: coordinate in metri dal centro (y verso sud); una via presente in più file conta una volta sola, la più recente
+function edUnisci(pezzi){
+  const a0=Math.min(...pezzi.map(p=>p.b[0])),o0=Math.min(...pezzi.map(p=>p.b[1])),a1=Math.max(...pezzi.map(p=>p.b[2])),o1=Math.max(...pezzi.map(p=>p.b[3]));
   const la=(a0+a1)/2,lo=(o0+o1)/2,k=111320,kx=k*Math.cos(la*Math.PI/180);
   const M={N:new Map(),segni:new Map(),vie:[],G:new Map(),lati:[],la,lo,k,kx};
   M.xy=(lat,lon)=>[(lon-lo)*kx,-(lat-la)*k];M.ll=([x,y])=>[la-y/k,lo+x/kx];
-  for(const n of nodi){const id=n.getAttribute('id');M.N.set(id,M.xy(+n.getAttribute('lat'),+n.getAttribute('lon')));
-    if(n.children.length){const t=tag(n);if(t.highway)M.segni.set(id,t.highway)}}
-  for(const w of doc.getElementsByTagName('way')){const nd=[];for(const c of w.children)if(c.tagName==='nd'){const r=c.getAttribute('ref');if(M.N.has(r))nd.push(r)}
-    if(nd.length>1)M.vie.push({id:w.getAttribute('id'),nd,t:tag(w)})}
+  const vie=new Map();
+  for(const p of pezzi){for(const [i,a,o,h] of p.n){if(!M.N.has(i))M.N.set(i,M.xy(a,o));if(h)M.segni.set(i,h)}
+    for(const w of p.v){const v=vie.get(w[0]);if(!v||w[1]>v[1]||w[1]===v[1]&&w[2].length>v[2].length)vie.set(w[0],w)}}
+  for(const [id,,nd,t] of vie.values())M.vie.push({id,nd,t});
   // grafo delle strade percorribili
   for(const {id:via,nd,t} of M.vie){const h=t.highway;if(!ED_LARG[h])continue;const rot=t.junction==='roundabout';
     for(let i=1;i<nd.length;i++){const a=nd[i-1],c=nd[i],d=ED_dist(M.N.get(a),M.N.get(c));if(!d)continue;
@@ -6645,6 +6663,11 @@ function edLeggiOSM(testo){
   if(!M.lati.length)throw Error('Nella mappa non ci sono strade');
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of M.lati)for(const i of [l.a,l.b]){const [x,y]=M.N.get(i);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
   M.box=[x0,y0,x1,y1];
+  // pezzi non collegati fra loro da nessuna strada: di sicuro manca un file in mezzo
+  M.pezzi=pezzi.map(p=>{const s=M.xy(p.b[2],p.b[1]),q=M.xy(p.b[0],p.b[3]);return{nome:p.nome,r:[...s,...q]}});M.staccati=[];
+  if(pezzi.length>1){const di=pezzi.map(p=>new Set(p.v.filter(w=>ED_LARG[w[3].highway]).flatMap(w=>w[2]))),visti=new Set([0]),coda=[0];
+    while(coda.length){const i=coda.pop();for(let j=0;j<di.length;j++)if(!visti.has(j)){const [p,g]=di[i].size<di[j].size?[di[i],di[j]]:[di[j],di[i]];for(const n of p)if(g.has(n)){visti.add(j);coda.push(j);break}}}
+    M.staccati=pezzi.map((_,i)=>i).filter(i=>!visti.has(i))}
   return M;
 }
 // il punto di strada più vicino a p
@@ -6676,7 +6699,7 @@ function edPercorso(M,punti,ap){
   if(punti.length<2)return null;
   const usati=new Set(),segs=[],P=[];
   for(let i=0;i<punti.length-(ap?1:0);i++){const c=edCammino(M,punti[i],punti[(i+1)%punti.length],usati);
-    if(!c)return{errore:`Tra il punto ${i+1} e il punto ${(i+1)%punti.length+1} le strade non sono collegate`};
+    if(!c)return{errore:`Tra il punto ${i+1} e il punto ${(i+1)%punti.length+1} le strade non sono collegate${M.staccati.length?': manca un file in mezzo':''}`};
     c.lati.forEach(l=>usati.add(l));for(let k=0;k<c.pts.length;k++){const q=c.pts[k];if(k)segs.push({a:c.pts[k-1],b:q,lato:c.lati[k-1],tratto:i});if(!P.length||ED_dist(P[P.length-1],q)>.5)P.push(q)}}
   if(!ap&&P.length>1&&ED_dist(P[0],P[P.length-1])<.5)P.pop();
   if(P.length<(ap?2:3))return null;
@@ -6756,7 +6779,9 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
   const track=p.map(px),fine=edRicamp(p,2,ap).map(px),zone=edZone(M,segs,p,scelte,comune,ap);
   const griglia=new Map();for(const q of fine){const k=Math.floor(q[0]/200)+','+Math.floor(q[1]/200);(griglia.get(k)||griglia.set(k,[]).get(k)).push(q)}
   const vicino=(x,y)=>{let d=1e9,c=null;const i0=Math.floor(x/200),j0=Math.floor(y/200);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++)for(const q of griglia.get(i+','+j)||[]){const e=Math.hypot(q[0]-x,q[1]-y);if(e<d){d=e;c=q}}return[d,c]};
-  const dentro=(q,m=150)=>q[0]>-m&&q[0]<w+m&&q[1]>-m&&q[1]<h+m;
+  const tutto=(q,m=150)=>q[0]>-m&&q[0]<w+m&&q[1]>-m&&q[1]<h+m;let dentro=tutto;
+  if(w*h>3e8){const C=600,R=4,z=new Set();for(const [x,y] of fine){const a=Math.floor(x/C),b=Math.floor(y/C);for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++)z.add((a+i)+','+(b+j))} // oltre 400 m dalla pista non si vede nulla
+    dentro=(q,m)=>tutto(q,m)&&z.has(Math.floor(q[0]/C)+','+Math.floor(q[1]/C))}
   const rotonde=edRotonde(M).filter(c=>c[0]>X0&&c[0]<X1&&c[1]>Y0&&c[1]<Y1).map(px);
   // vie laterali, interrotte attorno alle rotonde
   const strade=[],segm=new Map();
@@ -6799,7 +6824,7 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
   for(const {nd,t} of M.vie){
     let k={farmland:'campo',vineyard:'vigna',orchard:'vigna',meadow:'prato',grass:'prato',forest:'bosco'}[t.landuse];
     if(t.leisure==='park'||t.leisure==='garden')k='prato';if(t.leisure==='pitch')k='sport';if(t.amenity==='parking')k='parcheggio';if(t.natural==='water')k='acqua';if(t.natural==='wood')k='bosco';
-    if(k){const q=nd.map(i=>px(M.N.get(i)));if(q.length>3&&q.some(z=>dentro(z)))aree.push([k,q.flat()])}
+    if(k){const q=nd.map(i=>px(M.N.get(i)));if(q.length>3&&(q.some(z=>dentro(z))||dentro!==tutto&&fine.some((c,i)=>i%40===0&&inPoli(c,q))))aree.push([k,q.flat()])}
     if(t.waterway==='river'){const q=nd.map(i=>px(M.N.get(i))).filter(z=>dentro(z,600));if(q.length>1)fiume.push(q.flat())}}
   // incroci chiusi: si segue la via laterale fino a uscire dalle protezioni
   const G=new Map();for(const {nd,t} of M.vie)if(ED_LARG[t.highway])for(let i=1;i<nd.length;i++){const a=nd[i-1],b=nd[i];(G.get(a)||G.set(a,new Set()).get(a)).add(b);(G.get(b)||G.set(b,new Set()).get(b)).add(a)}
@@ -6826,7 +6851,7 @@ function edValida(t){
   try{
     const num=v=>typeof v==='number'&&Number.isFinite(v),nums=a=>Array.isArray(a)&&a.every(num),coppie=a=>Array.isArray(a)&&a.every(q=>nums(q)&&q.length>=2);
     const o=t.osm;
-    if(typeof t.nome!=='string'||!t.nome.trim()||!num(t.w)||!num(t.h)||t.w<100||t.h<100||t.w*t.h>6e8||!num(t.half)||t.half<30||t.half>60||!num(t.muro)||t.muro<t.half||t.muro>130)return null;
+    if(typeof t.nome!=='string'||!t.nome.trim()||!num(t.w)||!num(t.h)||t.w<100||t.h<100||t.w*t.h>9e9||!num(t.half)||t.half<30||t.half>60||!num(t.muro)||t.muro<t.half||t.muro>130)return null;
     if(!coppie(t.p)||t.p.length<10||t.p.length>1500||!o||!coppie(o.rotonde)||!coppie(o.strisce)||!coppie(o.incroci))return null;
     if(!o.fiume.every(nums)||!o.strade.every(s=>num(s[0])&&nums(s[1]))||!o.case.every(s=>num(s[0])&&nums(s[1]))||!o.aree.every(s=>['campo','vigna','prato','bosco','sport','parcheggio','acqua'].includes(s[0])&&nums(s[1])))return null;
     const punti=coppie(t.punti)?t.punti:[];
@@ -6871,7 +6896,7 @@ function edRicalcola(){
   if(ED.M&&ED.punti.length>1){
     const ap=edSpr(),r=edPercorso(ED.M,ED.punti,ap);
     if(r&&r.errore)edAvviso(r.errore,true);
-    else if(r&&r.L>20000)edAvviso('Percorso oltre i 20 km: troppo lungo',true);
+    else if(r&&r.L>(ap?24000:20000))edAvviso(`Percorso oltre i ${ap?24:20} km: troppo lungo`,true);
     else if(r){edAvviso('');ED.percorso=r;let l=edLinea(ED.M,r.P,ap);const lim=(ED.larghezza*3+31)*2/6;
       if(ED.separa)l=edSepara(l,lim,ap);ED.linea=l;ED.conflitti=edConflitti(l,lim-1.5,ap)}
   }
@@ -6882,7 +6907,7 @@ function edProblemi(){
   const c=ED.conflitti,L=ED.linea?ED.linea.length*3:0,out=[];
   const stessa=c.filter(x=>x.tipo==='stessa'),inc=c.filter(x=>x.tipo==='incrocio'),vic=c.filter(x=>x.tipo==='vicini'&&!inc.some(y=>ED_dist(x.p,y.p)<40));
   if(ED.linea&&L<(edSpr()?900:400))out.push({blocca:true,testo:edSpr()?'Il percorso è troppo corto: servono almeno 900 m.':'Il circuito è troppo corto: servono almeno 400 m.'});
-  if(L>12000)out.push({blocca:true,testo:(edSpr()?'Il percorso':'Il circuito')+' supera i 12 km: troppo grande per questo gioco.'});
+  if(L>(edSpr()?20300:12000))out.push({blocca:true,testo:edSpr()?'Il percorso supera i 20 km: troppo lungo per questo gioco.':'Il circuito supera i 12 km: troppo grande per questo gioco.'});
   if(stessa.length>8)out.push({blocca:true,testo:'Il percorso ripassa sulla stessa strada. '+(edSpr()?'Sposta o togli un punto.':'Sposta o aggiungi un punto per fare un giro diverso.'),p:stessa[0].p});
   else if(stessa.length)out.push({testo:'Due tratti si sovrappongono per pochi metri.',p:stessa[0].p});
   if(inc.length&&!stessa.length)out.push({testo:'Il percorso si incrocia con se stesso: lì non ci saranno protezioni.',p:inc[0].p});
@@ -6893,11 +6918,11 @@ function edPannello(){
   const L=ED.linea?ED.linea.length*3-(edSpr()?300:0):ED.percorso?ED.percorso.L:0;
   edEl('edKm').textContent=ED.linea?(L/1000).toFixed(1).replace('.',',')+' km':'–';
   if(ED.linea){const t=Math.round(edTempo(ED.linea,edSpr()));edEl('edGiro').textContent='≈ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}else edEl('edGiro').textContent='–';
-  edEl('edNum').textContent=ED.punti.length;edEl('edFile').textContent=ED.file||'nessuna';
+  edEl('edNum').textContent=ED.punti.length;edEl('edFile').textContent=ED.file||'nessuna';edPezziPannello();
   for(const b of document.querySelectorAll('#edLargh button'))b.setAttribute('aria-pressed',+b.dataset.v===ED.larghezza);
   for(const b of document.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===ED.modo);
   const box=edEl('edControlli'),pr=ED.linea?edProblemi():[];box.textContent='';box.className=pr.length?'edAvvisi':'';
-  if(!ED.linea)box.textContent=ED.M?'Clicca sulle strade per mettere almeno due punti, nell’ordine di marcia.':'Carica una mappa .osm (dal sito openstreetmap.org, pulsante Esporta).';
+  if(!ED.linea)box.textContent=ED.M?'Clicca sulle strade per mettere almeno due punti, nell’ordine di marcia.':'Carica una o più mappe .osm (dal sito openstreetmap.org, pulsante Esporta): se sono più di una, il gioco le unisce.';
   else if(!pr.length)box.textContent='Nessun problema.';
   for(const p of pr){const d=document.createElement('div');d.textContent=p.testo+' ';
     if(p.separa){const b=document.createElement('button');b.textContent='Separali';b.onclick=()=>{edSegna();ED.separa=true;edRicalcola()};d.appendChild(b)}
@@ -6955,11 +6980,12 @@ function edPrepara(){ // forme della mappa, calcolate una volta
 function edDisegna(){
   if(!ED.aperto)return;
   const {g,w,h,d}=edTela(),v=ED.vista;g.setTransform(d,0,0,d,0,0);g.fillStyle='#22333a';g.fillRect(0,0,w,h);
-  if(!ED.M){g.fillStyle='#9db0c0';g.font='600 18px Barlow,sans-serif';g.textAlign='center';g.fillText('Carica una mappa .osm per cominciare',w/2,h/2);return}
+  if(!ED.M){g.fillStyle='#9db0c0';g.font='600 18px Barlow,sans-serif';g.textAlign='center';g.fillText('Carica una o più mappe .osm per cominciare',w/2,h/2);return}
   const f=ED.fondo,px=1/v.z;g.setTransform(d*v.z,0,0,d*v.z,d*(w/2-v.x*v.z),d*(h/2-v.y*v.z));g.lineJoin=g.lineCap='round';
   g.fillStyle='#2c3f3b';g.fill(f.campi);g.fillStyle='#41536a';g.fill(f.case);
   g.strokeStyle='#2f6485';g.lineWidth=Math.max(6,5*px);g.stroke(f.acqua);
   g.strokeStyle='#5d6e85';g.lineWidth=Math.max(3,1.4*px);g.stroke(f.piccole);g.strokeStyle='#8b9bb0';g.lineWidth=Math.max(6,2.6*px);g.stroke(f.grandi);
+  if(ED.M.pezzi.length>1){g.setLineDash([9*px,7*px]);g.lineWidth=1.6*px;ED.M.pezzi.forEach((p,i)=>{const [x,y,u,v]=p.r;g.strokeStyle=g.fillStyle=ED.M.staccati.includes(i)?'#ff6a5e':'#ffc52e99';g.strokeRect(x,y,u-x,v-y);g.font=`800 ${15*px}px Barlow,sans-serif`;g.textAlign='left';g.textBaseline='top';g.fillText(i+1,x+7*px,y+6*px)});g.setLineDash([])}
   const l=ED.linea;
   if(l){const p=new Path2D();l.forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q));if(!edSpr())p.closePath();
     g.strokeStyle='#0b1018';g.lineWidth=Math.max(ED.larghezza,9*px);g.stroke(p);
@@ -6983,9 +7009,22 @@ function edInquadra(punti){
   const {w,h}=edTela(),xs=punti.map(p=>p[0]),ys=punti.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   ED.vista={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.max(.08,Math.min(8,.86*Math.min(w/(x1-x0||1),h/(y1-y0||1))))};
 }
-function edUsaMappa(testo,nome){
-  ED.M=edLeggiOSM(testo);ED.file=nome;ED.storia=[];edPrepara();
-  const [x0,y0,x1,y1]=ED.M.box;edInquadra([[x0,y0],[x1,y1]]);
+function edUsaMappa(pezzi){
+  ED.M=edUnisci(pezzi);ED.pezzi=pezzi;ED.storia=[];
+  const [x0,y0,x1,y1]=ED.M.box,km=v=>(v/1000).toFixed(1).replace('.',',');ED.file=(pezzi.length>1?pezzi.length+' file uniti':pezzi[0].nome)+` (${km(x1-x0)} × ${km(y1-y0)} km)`;edPrepara();edInquadra([[x0,y0],[x1,y1]]);
+}
+// cambia i file della mappa tenendo il percorso già disegnato: i punti si ritrovano per latitudine e longitudine
+function edCambiaPezzi(pezzi){
+  const p=ED.punti.map(q=>ED.M.ll(q.p)),s=ED.partenza&&ED.M.ll(ED.partenza),v=ED.M.ll([ED.vista.x,ED.vista.y]),z=ED.vista.z,n=p.length;
+  edUsaMappa(pezzi);ED.punti=p.map(([a,o])=>edAggancia(ED.M,ED.M.xy(a,o))).filter(q=>q.d<40);ED.partenza=s?ED.M.xy(...s):null;
+  if(ED.punti.length)[ED.vista.x,ED.vista.y]=ED.M.xy(...v),ED.vista.z=z;
+  edRicalcola();if(ED.punti.length<n)edAvviso(`${n-ED.punti.length===1?'Un punto è stato tolto':n-ED.punti.length+' punti sono stati tolti'}: erano nel file rimosso.`,true);
+  edArchivio('readwrite',{pezzi});
+}
+function edPezziPannello(){
+  const box=edEl('edPezzi');edEl('edUnisci').hidden=!ED.M;box.textContent='';if(!ED.M||ED.pezzi.length<2)return;
+  ED.pezzi.forEach((p,i)=>{const d=document.createElement('div'),s=document.createElement('span'),n=document.createElement('b'),x=document.createElement('button'),st=ED.M.staccati.includes(i);n.textContent=i+1;s.append(n,p.nome+(st?': non collegato, manca un pezzo in mezzo':''));s.title=p.nome;if(st){d.className='staccato';s.style.whiteSpace='normal'}
+    x.textContent='✕';x.setAttribute('aria-label','Togli '+p.nome);x.onclick=()=>edLavora('Unisco le mappe…',()=>{edAvviso('');edCambiaPezzi(ED.pezzi.filter(q=>q!==p))});d.append(s,x);box.appendChild(d)});
 }
 function edRipristinaPunti(t){ // rimette sulla mappa i punti di una pista salvata
   ED.punti=[];ED.partenza=null;
@@ -7050,7 +7089,7 @@ function edElenco(){
 function edApri(){
   stato='editor';ED.aperto=true;edEl('editor').hidden=false;$('velo').hidden=true;$('hud').hidden=true;$('touch').hidden=true;$('grande').textContent='';silenzia();
   edPannello();edDisegna();
-  if(!ED.M)edArchivio('readonly').then(m=>{if(m&&!ED.M&&ED.aperto)try{edUsaMappa(m.testo,m.nome);edRicalcola()}catch(e){}});
+  if(!ED.M)edArchivio('readonly').then(m=>{if(m&&!ED.M&&ED.aperto)try{edUsaMappa(m.pezzi||[edPezzo(m.testo,m.nome)]);edRicalcola()}catch(e){}});
 }
 function edChiudi(alMenu=true){ED.aperto=false;edEl('editor').hidden=true;edEl('edElenco').hidden=true;if(alMenu)mostraMenu()}
 
@@ -7087,11 +7126,15 @@ function edVicinoLinea(s,w,h){ // tratto del percorso sotto il puntatore
   for(const b of document.querySelectorAll('[data-modo]'))b.onclick=()=>{ED.modo=b.dataset.modo;ED.evidenzia=null;edPannello();edDisegna()};
   edEl('edPiu').onclick=()=>zoom(1.35);edEl('edMeno').onclick=()=>zoom(1/1.35);edEl('edAnnulla').onclick=edAnnulla;
   edEl('edSvuota').onclick=()=>{if(!ED.punti.length)return;edSegna();ED.punti=[];ED.partenza=null;ED.separa=false;ED.scelte={};edRicalcola()};
-  edEl('edCarica').onclick=()=>edEl('edOsm').click();
-  edEl('edOsm').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-    if(f.size>60e6){edAvviso('Mappa troppo grande (oltre 60 MB): esporta una zona più piccola.',true);return}
-    edAvviso('Leggo la mappa…');const testo=await f.text();
-    edLavora('Leggo la mappa…',()=>{ED.punti=[];ED.partenza=null;ED.separa=false;ED.scelte={};ED.comune='asfalto';edUsaMappa(testo,f.name);edRicalcola();edAvviso('');edArchivio('readwrite',{testo,nome:f.name})})};
+  let aggiungi=false;edEl('edCarica').onclick=()=>{aggiungi=false;edEl('edOsm').click()};edEl('edUnisci').onclick=()=>{aggiungi=true;edEl('edOsm').click()};
+  edEl('edOsm').onchange=async e=>{const F=[...e.target.files],unisci=aggiungi&&ED.M;e.target.value='';if(!F.length)return;
+    const grosso=F.find(f=>f.size>60e6);if(grosso){edAvviso(`“${grosso.name}” è troppo grande (oltre 60 MB): esporta una zona più piccola.`,true);return}
+    edEl('editor').classList.add('occupato');const nuovi=[];
+    try{for(const f of F){edAvviso(F.length>1?`Leggo la mappa ${nuovi.length+1} di ${F.length}…`:'Leggo la mappa…');await new Promise(r=>setTimeout(r,40));nuovi.push(edPezzo(await f.text(),f.name))}}
+    catch(x){edEl('editor').classList.remove('occupato');edAvviso(x.message,true);return}
+    edLavora(unisci||F.length>1?'Unisco le mappe…':'Leggo la mappa…',()=>{edAvviso('');
+      if(unisci){const chi=p=>p.nome+p.b,gia=new Set(nuovi.map(chi));edCambiaPezzi([...ED.pezzi.filter(p=>!gia.has(chi(p))),...nuovi]);return}
+      ED.punti=[];ED.partenza=null;ED.separa=false;ED.scelte={};ED.comune='asfalto';edUsaMappa(nuovi);edRicalcola();edArchivio('readwrite',{pezzi:nuovi})})};
   edEl('edImporta').onclick=()=>edEl('edJson').click();
   edEl('edJson').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)edImporta(f)};
   for(const b of document.querySelectorAll('#edLargh button'))b.onclick=()=>{ED.larghezza=+b.dataset.v;edRicalcola()};
