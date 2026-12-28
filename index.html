@@ -528,10 +528,11 @@ function fondoCitta(g,rnd){ // strade vere chiuse per la gara: paese a est del f
     edifici.push([cx0,cy0,a,b]);pista.edifici=edifici;rett(cx0,cy0,0,-a/2,-b/2,a,b);
     const tetto=['#b4553d','#c7703f','#8f4a3c','#a86b4c','#7d7f86'][Math.floor(rnd()*5)];
     g.fillStyle='#0004';g.fillRect(cx0-a/2+8,cy0-b/2+9,a,b);g.fillStyle=tetto;g.fillRect(cx0-a/2,cy0-b/2,a,b);g.fillStyle='#ffffff30';g.fillRect(cx0-a/2,cy0-b/2,a,b/2);g.fillStyle='#4a2c22';g.fillRect(cx0+a/4,cy0-b/4,9,9)}
-  // alberi in campagna e lungo il fiume
+  const chiome=[]; // alberi in campagna e lungo il fiume
   for(let k=0;k<2400;k++){const x=rnd()*2100,y=rnd()*H,R=11+rnd()*13,bosco=Math.sin(x/190)+Math.cos(y/240)>.35||Math.abs(Math.abs(x-fiumeX(y))-165)<45;
-    if(!bosco||vicino(x,y,R+10)||suVia(x,y,R+40)||Math.abs(x-fiumeX(y))<125+R)continue;seg(x,y,x,y,R*.6);disco(x+5,y+6,R,'#0004');disco(x,y,R,k%3?'#2c6b34':'#3d8240');disco(x-R*.3,y-R*.3,R*.4,'#ffffff20')}
-  arredo(g,rnd,suVia,vicino,acqua,(x,y)=>edifici.some(([u,v,a,b])=>Math.abs(x-u)<a/2&&Math.abs(y-v)<b/2));
+    if(!bosco||vicino(x,y,R+10)||suVia(x,y,R+40)||Math.abs(x-fiumeX(y))<125+R)continue;seg(x,y,x,y,R*.6);chiome.push([x,y,R+6]);disco(x+5,y+6,R,'#0004');disco(x,y,R,k%3?'#2c6b34':'#3d8240');disco(x-R*.3,y-R*.3,R*.4,'#ffffff20')}
+  const messi_=[...Array.from({length:8},(_,k)=>[2420+k*130,2988,100,78]),...Array.from({length:4},(_,k)=>[2450+k*260,2592,210,78]),...Array.from({length:12},(_,k)=>[2350+k*100,2726,78,10]),...Array.from({length:12},(_,k)=>[2350+k*100,2906,78,10])];
+  arredo(g,rnd,suVia,vicino,acqua,(x,y)=>edifici.some(([u,v,a,b])=>x>u-a/2-5&&x<u+a/2+13&&y>v-b/2-5&&y<v+b/2+14)||chiome.some(([u,v,r])=>(u-x)**2+(v-y)**2<r*r)||messi_.some(([u,v,a,b])=>x>u-6&&x<u+a+6&&y>v-6&&y<v+b+6)||Math.hypot(x-px,y-py)<78);
   const colori=['#e8483f','#ffc531','#3fc1e8','#f4f6f8','#b07cff','#2c3440','#54c06a'];
   // box nei gazebo, tribune smontabili, pubblicità lungo il rettilineo
   for(let k=0;k<8;k++){const x=2420+k*130,y=2820+168;rett(x,y,0,0,0,92,70);g.fillStyle='#0004';g.fillRect(x+8,y+8,92,70);g.fillStyle=k%2?'#f4f6f8':'#3fc1e8';g.fillRect(x,y,92,70);g.strokeStyle='#14202b55';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+92,y+70);g.moveTo(x+92,y);g.lineTo(x,y+70);g.stroke();disco(x+46,y+35,5,'#14202b')}
@@ -1429,7 +1430,7 @@ function disegnaAlte(z){ // chi sta sul cavalcavia si disegna dopo la campata, c
   if(!auto.some(alta)&&!fumo.some(p=>p.alto)&&!spruzzi.some(p=>p.alto))return;
   cx.save();cx.setTransform(z,0,0,z,cv.width/2-camx*z,cv.height/2-camy*z);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.lineCap='round';
   disegnaAuto(z,true);if(inPixel())disegnaFumo(true);
-  if(stato!=='menu'){const f=Math.round(mq.l*20)/20;if(f>=.2&&(stato==='gara'||!mq.n)&&!(fariAccesi()>.2))fariMeteo(f,true);disegnaSpruzzi(true)}
+  if(stato!=='menu'){if(ora==null&&accesi())fariMeteo(true);disegnaSpruzzi(true)}
   cx.restore();
 }
 function segniSulPonte(c,r){ // i segni delle gomme restano sulla campata, non sulla strada di sotto
@@ -1559,9 +1560,9 @@ function fondoAutodromo(g,rnd){
   // edifici: box e palazzine
   if(pista.mc)mcCitta(g);else pista.osm.case.forEach(([t,a],n)=>{if(pista.f1&&n>=pista.f1.nb)return;for(let i=0;i<a.length;i+=2)seg(a[i],a[i+1],a[(i+2)%a.length],a[(i+3)%a.length],1);celCasa(g,a,'',t,n)});if(pista.f1)f1Citta(g);
   // tribune: spalle al bosco, gradoni verso la pista
-  const poste=[];for(const [m0,m1,l] of A.tribune)for(let m=m0;m<=m1;m+=36){const q=di(m);let st=q.muro+(A.stretto?92:58); // se il guardrail piega, la tribuna arretra quanto basta per non toccare né lui né gli striscioni
+  const poste=[];for(const [m0,m1,l,fisso] of pista.mc?tribuneMC(A.tribune):A.tribune)for(let m=m0;m<=m1;m+=36){const q=di(m);let st=q.muro+(A.stretto?92:58); // se il guardrail piega, la tribuna arretra quanto basta per non toccare né lui né gli striscioni
     for(let k=-16;k<=16;k++){const u=S[((S.indexOf(q)+k)%N+N)%N],[X,Y]=punto(u,l*(u.muro+18)),a=(X-q.x)*Math.cos(q.a)+(Y-q.y)*Math.sin(q.a),b=l*(-(X-q.x)*Math.sin(q.a)+(Y-q.y)*Math.cos(q.a));if(Math.abs(a)<112)st=Math.max(st,b+42)}
-    const d=l*st,[x,y]=punto(q,d);if(suVia(x,y,44)||suSbocco(x,y,q.a,102,42)||vicini(x,y).some(u=>Math.hypot(u.x-x,u.y-y)<u.muro+30))continue;if(A.suolo){const c=Math.cos(q.a),n=Math.sin(q.a),pt=[];for(const u of [-104,-52,0,52,104])for(const v of [-42,0,42])pt.push([x+c*u-n*v,y+n*u+c*v]);if(pt.some(([X,Y])=>vicini(X,Y).some(u=>(u.x-X)**2+(u.y-Y)**2<(u.muro+12)**2))||pt.some(([X,Y])=>suVia(X,Y,6))||poste.some(([X,Y,a])=>{const f=(P,X,Y,a)=>P.some(([u,v])=>{const dx=u-X,dy=v-Y;return Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<104&&Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<42});return f(pt,X,Y,a)})||!pista.mc&&pt.some(([X,Y])=>pista.osm.case.some(([t,a])=>dentroPoli(a,X,Y))))continue;poste.push([x,y,q.a])}zone.push([x,y,150]);rett(x,y,q.a,-100,-38,200,76);
+    if(fisso)st=fisso;const d=l*st,[x,y]=punto(q,d);if(suVia(x,y,44)||suSbocco(x,y,q.a,102,42)||vicini(x,y).some(u=>Math.hypot(u.x-x,u.y-y)<u.muro+30))continue;if(A.suolo){const c=Math.cos(q.a),n=Math.sin(q.a),pt=[];for(const u of [-104,-52,0,52,104])for(const v of [-42,0,42])pt.push([x+c*u-n*v,y+n*u+c*v]);if(pt.some(([X,Y])=>vicini(X,Y).some(u=>(u.x-X)**2+(u.y-Y)**2<(u.muro+12)**2))||pt.some(([X,Y])=>suVia(X,Y,6))||poste.some(([X,Y,a])=>{const f=(P,X,Y,a)=>P.some(([u,v])=>{const dx=u-X,dy=v-Y;return Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<104&&Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<42});return f(pt,X,Y,a)})||!pista.mc&&pt.some(([X,Y])=>pista.osm.case.some(([t,a])=>dentroPoli(a,X,Y))))continue;poste.push([x,y,q.a])}zone.push([x,y,150]);rett(x,y,q.a,-100,-38,200,76);
     g.save();g.translate(x,y);g.rotate(q.a+(l>0?Math.PI:0));celTribuna(g,rnd);g.restore()}
   // protezioni: guardrail, gomme davanti alla sabbia
   // ogni fila è una catena di punti, ripercorsa a passo costante: nelle varianti non restano buchi
@@ -1677,6 +1678,51 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
   for(let k=0;k<8;k++){const i=-30+k*9;for(const l of [-1,1])if(!inRotonda(...punto(S[(i+N)%N],l*(S[(i+N)%N].muro+8)),190)&&Math.abs(norm(S[(i+5+N)%N].a-S[(i-5+N)%N].a))<.3&&libero_(punto(S[(i+N)%N],l*(S[(i+N)%N].muro+8)))&&![-4,0,4].some(e=>{const q=S[(i+e+N)%N];return suVia(...punto(q,l*(q.muro+8)),44)}))posa(i,l*(S[(i+N)%N].muro+8),()=>{rett(...punto(S[(i+N)%N],l*(S[(i+N)%N].muro+8)),S[(i+N)%N].a,-36,-5,72,10);const m=k+(l>0?8:0);if(Math.cos(S[(i+N)%N].a)<-.01)g.rotate(Math.PI);if(pixel)striscionePixel(g,m);else cartellone(g,m)})}
   if(pixel)celGriglia(g);else griglia(g,rnd);
 }
+/* ---------- pubblico al suo posto: mai su case, siepi, alberi, acqua, transenne, tribune o gazebo ---------- */
+function ordinaPubblico(cose){
+  const Q=120,mappa=()=>new Map(),in_=(m,x0,y0,x1,y1,v)=>{for(let j=Math.floor(y0/Q);j<=Math.floor(y1/Q);j++)for(let i=Math.floor(x0/Q);i<=Math.floor(x1/Q);i++){const k=j*9999+i;(m.get(k)||m.set(k,[]).get(k)).push(v)}},da=(m,x,y)=>m.get(Math.floor(y/Q)*9999+Math.floor(x/Q))||[];
+  const tipo=new Map(),tipoDi=e=>{const s=e.f.toString();let t=tipo.get(s);if(t===undefined)tipo.set(s,t=/-102,\s*-40/.test(s)?'tribuna':/-36,\s*-25/.test(s)?'gazebo':/celChioma|mcPalma/.test(s)?'albero':'');return t};
+  const O=mappa(),gente=[],PO=o=>{const s=o.r+30;in_(O,o.x-s,o.y-s,o.x+s,o.y+s,o)};
+  for(const e of cose){if(e.r===10&&/ellipse\(2\.5/.test(e.f)){gente.push(e);continue}const t=tipoDi(e);
+    if(t==='tribuna'||t==='gazebo'||e.r===56||e.r===14){const a=Math.atan2(e.m.b,e.m.a),b=t==='tribuna'?[-110,-48,124,56]:t==='gazebo'?[-52,-42,62,58]:e.r===56?[-46,-15,46,17]:[-13,-14,14,15];PO({x:e.x,y:e.y,r:e.r,c:Math.cos(a),s:Math.sin(a),b})}
+    else if(t==='albero')PO({x:e.x,y:e.y,r:e.r*.47+7})}
+  {const fermi=[],sotto=new Set();for(const e of cose){const t=tipoDi(e);if(t==='tribuna'||t==='gazebo')fermi.push([e,Math.atan2(e.m.b,e.m.a),t==='tribuna'?106:48,t==='tribuna'?44:38])}
+    if(fermi.length)for(const e of cose)if(tipoDi(e)==='albero'&&fermi.some(([f,a,u,v])=>{const dx=e.x-f.x,dy=e.y-f.y,c=Math.cos(a),n=Math.sin(a),r=e.r*.42;return Math.abs(dx*c+dy*n)<u+r&&Math.abs(dy*c-dx*n)<v+r}))sotto.add(e);
+    if(sotto.size){let j=0;for(const e of cose)if(!sotto.has(e))cose[j++]=e;cose.length=j}}
+  if(!gente.length)return;
+  for(const v of volanti)PO({x:v.x0,y:v.y0,r:v.tipo===2?21:14});
+  const o=pista.osm,L=mappa(),linea=(a,m,chiusa)=>{const n=a.length;for(let i=0;i<n-(chiusa?0:2);i+=2){const x=a[i],y=a[i+1],u=a[(i+2)%n],v=a[(i+3)%n],d=Math.hypot(u-x,v-y),p=Math.max(1,Math.ceil(d/90));for(let k=0;k<p;k++){const A=x+(u-x)*k/p,B=y+(v-y)*k/p,C=x+(u-x)*(k+1)/p,D=y+(v-y)*(k+1)/p;in_(L,Math.min(A,C)-m,Math.min(B,D)-m,Math.max(A,C)+m,Math.max(B,D)+m,[A,B,C,D,m])}}};
+  const K=mappa();for(const c of o.case){const a=c[1],b=svScat(a,34);in_(K,b[0],b[1],b[2],b[3],a);linea(a,17,true)}
+  for(const f of o.fiume||[])linea(f,112);
+  if(pista.sv){for(const [,a] of pista.sv.giardini)linea(a,12,true);for(const a of pista.sv.fossi)linea(a,16);for(const [x,y] of pista.sv.piscine)PO({x,y,r:36});for(const l of svFitto.values())for(const [x,y,r] of l)PO({x,y,r:r+7})}
+  if(pista.f1)for(const b of pista.f1.bosco||[])for(const a of b)linea(a,15,true); // il bordo del bosco è una siepe fitta
+  const boschi=mappa();if(pista.f1)for(const b of pista.f1.bosco||[]){const q=svScat(b[0]);in_(boschi,q[0],q[1],q[2],q[3],b)}
+  const acqua=inAcqua(),P=mappa();S.forEach(q=>in_(P,q.x-q.muro-24,q.y-q.muro-24,q.x+q.muro+24,q.y+q.muro+24,q));
+  const libero=(x,y)=>x>12&&y>12&&x<W-12&&y<H-12&&!inRotonda(x,y,188)
+    &&!da(P,x,y).some(q=>(q.x-x)**2+(q.y-y)**2<(q.muro+11)**2)
+    &&!da(O,x,y).some(k=>{const dx=x-k.x,dy=y-k.y;if(!k.b)return dx*dx+dy*dy<k.r*k.r;const u=dx*k.c+dy*k.s,v=dy*k.c-dx*k.s;return u>k.b[0]&&u<k.b[2]&&v>k.b[1]&&v<k.b[3]})
+    &&!da(L,x,y).some(([a,b,c,d,m])=>{const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));return(x-a-t*dx)**2+(y-b-t*dy)**2<m*m})
+    &&!da(K,x,y).some(a=>[0,-9,-18,-27].some(d=>dentroPoli(a,x,y+d))) // sotto il tetto si vede anche la facciata
+    &&!da(boschi,x,y).some(b=>b.reduce((d,a)=>d!==dentroPoli(a,x,y),false))
+    &&!acqua(x,y,12);
+  const posti=mappa(),pieno=(x,y)=>da(posti,x,y).some(([u,v])=>(u-x)**2+(v-y)**2<81),via=new Set();
+  for(const e of gente){let ok=false;
+    for(let r=0;r<=132&&!ok;r+=r<48?6:12){const n=r?Math.ceil(r*.9):1,t0=caso(e.x|0,e.y|0,91)*6.3;for(let k=0;k<n;k++){const t=t0+k/n*6.283,x=e.x+Math.cos(t)*r,y=e.y+Math.sin(t)*r;if(pieno(x,y)||!libero(x,y))continue;
+      if(r){e.m=e.m.translate(x-e.x,y-e.y);e.x=x;e.y=y}in_(posti,x-9,y-9,x+9,y+9,[x,y]);ok=true;break}}
+    if(!ok)via.add(e)}
+  if(via.size){let j=0;for(const e of cose)if(!via.has(e))cose[j++]=e;cose.length=j}
+}
+// Monaco: le tribune cercano il primo spiazzo libero lungo la pista, senza salire su case, vie, mare o piscine
+function tribuneMC(lista){
+  const N=S.length,aq=inAcqua(),A=pista.autodromo,messe=[],strade=[...pista.mc.vie.filter(v=>v[0]>=24),...pista.mc.sbocchi.map(([w,a])=>[w+18,a])].flatMap(([w,a])=>{const o=[];for(let i=0;i<a.length-2;i+=2)o.push([a[i],a[i+1],a[i+2],a[i+3],w/2+3]);return o}),via=(x,y,d)=>pista.osm.strade.some(([w,a])=>{for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if((x-a[i]-t*dx)**2+(y-a[i+1]-t*dy)**2<(w/2+d)**2)return true}return false}),
+    casa=(x,y)=>pista.osm.case.some(k=>[0,-10,-20,-30].some(d=>dentroPoli(k[1],x,y+d)))||pista.mc.piscine.some(k=>dentroPoli(k,x,y))||pista.mc.verde.some(k=>dentroPoli(k,x,y))||strade.some(([a,b,c,d,r])=>{const dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));return(x-a-t*dx)**2+(y-b-t*dy)**2<r*r});
+  const cartelli=[];for(const [m,l,da=150] of A.frenate)for(const n of [150,100,50])if(n<=da){const q=S[((Math.round((m-n)*PXM/10)%N)+N)%N],d=l*(q.muro+27);cartelli.push([q.x-Math.sin(q.a)*d,q.y+Math.cos(q.a)*d])}
+  const prova=(i,l)=>{const q=S[(i+N)%N];if(q.coperto)return null;const c=Math.cos(q.a),n=Math.sin(q.a);
+    for(let e=46;e<=118;e+=8){const d=l*(q.muro+e),x=q.x-n*d,y=q.y+c*d;if(messe.some(m=>Math.hypot(m[0]-x,m[1]-y)<216)||A.tende.some(t=>Math.hypot(t[0]-x,t[1]-y)<165)||via(x,y,46))continue;
+      const P=[];for(let u=-106;u<=106;u+=26.5)for(const v of [-44,-15,15,46])P.push([x+c*u-n*v,y+n*u+c*v]);
+      if(cartelli.some(([X,Y])=>Math.abs((X-x)*c+(Y-y)*n)<126&&Math.abs((Y-y)*c-(X-x)*n)<72)||P.some(([X,Y])=>casa(X,Y)||aq(X,Y,5)||via(X,Y,5)||S.some(u=>(u.x-X)**2+(u.y-Y)**2<(u.muro+12)**2)))continue;messe.push([x,y]);return[((i+N)%N)*10/PXM,l,q.muro+e]}return null};
+  const o=[];for(const [m0,m1,l] of lista)for(let m=m0;m<=m1;m+=36){const i=Math.round(m*PXM/10);let r=null;for(let k=0;k<=90&&!r;k+=2)for(const [a,b] of [[k,l],[-k,l],[k,-l],[-k,-l]])if(r=prova(i+a,b))break;if(r)o.push([r[0],r[0],r[1],r[2]])}
+  return o}
 let preparata=-1,lavoro=null,estratta=-1;
 function preparaPista(i){ // tutto in un colpo (o quel che manca di un lavoro già avviato)
   if(i===preparata){lavoro=null;camx=W/2;camy=H/2;segni=new Map(),fumo=[];return}
@@ -1689,7 +1735,7 @@ function*passiPista(i){
   const g=intero.getContext('2d');g.fillStyle=pista.terra;g.fillRect(0,0,W,H);
   let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
   solidi=[];volanti=[];isole=[];folla=[];teliV=[];caseViste=[];
-  if(pista.aperta||pista.citta){yield;REC=!!pista.osm?[]:null;(pista.autodromo?fondoAutodromo:pista.osm?fondoOSM:pista.citta?fondoCitta:fondoAperto)(g,rnd);const cose=REC;REC=null;yield;yield*passiIndice();yield;if(cose)sfondo=yield*passiSfondo(cose);else sfondo=spezza(intero);yield;yield*passiLuci(cose);yield;preparaAli(cose);preparata=i;return}
+  if(pista.aperta||pista.citta){yield;REC=!!pista.osm?[]:null;(pista.autodromo?fondoAutodromo:pista.osm?fondoOSM:pista.citta?fondoCitta:fondoAperto)(g,rnd);const cose=REC;REC=null;yield;if(cose){ordinaPubblico(cose);yield}yield*passiIndice();yield;if(cose)sfondo=yield*passiSfondo(cose);else sfondo=spezza(intero);yield;yield*passiLuci(cose);yield;preparaAli(cose);preparata=i;return}
   for(let k=0;k<2600;k++){g.fillStyle=k%2?'#ffffff12':'#00000016';g.fillRect(rnd()*W,rnd()*H,3+rnd()*5,3)}
   const tr=(w,c,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.setLineDash(dash||[]);g.beginPath();S.forEach((q,j)=>j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.stroke();g.setLineDash([])};
   tr(MURO*2+22,'#14202b');tr(MURO*2+14,'#eef3f6');tr(MURO*2+14,'#e8483f',[24,24]);tr(MURO*2,TERRENI[pista.fuoriT].col);
@@ -2321,7 +2367,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 5'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 8'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -2374,8 +2420,8 @@ function schede(c){
     h('button',{type:'button',role:'tab','data-id':'sez'+i,'aria-selected':String(sezione===i),onclick:()=>vaiSezione(i)},h('b',{},t),h('span',{},s))));
 }
 function piede(testoVia,via,pronto){
-  return h('div',{class:'piede'},sezione<2&&bott(['Scegli l’auto ›','Impostazioni gara ›'][sezione],null,()=>vaiSezione(sezione+1),{class:'avanti',id:'avanti'}),
-    bott(testoVia,null,via,{class:'via','data-via':true,id:'via',disabled:!pronto}));
+  return h('div',{class:'piede'},bott(testoVia,null,via,{class:'via','data-via':true,id:'via',disabled:!pronto}),
+    sezione<2&&bott(['Scegli l’auto ›','Impostazioni gara ›'][sezione],null,()=>vaiSezione(sezione+1),{class:'avanti',id:'avanti'}));
 }
 function anteprima(P,extra){
   return h('div',{class:'ante'},P?miniatura(P,290,190,7):h('div',{class:'ignota'},'?'),h('div',{class:'nome'},P?nomePista(P):'A sorpresa'),
@@ -3351,6 +3397,11 @@ const LUCE_H=[[0,52,64,106],[4.6,52,64,106],[5.6,112,118,164],[6.4,214,186,190],
 const ambiente=h=>{const v=ambiente0(h);if(tipoLuce()==='pista')return v;const k=Math.max(0,Math.min(1,(150-v[0])/98));return v.map((x,i)=>Math.round(x+([19,25,46][i]-[52,64,106][i])*k))};
 const ambiente0=h=>{let i=0;while(LUCE_H[i+1][0]<h)i++;const a=LUCE_H[i],b=LUCE_H[i+1],t=(h-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);return[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*s))};
 const fariAccesi=()=>ora==null?0:(l=>Math.max(0,Math.min(1,(175-l)/70)))(ambiente(ora).reduce((a,b)=>a+b)/3);
+// i fari sono uguali per tutti i tempi e tutte le ore: o accesi (maltempo o buio) o spenti
+const morbido=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},FARI=.9,accesi=()=>mq.l>=.2||fariAccesi()>.2;
+// anabbaglianti dove la strada è illuminata (o c'è nebbia o bufera, che rimandano la luce), abbaglianti al buio
+const abbaglianti=c=>fariAccesi()>.5&&mq.n<.3&&mq.b<.3&&!!luci&&luci.S===S&&!luci.lume[c.idx]&&!S[c.idx]?.coperto;
+function fariSopra(){sopra(()=>{notturna=true;cx.save();for(const B of pista.ponti||[])if(B.alfa>.7){const p=new Path2D();p.rect(-1e4,-1e4,W+2e4,H+2e4);p.addPath(B.sagoma);cx.clip(p,'evenodd')}fariMeteo(false);cx.restore();fariMeteo(true);notturna=false;for(const c of auto)siglaAuto(c)})}
 let telaLuce=null,fascioS={},pozzaS=null;
 function spFascio(col){ // un faro: forte al centro del cono, sfuma ai lati e con la distanza
   if(fascioS[col])return fascioS[col];const L=460,A=300,c=document.createElement('canvas');c.width=L;c.height=A;const g=c.getContext('2d'),I=g.createImageData(L,A),[r,v,b]=col.split(',').map(Number);
@@ -3358,32 +3409,37 @@ function spFascio(col){ // un faro: forte al centro del cono, sfuma ai lati e co
   g.putImageData(I,0,0);return fascioS[col]=c}
 function spPozza(){pozzaS=pozzaS||{};const A=tipoLuce()==='pista';if(pozzaS[A])return pozzaS[A];const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),q=g.createRadialGradient(128,128,0,128,128,128);const [C,F]=A?['240,246,255',[.95,.8,.36]]:['255,212,150',[.92,.62,.24]];q.addColorStop(0,`rgba(${C},${F[0]})`);q.addColorStop(.35,`rgba(${C},${F[1]})`);q.addColorStop(.68,`rgba(${C},${F[2]})`);q.addColorStop(1,`rgba(${C},0)`);g.fillStyle=q;g.fillRect(0,0,256,256);return pozzaS[A]=c}
 const caseLuce=()=>pista.osm?caseViste:(pista.edifici||[]).map(([x,y,a,b])=>[x-a/2,y-b/2,x+a/2,y-b/2,x+a/2,y+b/2,x-a/2,y+b/2]);
-function zoneAccese(){ // in città la strada è illuminata solo dove ci sono abbastanza case intorno
-  const N=S.length,C=(pista.osm.case||[]).map(([t,a])=>{let x=0,y=0;for(let k=0;k<a.length;k+=2){x+=a[k];y+=a[k+1]}return[x*2/a.length,y*2/a.length]}),n=S.map(q=>C.reduce((s,[x,y])=>s+((x-q.x)**2+(y-q.y)**2<330*330),0));
-  let su=n[0]>=5;for(let k=0;k<N;k++)su=su?n[k]>=4:n[k]>=6;const v=n.map(c=>su=su?c>=4:c>=6); // soglia doppia: niente lampioni che vanno e vengono
-  const togli=(val,min)=>{const k0=v.findIndex((x,k)=>x!==v[(k+N-1)%N]);if(k0<0)return;const w=v.map((_,k)=>v[(k0+k)%N]);for(let k=0;k<N;){let j=k;while(j<N&&w[j]===w[k])j++;if(w[k]===val&&j-k<min)for(let q=k;q<j;q++)v[(k0+q)%N]=!val;k=j}};
-  togli(false,55);togli(true,60);return v}
+function zoneAccese(){ // l'abitato è un blocco unico: gruppi di case vicine, con i vuoti interni compresi; le case sparse restano campagna
+  const N=S.length,C=(pista.osm.case||[]).map(([t,a])=>{let x=0,y=0;for(let k=0;k<a.length;k+=2){x+=a[k];y+=a[k+1]}return[x*2/a.length,y*2/a.length]}),n=C.length;
+  const capo=C.map((_,i)=>i),di=i=>{while(capo[i]!==i)i=capo[i]=capo[capo[i]];return i},Q=420,m=new Map();
+  C.forEach(([x,y],i)=>{const u=Math.floor(x/Q),v=Math.floor(y/Q);for(let b=v-1;b<=v+1;b++)for(let a=u-1;a<=u+1;a++)for(const j of m.get(a+','+b)||[])if((C[j][0]-x)**2+(C[j][1]-y)**2<Q*Q)capo[di(i)]=di(j);const k=u+','+v;(m.get(k)||m.set(k,[]).get(k)).push(i)});
+  const quante=new Map();C.forEach((_,i)=>quante.set(di(i),(quante.get(di(i))||0)+1));const paese=C.filter((_,i)=>quante.get(di(i))>=15);
+  const v=S.map(q=>paese.some(([x,y])=>(x-q.x)**2+(y-q.y)**2<360*360));
+  const cuci=(val,min)=>{const k0=v.findIndex((x,k)=>x!==v[(k+N-1)%N]);if(k0<0)return;const w=v.map((_,k)=>v[(k0+k)%N]);for(let k=0;k<N;){let j=k;while(j<N&&w[j]===w[k])j++;if(w[k]===val&&j-k<min)for(let q=k;q<j;q++)v[(k0+q)%N]=!val;k=j}};
+  cuci(false,210);cuci(true,120);
+  return v}
 function*passiLuci(cose){ // dopo la scenografia, a piccoli passi: in gara è già tutto pronto
   const tipo=tipoLuce(),N=S.length,A=tipo==='pista',L={S,lampioni:[],finestre:[]};luci=null;
-  const C=140,m=new Map(),metti=(x,y,r)=>{for(let j=Math.floor((y-r-9)/C);j*C<=y+r+9;j++)for(let i=Math.floor((x-r-9)/C);i*C<=x+r+9;i++){const k=j*4096+i;(m.get(k)||m.set(k,[]).get(k)).push([x,y,r])}},lungo=(x,y,u,v,r)=>{const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/Math.max(8,r*.5)));for(let k=0;k<=n;k++)metti(x+(u-x)*k/n,y+(v-y)*k/n,r)};
+  const C=140,m=new Map(),metti=(x,y,r,stretto=r)=>{for(let j=Math.floor((y-r-9)/C);j*C<=y+r+9;j++)for(let i=Math.floor((x-r-9)/C);i*C<=x+r+9;i++){const k=j*4096+i;(m.get(k)||m.set(k,[]).get(k)).push([x,y,r,stretto])}},lungo=(x,y,u,v,r)=>{const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/Math.max(8,r*.5)));for(let k=0;k<=n;k++)metti(x+(u-x)*k/n,y+(v-y)*k/n,r)};
   if(tipo!=='buio'){
-    if(cose)for(const e of cose){if(e.r<70||A)metti(e.x,e.y,e.r<=16?e.r*.55:e.r);else if(/-102,-40/.test(e.f))metti(e.x,e.y,115);else if(e.r<=82&&/-36,-25/.test(e.f))metti(e.x,e.y,54)} // guardrail e pubblico: nella figurina c'è anche l'ombra
+    if(cose)for(const e of cose){if(e.r<70||A)metti(e.x,e.y,e.r<=16?e.r*.55:e.r,/celChioma/.test(e.f)?e.r*.4:undefined);else if(/-102,-40/.test(e.f))metti(e.x,e.y,115);else if(e.r<=82&&/-36,-25/.test(e.f))metti(e.x,e.y,54)} // guardrail e pubblico: nella figurina c'è anche l'ombra
     else for(const [x,y,u,v,r] of solidi)lungo(x,y,u,v,r+4);
-    for(const v of volanti)metti(v.x0,v.y0,12);for(const [x,y] of folla)metti(x,y,5);
+    for(const v of volanti)metti(v.x0,v.y0,12,5);for(const [x,y] of folla)metti(x,y,5);
     const teli=cose?cose.filter(e=>e.r===56).map(e=>[e.x,e.y,Math.atan2(e.m.b,e.m.a)]):teliV,sulTelo=(x,y)=>teli.some(([u,v,a])=>{const dx=x-u,dy=y-v;return Math.abs(dx)+Math.abs(dy)<90&&Math.abs(dx*Math.cos(a)+dy*Math.sin(a))<46&&Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<11});yield; // il braccio non passa sopra gli striscioni
     for(const q of S)metti(q.x,q.y,(q.muro||MURO)+4);
     if(pista.osm)for(const [w,a] of pista.osm.strade)for(let i=0;i<a.length-2;i+=2)lungo(a[i],a[i+1],a[i+2],a[i+3],w/2+2);
     for(const B of pista.ponti||[])for(const p of B.p)metti(p[0],p[1],B.w/2+22);yield;
     const K=caseLuce().map(a=>{let b=[1e9,1e9,-1e9,-1e9];for(let k=0;k<a.length;k+=2)b=[Math.min(b[0],a[k]-9),Math.min(b[1],a[k+1]-9),Math.max(b[2],a[k]+9),Math.max(b[3],a[k+1]+9)];return{a,b}});
     const inCasa=(x,y)=>K.some(({a,b})=>{if(x<b[0]||y<b[1]||x>b[2]||y>b[3])return false;let d=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const dx=a[j]-a[i],dy=a[j+1]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[i]-t*dx,y-a[i+1]-t*dy)<9)return true;if((a[i+1]>y)!==(a[j+1]>y)&&x<dx*(y-a[i+1])/dy+a[i])d=!d}return d});
-    const libero=(x,y,r)=>x>20&&y>20&&x<W-20&&y<H-20&&!(m.get(Math.floor(y/C)*4096+Math.floor(x/C))||[]).some(([u,v,q])=>(u-x)**2+(v-y)**2<(q+r)**2)&&!inCasa(x,y);
+    const libero=(x,y,r,s=0)=>x>20&&y>20&&x<W-20&&y<H-20&&!(m.get(Math.floor(y/C)*4096+Math.floor(x/C))||[]).some(([u,v,q,t])=>(u-x)**2+(v-y)**2<((s?t:q)+(s?3:r))**2)&&!inCasa(x,y);
     const acceso=tipo==='case'?zoneAccese():tipo==='paese'?S.map(q=>!!q.paese&&!q.ponte):null;L.acceso=acceso;yield;
-    let lato=1,fatti=0;const passo=A?11:18;
+    let lato=1,fatti=0,ultima=-99;const passo=A?11:18;
     for(let i=0;i<N;i+=passo){const q=S[i];if(q.coperto||acceso&&!acceso[i])continue;if(++fatti%24===0)yield;
-      let base=null;for(const l of [lato,-lato]){for(const di of A?[0,3,-3,5,-5]:[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8,-8]){const w=S[((i+di)%N+N)%N],mu=w.muro||MURO;for(let d=mu+(A?16:12);d<mu+(A?70:34);d+=4){const x=w.x-Math.sin(w.a)*d*l,y=w.y+Math.cos(w.a)*d*l,te=mu-10,hx=w.x-Math.sin(w.a)*te*l,hy=w.y+Math.cos(w.a)*te*l;if(libero(x,y,5)&&(A||!L.lampioni.some(o=>(o.x-x)**2+(o.y-y)**2<13000)&&!volanti.some(v=>(v.x0-hx)**2+(v.y0-hy)**2<361)&&![0,.2,.4,.6,.8,1].some(t=>sulTelo(x+(hx-x)*t,y+(hy-y)*t)))){base={x,y,l,w,d,mu};break}}if(base)break}if(base)break}
-      lato=-lato;if(!base&&!A)continue;const w=base?base.w:q,l=base?base.l:lato,u=A?0:HALF*.7*l;
+      let base=null;for(const s_ of A?[0]:[0,1]){if(base)break;for(const l of [lato,-lato]){for(const di of A?[0,3,-3,5,-5]:[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8,-8,...s_?[9,-9,10,-10]:[]]){const w=S[((i+di)%N+N)%N],mu=w.muro||MURO;for(let d=mu+(A?16:12);d<mu+(A?70:s_?46:34);d+=4){const x=w.x-Math.sin(w.a)*d*l,y=w.y+Math.cos(w.a)*d*l,te=mu-10,hx=w.x-Math.sin(w.a)*te*l,hy=w.y+Math.cos(w.a)*te*l;if(libero(x,y,5,s_)&&(A||!L.lampioni.some(o=>(o.x-x)**2+(o.y-y)**2<(s_?9000:13000))&&!volanti.some(v=>(v.x0-hx)**2+(v.y0-hy)**2<(s_?49:361))&&![0,.2,.4,.6,.8,1].some(t=>sulTelo(x+(hx-x)*t,y+(hy-y)*t)))){base={x,y,l,w,d,mu};break}}if(base)break}if(base)break}}
+      lato=-lato;if(!base&&!A&&i-ultima<27)continue;ultima=i;const w=base?base.w:q,l=base?base.l:lato,u=A||!base?0:HALF*.7*l;
       L.lampioni.push({x:base?.x,y:base?.y,a:w.a+(l>0?-1:1)*Math.PI/2,b:A?0:base.d-base.mu+10,u:w.x-Math.sin(w.a)*u,v:w.y+Math.cos(w.a)*u,r:A?230:195,palo:!!base&&!q.sospeso})}
   }yield;
+  L.lume=tipo==='buio'?S.map(()=>false):L.acceso||S.map(()=>true);
   if(!A)yield*passiFinestre(L.finestre);luci=L}
 /* finestre: la luce esce dai muri e si allarga sul terreno davanti */
 let ventaglioS=null;
@@ -3397,25 +3453,26 @@ function*passiFinestre(o){const K=caseLuce().map(a=>{let b=[1e9,1e9,-1e9,-1e9];f
     lati.sort((p,q)=>q.d-p.d);lati.slice(0,4).forEach((l,k)=>{if(k&&cas_(n*1.9+k*5.3)<.3)return;const m=l.d>120?2:1;for(let h=0;h<m;h++){const t=m===1?.35+cas_(n+k*2.1)*.3:(h+.5)/m+(cas_(n+k+h)-.5)*.12;const X=l.x+(l.u-l.x)*t,Y=l.y+(l.v-l.y)*t;let R=14;while(R<96&&![-.45,0,.45].some(q=>coperta(X+l.nx*(R+6)-l.ny*q*R,Y+l.ny*(R+6)+l.nx*q*R)))R+=6;if(R<26)continue;o.push({x:X,y:Y,r:Math.min(96,R),a:Math.atan2(l.ny,l.nx),w:Math.min(13,l.d*.3),f:.75+.25*cas_(n*2.3+k)})}})}}
 let aloneL={};const spAlone=(c,r)=>{if(aloneL[c])return aloneL[c];const t=document.createElement('canvas');t.width=t.height=64;const g=t.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${c},.9)`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(0,0,64,64);return aloneL[c]=t};
 function luceDelGiorno(z){
-  if(ora==null)return;let am=ambiente(ora);if(Math.min(...am)>253)return;
+  if(ora==null)return;let am=ambiente(ora);if(Math.min(...am)>253){if(accesi())fariSopra();return}
   if(mq.p>1.4&&stato==='gara'){const l=lampo().l*.65;if(l>.02)am=am.map((v,i)=>Math.round(Math.max(v,mescola(v,[176,192,226][i],l))))} // il lampo rischiara la notte
   const A=tipoLuce()==='pista',smorza=1-.62*mq.n-.22*mq.s*(1-mq.n),L_=luci&&luci.S===S?luci:{lampioni:[],finestre:[]};
-  const f=fariAccesi(),w=cv.width,h=cv.height,k=1/4,W2=f>0?Math.ceil(w*k):1,H2=f>0?Math.ceil(h*k):1;
+  const f=fariAccesi(),su=accesi(),scuro=1-morbido((am[0]+am[1]+am[2])/3,130,215),w=cv.width,h=cv.height,k=1/4,W2=f>0||su?Math.ceil(w*k):1,H2=f>0||su?Math.ceil(h*k):1;
   if(!telaLuce)telaLuce=$('oNotte');strato.notte=true;if(telaLuce.width!==W2||telaLuce.height!==H2){telaLuce.width=W2;telaLuce.height=H2}
   const g=telaLuce.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=`rgb(${am})`;g.fillRect(0,0,W2,H2);
   const T=[z*k,0,0,z*k,(w/2-camx*z)*k,(h/2-camy*z)*k];
-  if(f>0){g.globalCompositeOperation='lighter';
+  if(f>0||su){g.globalCompositeOperation='lighter';
     g.setTransform(...T);g.globalAlpha=(A?.9:1)*f*(A?1-.3*mq.n:smorza);for(const l of L_.lampioni){if(Math.abs(l.u-camx)<w/2/z+240&&Math.abs(l.v-camy)<h/2/z+240)g.drawImage(spPozza(),l.u-l.r,l.v-l.r,2*l.r,2*l.r)}
     for(const n of L_.finestre){if(Math.abs(n.x-camx)>w/2/z+110||Math.abs(n.y-camy)>h/2/z+110)continue;g.setTransform(...T);g.translate(n.x,n.y);g.rotate(n.a);g.globalAlpha=.85*n.f*f*smorza;g.drawImage(spVentaglio(),0,-60*Math.max(.55,n.r/96),n.r,120*Math.max(.55,n.r/96))}
     for(const c of auto){const t=c.sc.modello,L=ARTE[t][0],l=LUCI[t]?.[c.versione||0];g.setTransform(...T);g.translate(c.x,c.y);g.rotate(c.a);
-      if(!l)continue;
-      const [col,,f0,port]=LAMPADE[l[0]],R=390*port;g.globalAlpha=.8*f*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
-      g.globalAlpha=.55*f;g.drawImage(spAlone('255,60,45'),-L*.5-26,-26,52,52)}}
+      if(!l||!su)continue;
+      const [col,,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),R=(ab?640:390)*port;g.globalAlpha=(ab?1:.8)*scuro*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
+      g.globalAlpha=.55*scuro;g.drawImage(spAlone('255,60,45'),-L*.5-26,-26,52,52)}}
   {const c=Math.max(0,1-Math.abs(ora-19)/1.5)+.6*Math.max(0,1-Math.abs(ora-6.4)/1.2);if(c>0)strato.tono=strato.tono.map((v,i)=>v+[58,20,22][i]*c)}
   if(f>.2)sopra(()=>{cx.save();for(const n of L_.finestre)if(Math.abs(n.x-camx)<w/2/z+30&&Math.abs(n.y-camy)<h/2/z+30){cx.save();cx.translate(n.x,n.y);cx.rotate(n.a);cx.globalAlpha=f*n.f;cx.fillStyle='#ffdc9a';cx.fillRect(-.4,-n.w/2,2.2,n.w);cx.restore()}cx.globalAlpha=1;for(const l of L_.lampioni){if(!l.palo||Math.abs(l.x-camx)>w/2/z+60||Math.abs(l.y-camy)>h/2/z+60)continue;const col=A?'225,236,255':'255,220,160';cx.save();cx.translate(l.x,l.y);cx.rotate(l.a);cx.lineCap='round';cx.fillStyle='#10151b';cx.beginPath();cx.arc(0,0,3.6,0,7);cx.fill();
       if(A){cx.fillStyle='#4c565f';cx.fillRect(-1.5,-8,3.6,16);cx.fillStyle='#f4f8ff';for(const y of [-7,-2,3])cx.fillRect(1.4,y,2.6,4)}else{cx.strokeStyle='#10151b';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,0);cx.lineTo(l.b,0);cx.stroke();cx.strokeStyle='#6b7680';cx.lineWidth=1.6;cx.stroke();cx.fillStyle='#ffe6b8';cx.fillRect(l.b-4.5,-2.2,9,4.4)}
       cx.globalCompositeOperation='lighter';const R=A?24:17;cx.globalAlpha=(A?.66:.46)*f;cx.drawImage(spAlone(col),l.b+2-R,-R,R*2,R*2);cx.restore()}
-    cx.restore();notturna=true;{const k=f*(diNeve()||pista.base==='ghiaccio'?.28:.75-.35*mq.n);cx.save();for(const B of pista.ponti||[])if(B.alfa>.7){const p=new Path2D();p.rect(-1e4,-1e4,W+2e4,H+2e4);p.addPath(B.sagoma);cx.clip(p,'evenodd')}fariMeteo(k,false);cx.restore();fariMeteo(k,true)}notturna=false;for(const c of auto)siglaAuto(c)});
+    cx.restore()});
+  if(su)fariSopra();
 }
 
 /* luci: posizione dei fari in frazioni della lunghezza dell'auto, lampada secondo l'epoca */
@@ -3436,18 +3493,18 @@ function neveRadente(T,x0,y0,x1,y1){ // neve che corre rasoterra, spinta dal ven
   const D=soffiato(mT),R=raffica(mT),z=T.a,F=tramaNeve(z);cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.globalCompositeOperation='source-over';
   for(const [v,a,k] of [[215,.6,0],[320,.75,.43]]){cx.globalAlpha=mq.b*a*Math.min(1,.25+.75*R);piastrella(F.c,F.P,T.e-D*v*z+k*F.P,T.f+(D*v*.32+Math.sin(mT*1.3+k*5)*6)*z+k*F.P,cv.width,cv.height)}cx.imageSmoothingEnabled=true;
   cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1}
-function fariMeteo(forza,alte=false){for(const c of auto){if(alta(c)!==alte||notturna&&(S[c.idx]?.coperto||!LUCI[c.sc.modello]&&mq.l<.2))continue;const t=c.sc.modello,L=ARTE[t][0],l=LUCI[t]?.[c.versione||0];cx.save();cx.translate(c.x,c.y);cx.rotate(c.a);
+function fariMeteo(alte,coperti=false){const forza=FARI;for(const c of auto){if(alta(c)!==alte||(coperti?!S[c.idx]?.coperto:notturna&&S[c.idx]?.coperto)||!LUCI[c.sc.modello]&&mq.l<.2)continue;const t=c.sc.modello,L=ARTE[t][0],l=LUCI[t]?.[c.versione||0];cx.save();cx.translate(c.x,c.y);cx.rotate(c.a);
   const alone=(x,y,r,col,a)=>{cx.fillStyle=sfumatura('a'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.45})`);g.addColorStop(1,`rgba(${col},0)`);return g});cx.fillRect(x-r,y-r,r*2,r*2)};
   if(!l){cx.globalCompositeOperation='lighter';if(mT*4%1<.6)alone(-L*.405,0,9,'255,45,40',.95*forza);cx.restore();continue} // Monoposto: niente fari, solo la luce rossa da pioggia, a intermittenza
-  const [col,lente,f0,port]=LAMPADE[l[0]],f=forza*f0,X=L*l[1],Y=L*l[2],fascio=(x,y,r,ang,sp,a)=>{cx.fillStyle=sfumatura('f'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.42})`);g.addColorStop(1,`rgba(${col},0)`);return g});cx.beginPath();cx.moveTo(x,y);cx.arc(x,y,r,ang-sp,ang+sp);cx.closePath();cx.fill()};
+  const [col,lente,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),f=forza*f0,X=L*l[1],Y=L*l[2],fascio=(x,y,r,ang,sp,a)=>{cx.fillStyle=sfumatura('f'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.42})`);g.addColorStop(1,`rgba(${col},0)`);return g});cx.beginPath();cx.moveTo(x,y);cx.arc(x,y,r,ang-sp,ang+sp);cx.closePath();cx.fill()};
   if(l[5]){cx.fillStyle='#15171c';for(const s of [-1,1])cx.fillRect(X-1.9,s*Y-1.7,3.6,3.4)} // fari a scomparsa alzati
   cx.globalCompositeOperation='lighter';
-  for(const s of [-1,1]){fascio(X,s*Y,120*port,s*.05,.27,.42*f);alone(-L*-l[3],s*L*l[4],8,'255,50,40',.7*forza)}
-  if(t==='rally')for(const [x,y] of FARETTI)fascio(L*x,L*y,175,y*.5,.13,.15*f);
+  for(const s of [-1,1]){fascio(X,s*Y,(ab?205:120)*port,s*.05,ab?.33:.27,(ab?.56:.42)*f);alone(-L*-l[3],s*L*l[4],8,'255,50,40',.7*forza)}
+  if(t==='rally')for(const [x,y] of FARETTI)fascio(L*x,L*y,ab?260:175,y*.5,.13,(ab?.2:.15)*f);
   cx.globalCompositeOperation='source-over';cx.fillStyle=`rgb(${lente})`;
   const lampada=(x,y,r)=>{cx.beginPath();cx.ellipse(x,y,r*.8,r,0,0,7);cx.fill()};
   for(const s of [-1,1])lampada(X,s*Y,1.15);if(t==='rally')for(const [x,y] of FARETTI)lampada(L*x,L*y,1.05);
-  cx.globalCompositeOperation='lighter';for(const s of [-1,1])alone(X+1,s*Y,t==='rally'?4:5.5,col,.6*f);if(t==='rally')for(const [x,y] of FARETTI)alone(L*x+1.5,L*y,4,col,.38*f);
+  cx.globalCompositeOperation='lighter';for(const s of [-1,1])alone(X+1,s*Y,(t==='rally'?4:5.5)*(ab?1.7:1),col,(ab?.8:.6)*f);if(t==='rally')for(const [x,y] of FARETTI)alone(L*x+1.5,L*y,4,col,.38*f);
   cx.restore()}}
 /* spruzzi: si staccano dalle ruote, frenano nell'aria e restano sulla strada mentre l'auto va via */
 let spruzzi=[],sbuffiM=null;
@@ -3511,9 +3568,9 @@ function zonaVista(z,col,fitto,largo,forza=1){ // zona visibile irregolare e sfu
     const N_=telaNebbia();N_.globalAlpha=forza;N_.drawImage(lay,0,0,lw*q,lh*q)
 }
 function meteoAria(z){ // sopra le auto
-  const q=mq;mT+=dtFoto;if(!q.p&&!q.n&&!q.f&&!q.b&&!q.l&&!q.g&&!spruzzi.length){disegnaPonti(z);return}
-  const T=cx.getTransform(),w=cv.width,h=cv.height,u0=Math.min(w,h)/700,gara=stato==='gara',fari=Math.round(q.l*20)/20;cx.save();
-  if(fari>=.2&&(gara||!q.n)&&!(fariAccesi()>.2))fariMeteo(fari);disegnaSpruzzi();disegnaPonti(z);cx.setTransform(T);
+  const q=mq;mT+=dtFoto;if(accesi())fariMeteo(false,ora!=null);if(!q.p&&!q.n&&!q.f&&!q.b&&!q.l&&!q.g&&!spruzzi.length){disegnaPonti(z);return}
+  const T=cx.getTransform(),w=cv.width,h=cv.height,u0=Math.min(w,h)/700,gara=stato==='gara';cx.save();
+  disegnaSpruzzi();disegnaPonti(z);cx.setTransform(T);
   if(q.n>.01&&gara){if(!ban)banchi();const N_=telaNebbia();N_.transform(T.a,0,0,T.d,T.e,T.f);
     for(const [k,vx,vy,a] of [[1.5,11,4,.85],[2.4,-7,6,.8]]){const l=512*k/1.3;N_.globalAlpha=a*q.n;const ox=mT*vx,oy=mT*vy;for(let i=Math.floor((camx-w/2/z-ox)/l);i*l+ox<camx+w/2/z;i++)for(let j=Math.floor((camy-h/2/z-oy)/l);j*l+oy<camy+h/2/z;j++)N_.drawImage(ban,i*l+ox,j*l+oy,l,l)}
     zonaVista(z,'206,214,218',.97,1,q.n)}
