@@ -1,6 +1,6 @@
 # Traversi, corse in derapata
 
-**Versione: beta 24**
+**Versione: beta 27**
 
 Gioco di corse visto dall'alto, tutto in una pagina: si apre nel browser, senza installare niente.
 
@@ -29,6 +29,7 @@ Se il gioco va a scatti: Impostazioni, "Registra log", fai un giro e copia il te
 - Tracciati da [f1-circuits](https://github.com/bacinger/f1-circuits), licenza MIT
 - Tracciati da [racetrack-database](https://github.com/TUMFTM/racetrack-database), licenza LGPL-3.0
 - Altimetrie ricavate dalla telemetria di [TracingInsights](https://github.com/TracingInsights), licenza Apache-2.0
+- Suoni dei motori calcolati con [engine-sim](https://github.com/ange-yaghi/engine-sim) di AngeTheGreat, licenza MIT, nei campioni preparati dal progetto [Tesla-Pi](https://github.com/elwinchia/tesla-pi), licenza BSD a tre clausole, poi modificati per il gioco
 
 I testi delle licenze sono nella cartella `licenze`.
 
