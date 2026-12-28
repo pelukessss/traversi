@@ -132,7 +132,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 
 <style>
 #touch{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#touch div{display:flex;gap:8px;pointer-events:auto;position:relative}#tAli{position:absolute;right:0;bottom:76px}#tAli[hidden]{display:none}.spiaAli{position:fixed;box-sizing:border-box;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid #3a5064;background:#14202be0;color:#7f93a4;font:700 17px var(--body);letter-spacing:.04em;pointer-events:none;white-space:nowrap}.spiaAli[hidden]{display:none}.spiaAli svg{flex:none}.spiaAli[data-st='1']{border-color:#ffc52e;color:#ffc52e}.spiaAli[data-st='2']{border-color:#2bff72;background:#0f7a35f0;color:#fff}.spiaAli kbd{font:700 14px var(--body);background:#ffc52e;color:#14202b;border-radius:4px;padding:2px 7px}
+#touch div{display:flex;gap:8px;pointer-events:auto;position:relative}#tAli{position:absolute;right:0;bottom:76px}#tAli[hidden]{display:none}.spiaAli{position:fixed;box-sizing:border-box;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid #3a5064;background:#14202be0;color:#7f93a4;font:700 17px var(--body);letter-spacing:.04em;pointer-events:none;white-space:nowrap}.spiaAli[hidden]{display:none}.spiaAli svg{flex:none}.spiaAli[data-st='1']{border-color:#ffc52e;color:#ffc52e}.spiaAli[data-st='2']{border-color:#2bff72;background:#0f7a35f0;color:#fff}.spiaAli[data-st='3']{border-color:#4f86b8;color:#a9d2f5}.spiaAli kbd{font:700 14px var(--body);background:#ffc52e;color:#14202b;border-radius:4px;padding:2px 7px}
 #touch button{width:68px;height:68px;border-radius:50%;background:#14202bcc;touch-action:none;user-select:none;-webkit-user-select:none;padding:0}
 </style>
 <div id="carica" hidden role="status">
@@ -2647,7 +2647,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 19'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 21'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -2676,6 +2676,7 @@ function rigaMeteo(){ // con la pista già scelta si mostrano solo i tempi possi
   return[fitta(riga('Meteo',...TEMPI.filter(t=>v.includes(t[0])).map(([k,n])=>bott(n,m===k,()=>{scelta.meteo=k;disegnaMenu()},{id:'meteo-'+k})),bott('Casuale',m==='caso',()=>{scelta.meteo='caso';disegnaMenu()},{id:'meteo-caso'}))),
     riga('Dinamico',...[[false,'No'],[true,'Sì']].map(([k,n])=>bott(n,!!scelta.dinamico===k,()=>{scelta.dinamico=k;disegnaMenu()},{id:'dina'+(k?1:0)}))),
     m==='caso'&&inMonoposto()&&nota('Con le Monoposto: sereno, pioggia o temporale.'),
+    scelta.garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='f26')&&(scelta.dinamico||m!=='sereno'&&m!=='nebbia')&&nota('Monoposto 2026: con pioggia, neve o pista bagnata le ali restano bloccate.'),
     scelta.dinamico&&nota(m==='caso'?'Si parte con un tempo a caso, poi cambia durante la gara.':`Si parte con: ${nomeMeteo(m).toLowerCase()}. Poi può cambiare in ${(l=>[l.slice(0,-1).join(', '),l.at(-1)].filter(x=>x).join(' o '))(gruppoDi(m).filter(x=>x!==m&&(!P||P.base!=='ghiaccio'||x!=='pioggia'&&x!=='temporale')&&(x!=='nebbia'||!inMonoposto())).map(x=>nomeMeteo(x).toLowerCase()))}.`)];
 }
 function rigaOra(){
@@ -4943,10 +4944,10 @@ const ALA_SVG=a=>`<svg viewBox="0 0 46 24" width="46" height="24" aria-hidden="t
 function spiaAli(i,c,due,W,H,sotto){
   let e=spie[i];const serve=c&&c.sc.modello==='f26'&&ali.zone.length;if(!serve){if(e)e.hidden=true;return}
   if(!e){e=spie[i]=document.createElement('div');e.className='spiaAli';$('hud').appendChild(e)}
-  e.hidden=false;const st=c.aperte?2:c.puo?1:0,k=st+'|'+(impost.aliAuto?1:0)+'|'+W+'|'+sotto+'|'+impost.tasti['g'+(i+1)][5];if(e.k===k)return;e.k=k;
+  e.hidden=false;const st=c.aperte?2:c.puo?1:aliAsciutte()?0:3,motivo=st<3?'':mq.s>0?'NEVE':mq.p>=.15?'PIOGGIA':'BAGNATO',k=st+motivo+'|'+(impost.aliAuto?1:0)+'|'+W+'|'+sotto+'|'+impost.tasti['g'+(i+1)][5];if(e.k===k)return;e.k=k;
   const tasto=pads[i]||!i&&pads[0]?nomeTastoPad(pads[i]||pads[0],impost.pad.ali):nomeTasto(impost.tasti['g'+(i+1)][5]);
-  e.dataset.st=st;e.innerHTML=ALA_SVG(st===2)+`<b>${st===2?'ALI APERTE':st===1?'APRI LE ALI':'ALI CHIUSE'}</b>`+(st===1&&!impost.aliAuto?`<kbd>${tasto}</kbd>`:'');
-  e.style.cssText=`${i?'right':'left'}:8px;bottom:${sotto+H+6}px;width:${W}px`}
+  e.dataset.st=st;e.innerHTML=(st===3?'':ALA_SVG(st===2))+`<b>${st===2?'ALI APERTE':st===1?'APRI LE ALI':st===3?'ALI BLOCCATE: '+motivo:'ALI CHIUSE'}</b>`+(st===1&&!impost.aliAuto?`<kbd>${tasto}</kbd>`:'');
+  e.style.cssText=`${i?'right':'left'}:8px;bottom:${sotto+H+6}px;width:${W}px;font-size:${Math.min(17,W/13.6)}px`}
 function aggiorna(dt){
   if(stato!=='gara'||!auto.length)return;
   const um=auto.filter(c=>c.umano),due=um.length>1,dpr=devicePixelRatio||1;
