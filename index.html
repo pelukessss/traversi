@@ -143,7 +143,9 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 <div id="editor" hidden>
 <style>
 #editor{position:fixed;inset:0;display:flex;background:var(--pannello);z-index:5}
-#editor[hidden],#edElenco[hidden]{display:none}
+#editor[hidden],#edElenco[hidden],#edChiedi[hidden]{display:none}
+#edChiedi{position:absolute;inset:0;background:#0b1219b8;display:flex;align-items:center;justify-content:center;z-index:3;padding:16px}#edChiedi>div{width:min(470px,100%);background:var(--pannello);border:2px solid var(--linea);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}#edChiedi h3{margin:0;font:900 26px/1.1 var(--display)}#edChiedi p{margin:0;font-size:15px;line-height:1.45;color:#cfd9e4}#edChiedi .edFila{margin-top:6px}#edChiedi .primo{background:var(--giallo);border-color:var(--giallo);color:#14202b}
+#edChiedi label,#edRif label{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}#edRif label{font-size:14px;padding:2px 0}#edChiedi input,#edRif input{width:17px;height:17px;accent-color:#ffc52e;margin:0}#edRif .edOk{font-size:13px;color:#a9d8a0;margin-top:4px}#edRif .edNota{font-size:13px;color:#ffc52e;margin-top:4px}
 #editor.occupato{cursor:progress}#editor.occupato button{pointer-events:none}
 #edSin{position:relative;flex:1;min-width:0}
 #edMappa{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -184,6 +186,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 <div><div class="edTit">Partenza</div><div class="edFila"><button data-modo="partenza">Sposta sulla mappa</button><button id="edInverti">⇄ Inverti senso</button></div></div>
 <div><div class="edTit">Larghezza pista</div><div class="edFila" id="edLargh"><button data-v="12">12 m</button><button data-v="15">15 m</button><button data-v="18">18 m</button></div></div>
 <div><div class="edTit">Fondo (tratteggio: non indicato nella mappa)</div><div id="edFondi"></div></div>
+<div><div class="edTit">Rifinitura</div><div id="edRif"></div></div>
 <div><div class="edTit">Controlli</div><div id="edControlli"></div></div>
 <div id="edMsg" role="status"></div>
 <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button id="edProva">▶ Prova la pista</button>
@@ -191,6 +194,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 <div class="edFila"><button id="edEsporta" style="flex:1">Esporta</button><button id="edImporta" style="flex:1">Importa</button><input id="edJson" type="file" accept=".json" hidden></div></div>
 </aside>
 <div id="edElenco" hidden></div>
+<div id="edChiedi" role="dialog" aria-modal="true" hidden><div></div></div>
 </div>
 <div id="touch" hidden>
   <div><button data-t="sx" aria-label="Sterza a sinistra">◀</button><button data-t="dx" aria-label="Sterza a destra">▶</button></div>
@@ -567,7 +571,7 @@ function campiona_(p,soloForma){ // Catmull-Rom, punti equidistanti; chiusa, opp
   if(soloForma)return out;
   out.forEach((q,i)=>{const z=(pista.zone||[]).find(z=>i/N>=z[0]&&i/N<z[1]);q.t=z?z[2]:pista.base});
   if(pista.citta){
-    out.forEach((q,i)=>{const riva=pista.osm?-1e4:fiumeX(q.y);q.paese=q.x>riva;q.ponte=Math.abs(q.x-riva)<190;if(!pista.osm)q.t=q.x<1520?'sterrato':'asfalto';
+    out.forEach((q,i)=>{const riva=pista.osm?-1e4:fiumeX(q.y);q.paese=q.x>riva;q.ponte=pista.osm?inTratto(i/N,'ponte'):Math.abs(q.x-riva)<190;if(!pista.osm)q.t=q.x<1520?'sterrato':'asfalto';
       let giro=0;for(let j=-14;j<=10;j++)giro+=norm(out[iS(i+j+1,N)].a-out[iS(i+j,N)].a);
       q.curva=Math.abs(giro)>.8?-Math.sign(giro):0;q.muro=pista.osm?pista.muro:q.ponte?59:pista.muro||MURO});
     // mini vie di fuga: un po' di spazio in più dove si frena
@@ -575,7 +579,7 @@ function campiona_(p,soloForma){ // Catmull-Rom, punti equidistanti; chiusa, opp
   }
   trovaSpigoli(out);
   if(pista.autodromo)campionaAutodromo(out);
-  if(pista.autodromo?.quota)campionaQuota(out);
+  if(pista.autodromo?.quota)campionaQuota(out);else if(pista.quota)campionaProfilo(out);
   if(pista.aperta)out.forEach((q,i)=>{ // lato esterno delle curve vicine: +1 o -1
     let giro=0;for(let j=-14;j<=10;j++)giro+=norm(out[iS(i+j+1,N)].a-out[iS(i+j,N)].a);
     q.sabbia=Math.abs(giro)>.75?-Math.sign(giro):0});
@@ -838,10 +842,10 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
     divise.push([mx,my,x0,y0,x1,y1]);seg(x0,y0,x1,y1,4);for(let k=1;k<n;k++){g.save();g.translate(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n);g.rotate(Math.atan2(y1-y0,x1-x0));muroPixel(g,'via',k);g.restore()}};
   const viB=vicinanze(S,200);
   for(const l of [-1,1])for(const {q,i,x,y,a:a_} of bordoPista(l,2)){{if(inRotonda(x,y)){q.aperto=true;continue}
-    if(viB(x,y,(o,j)=>j%3===0&&Math.min(Math.abs(i-j),N-Math.abs(i-j))>40&&Math.hypot(o.x-x,o.y-y)<o.muro-4)||S.spigoli.some(s=>s!==q.ang&&Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,s.m-4))){q.aperto=true;varco[l]=varco[l]||prima[l>0?1:0];continue}
+    if(viB(x,y,(o,j)=>j%3===0&&Math.min(Math.abs(i-j),N-Math.abs(i-j))>40&&Math.abs((o.alt||0)-(q.alt||0))<.5&&Math.hypot(o.x-x,o.y-y)<o.muro-4)||S.spigoli.some(s=>s!==q.ang&&Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,s.m-4))){q.aperto=true;varco[l]=varco[l]||prima[l>0?1:0];continue}
     if(varco[l]){dividi(...varco[l],x,y);varco[l]=null}
-    const lato=l>0?1:0,u=prima[lato];if(u&&Math.hypot(x-u[0],y-u[1])<30)seg(u[0],u[1],x,y,4);else seg(x,y,x,y,5);prima[lato]=[x,y];
-    if(!!pista.osm){g.save();g.translate(x,y);g.rotate(a_);muroPixel(g,q.ponte?'ponte':suVia(x,y,q.ang?44:52)?'via':q.paese?'paese':'palo',i);g.restore();continue}
+    const lato=l>0?1:0,u=prima[lato];if(u&&Math.hypot(x-u[0],y-u[1])<30)seg(u[0],u[1],x,y,4,q.alt||0);else seg(x,y,x,y,5,q.alt||0);prima[lato]=[x,y];
+    if(!!pista.osm){if(q.alt>.12||pista.geo&&pista.ponti&&(viB(x,y,o=>o.alt>.12&&Math.hypot(o.x-x,o.y-y)<o.muro+6)||pista.ponti.some(B=>B.tipo==='via'&&Math.abs(B.p[0][0]-x)<1500&&Math.abs(B.p[0][1]-y)<1500&&B.p.some(p=>p[3]>.12&&Math.hypot(p[0]-x,p[1]-y)<B.w/2+1))))continue;g.save();g.translate(x,y);g.rotate(a_);muroPixel(g,q.ponte?'ponte':suVia(x,y,q.ang?44:52)?'via':q.paese?'paese':'palo',i);g.restore();continue}
     g.save();g.translate(x,y);g.rotate(a_);
     if(q.ponte){g.fillStyle='#f0ece0';g.fillRect(-6,-5,11,10);if(i%3===0){g.fillStyle='#6f6a60';g.fillRect(-3,-7,6,14)}}
     else if(suVia(x,y,52)){g.fillStyle=i%2?'#e8483f':'#f4f6f8';g.fillRect(-5,-4,10,8)}
@@ -859,7 +863,7 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
     if(i%2===0&&!q.ang)for(const l of [-1,1]){const [x,y]=punto(q,l*(q.muro-14));if(suVia(...punto(q,l*(q.muro+8)),40)&&!q.ponte&&!inRotonda(x,y)&&!S.spigoli.some(s=>Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,HALF+6)))cono(x,y)}});
   // pubblico assiepato dietro le protezioni
   const colori=['#e8483f','#ffc531','#3fc1e8','#f4f6f8','#b07cff','#2c3440','#54c06a'];
-  S.forEach((q,i)=>{if(q.ponte||!(q.paese?i%2===0:q.curva&&i%3===0))return;for(const l of [-1,1])if(rnd()<.55)for(let k=0;k<4;k++){const [x,y]=punto(q.ang?{x:q.X,y:q.Y,a:q.A}:q,l*(q.muro+((SPRINT?basi().some(b=>Math.abs(i-b)<40):i<40||i>S.length-38)?21:12)+rnd()*30));
+  S.forEach((q,i)=>{if(q.ponte||q.coperto&&pista.geo||!(q.paese?i%2===0:q.curva&&i%3===0))return;for(const l of [-1,1])if(rnd()<.55)for(let k=0;k<4;k++){const [x,y]=punto(q.ang?{x:q.X,y:q.Y,a:q.A}:q,l*(q.muro+((SPRINT?basi().some(b=>Math.abs(i-b)<40):i<40||i>S.length-38)?21:12)+rnd()*30));
     const X=x+rnd()*8,Y=y+rnd()*8;if(!inRotonda(X,Y,190)&&!vicino(x,y,6)&&!acqua(x,y)&&![[0,0],[7,0],[-7,0],[0,7],[0,-7],[7,7],[-7,-7]].some(([u,v])=>tetti_(X+u,Y+v))){const n=Math.floor(rnd()*7);if(!!pista.osm)celSpettatore(g,X+1,Y+1,n,((X*7+Y*3)|0)%3);else{folla.push([X,Y]);disco(X,Y,4,colori[n])}}}});
 }
 // arrivo delle piste cittadine: doppia riga e scritta START dipinte a mano, lette da chi arriva (+x = avanti)
@@ -1064,7 +1068,7 @@ function celPrepara(){
   const tratti=[];for(let i=0;i<N;i+=16){const a=[],p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(i+k,N)];a.push(q.x,q.y);if(q.ang)a.push(q.X,q.Y);if(q.alt>.5||q.ang&&k<16&&S[iS(i+k+1,N)].ang===q.ang&&S[iS(i+k-1,N)].ang===q.ang){su=false;continue}su?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y);su=true}tratti.push({i,a,p,b:scatola(a,160)})}
   const lato=(q,l)=>[q.x-Math.sin(q.a)*l,q.y+Math.cos(q.a)*l];
   for(const t of tratti){t.bordi=[];
-    for(const s of [-1,1]){const p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(t.i+k,N)],c=lato(q,s*(HALF-3));if(q.t!=='asfalto'||q.ang||suStrade(...lato(q,s*(HALF+2)),4)||inRotonda(...c)){su=false;continue}su?p.lineTo(...c):p.moveTo(...c);su=true}t.bordi.push(p)}}
+    for(const s of [-1,1]){const p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(t.i+k,N)],c=lato(q,s*(HALF-3));if(q.t!=='asfalto'||q.ang||!q.ponte&&suStrade(...lato(q,s*(HALF+2)),4)||inRotonda(...c)){su=false;continue}su?p.lineTo(...c):p.moveTo(...c);su=true}t.bordi.push(p)}}
   const spigoli=S.spigoli.map(s=>{const p=new Path2D(),b=new Path2D(),righe=[];p.moveTo(...s.P);p.lineTo(s.x,s.y);p.lineTo(...s.Q);
     for(const l of [-1,1]){let su=false,pz=[];const righeB=[],m=HALF-3;for(const g of [0,1]){const a=g?s.a1:s.a0,c=Math.cos(a),n=Math.sin(a),[mx,my]=s.punta(l*m),e=[(g?s.Q:s.P)[0]-n*l*m+(g?c:-c)*13,(g?s.Q:s.P)[1]+c*l*m+(g?n:-n)*13],D=Math.hypot(mx-e[0],my-e[1]),k=Math.max(1,Math.round(D/6));for(let j=0;j<=k;j++){const t=g?1-j/k:j/k,x=e[0]+(mx-e[0])*t,y=e[1]+(my-e[1])*t;if(suStrade(x-n*l*5,y+c*l*5,4)){su=false;if(pz.length)righeB.push(pz);pz=[];continue}pz.push([x,y])}}if(pz.length)righeB.push(pz);for(const z of righeB)if(z.length>12)z.forEach((v,i)=>i?b.lineTo(...v):b.moveTo(...v));
       for(const g of [0,1]){const a=g?s.a1:s.a0,c=Math.cos(a),n=Math.sin(a),B=g?s.Q:s.P,L=(g?s.u:s.t)+s.m*2;for(let r=0;r<L;r+=5){const x=B[0]+(g?-c:c)*r,y=B[1]+(g?-n:n)*r;let da=null,a_=null;for(let d=HALF+5;d<=s.m+2;d+=2){const X=x-n*l*d,Y=y+c*l*d;if(versoSpigolo(s,g,X,Y)){da=da||[X,Y];a_=[X,Y]}}if(da&&a_)righe.push([...da,...a_])}}}
@@ -1073,8 +1077,11 @@ function celPrepara(){
   // tratti con un fondo diverso dall'asfalto
   const fondi=[];for(const t of tratti){let k=0;while(k<16){const q=S[iS(t.i+k,N)];if(q.t==='asfalto'){k++;continue}const a=[q.x,q.y];let j=k;while(j<16&&S[iS(t.i+j,N)].t===q.t){j++;const u=S[iS(t.i+j,N)];a.push(u.x,u.y)}fondi.push({t:q.t,m:q.muro,p:linea(a),b:scatola(a,160)});k=j}}
   // grana dell'asfalto e ciuffi d'erba: mattonelle ripetute, disegnate alla scala dello schermo
-  celMondo={fondi,strade:strade.map(([w,a])=>({w,p:linea(a),b:scatola(a,w/2+20)})),aree:o.aree.map(([k,a])=>({k,p:linea(a),b:scatola(a,4)})),fiume:o.fiume.map(f=>({p:linea(f),b:scatola(f,110)})),spigoli,tratti,zebre,pat:null,auto_:pista.autodromo?celAutodromo():null,quote:pista.autodromo?.quota?campoQuote():null};
+  celMondo={fondi,strade:strade.map(([w,a])=>({w,p:linea(a),b:scatola(a,w/2+20)})),aree:o.aree.map(([k,a])=>({k,p:linea(a),b:scatola(a,4)})),fiume:o.fiume.map(f=>({p:linea(f),b:scatola(f,110)})),spigoli,tratti,zebre,pat:null,auto_:pista.autodromo?celAutodromo():null,quote:pista.autodromo?.quota?campoQuote():pista.dem?campoRilievo(pista.dem):null,sat:pista.sat?telaSatellite(pista.sat):null,canali:(o.canali||[]).map(([w,a])=>({w,p:linea(a),b:scatola(a,w)})),deck:rifDeck(linea,scatola)};
 }
+function rifDeck(linea,scatola){ // la pista sui ponti: piano unico sopra ciò che passa sotto
+  if(!pista.tratti)return[];const N=S.length,o=[];let a=null;const chiudi=()=>{if(a&&a.length>2)for(let k=0;k<a.length-2;k+=60){const p=a.slice(k,k+62);if(p.length>2)o.push({p:linea(p),b:scatola(p,160)})}a=null};
+  for(let i=0;i<N;i++){const q=S[i];if(q.ponte&&!(q.alt>.02)){(a=a||[]).push(q.x,q.y)}else chiudi()}chiudi();return o}
 function celGrane(){
   const M=celMondo;if(M.pat&&M.pat.s===celS)return M.pat;
   const lato=256,n=Math.round(lato*celS),f=n/lato;let s=23;const R=(a,b)=>a+(s=s*16807%2147483647)/2147483647*(b-a);
@@ -1100,14 +1107,17 @@ function*celPassi(g,x0,y0,x1,y1){ // si può interrompere a ogni yield e riprend
   const via=(p,w,c,dash)=>{if(typeof c!=='string'){p=new Path2D(p);p.moveTo(-3e4,-3e4);p.lineTo(-3e4+1,-3e4);p.moveTo(3e4,3e4);p.lineTo(3e4+1,3e4)}g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.stroke(p);g.setLineDash([])};
   g.lineJoin='round';g.lineCap='round';
   g.fillStyle=erba;g.fillRect(x0,y0,x1-x0,y1-y0);
+  if(M.sat){rifTinta(g,M);yield}
   const colori={campo:['#a08c54','#8d7a46'],vigna:['#8d8a58','#5c7036'],prato:['#77924c',null],bosco:['#526a3a',null],sport:['#66956c','#6f9e74'],parcheggio:['#86878a',null],acqua:['#4b7d98',null]};
   if(pista.sv){for(const A of M.aree)if(A.k==='prato'&&tocca(A.b)){g.fillStyle='#8fae3c30';g.fill(A.p)}svSuolo(g,x0,y0,x1,y1);yield}
   if(pista.f1){f1Suolo(g,x0,y0,x1,y1);yield}
   const velo={terra:erba,prato:'#8fae3c30',bosco:'#1f3a2870'}; // sull'erba resta la grana: cambia solo la tinta
-  for(const A of M.aree)if(!pista.mc&&!pista.f1&&tocca(A.b)){if(pista.sv&&A.k==='prato')continue;if(A.k==='sport'&&celS>.3){const q=A.q||(A.q=rettIntorno(o.aree[M.aree.indexOf(A)][1]));g.fillStyle='#729d50';g.fill(A.p);g.save();g.clip(A.p);g.translate(q.x,q.y);g.rotate(q.r);g.fillStyle='#7ca858b0';for(let x=-1200;x<1200;x+=60)g.fillRect(x,-900,30,1800);g.restore();g.save();g.translate(q.x,q.y);g.rotate(q.r);if(q.pieno>.8)campoRighe(g,q.L,q.K);g.restore();g.strokeStyle='#5d7b3f';g.lineWidth=2;g.stroke(A.p);continue}const [c,riga]=colori[A.k]||colori.prato;g.fillStyle=velo[A.k]||c;g.fill(A.p);
+  for(const A of M.aree)if(!pista.mc&&!pista.f1&&tocca(A.b)){if(pista.sv&&A.k==='prato')continue;if(A.k==='sport'&&celS>.3){const q=A.q||(A.q=rettIntorno(o.aree[M.aree.indexOf(A)][1]));g.fillStyle='#729d50';g.fill(A.p);g.save();g.clip(A.p);g.translate(q.x,q.y);g.rotate(q.r);g.fillStyle='#7ca858b0';for(let x=-1200;x<1200;x+=60)g.fillRect(x,-900,30,1800);g.restore();g.save();g.translate(q.x,q.y);g.rotate(q.r);if(q.pieno>.8)campoRighe(g,q.L,q.K);g.restore();g.strokeStyle='#5d7b3f';g.lineWidth=2;g.stroke(A.p);continue}const [c,riga]=colori[A.k]||colori.prato;g.fillStyle=velo[A.k]||c;if(M.sat&&(A.k==='campo'||A.k==='vigna'))g.globalAlpha=.62;g.fill(A.p);g.globalAlpha=1;
     if(riga){g.save();g.clip(A.p);const passo=A.k==='sport'?48:16;g.fillStyle=riga;for(let x=Math.floor(x0/passo)*passo;x<x1;x+=passo)g.fillRect(x,y0,A.k==='sport'?24:6,y1-y0);g.restore()}
     g.strokeStyle='#2c3a2440';g.lineWidth=1.5;g.stroke(A.p)}
   if(pista.sv)svSopraAree(g,x0,y0,x1,y1);
+  if(M.quote&&!M.auto_){g.save();soloTerra(g);disegnaQuote(g,M.quote);g.restore();yield}
+  for(const f of M.canali)if(tocca(f.b)){via(f.p,f.w+(f.w>40?22:8),f.w>40?'#a3956f':'#5f7142');via(f.p,f.w,'#3f6f8c');if(f.w>14)via(f.p,f.w-6,'#4b7d98');if(f.w>40)via(f.p,f.w*.55,'#5489a2')}
   for(const f of M.fiume)if(tocca(f.b)){via(f.p,200,'#b3a07c');via(f.p,174,'#c4b48e');via(f.p,170,'#3f6f8c');via(f.p,156,'#4b7d98');via(f.p,100,'#5489a2')}
   yield;
   if(pista.mc){mcSuolo(g,x0,y0,x1,y1);yield}
@@ -1125,9 +1135,11 @@ function*celPassi(g,x0,y0,x1,y1){ // si può interrompere a ogni yield e riprend
   yield;g.lineCap='round';
   vie();yield;
   for(const [x,y] of o.rotonde)if(tocca([x-180,y-180,x+180,y+180])){cDisco(g,x,y,168,'#8d897f');cDisco(g,x,y,166,'#c6c1b4');cDisco(g,x,y,156,asf)}
+  for(const d of M.deck)if(tocca(d.b)){g.lineCap='butt';g.save();g.translate(9,12);via(d.p,pista.muro*2+18,'#12182448');g.restore();via(d.p,pista.muro*2+19,'#6f6b62');via(d.p,pista.muro*2+15,'#bdb8aa');via(d.p,HALF*2+8,'#a9a498');g.lineCap='round'}
   yield; // carreggiata della gara
   for(const t of tratti)via(t.p,HALF*2,asf);netto(e=>via(e.p,HALF*2,asf));
   for(const f of tratt)via(f.p,HALF*2+3,celMix(CEL_FONDI[f.t],-.25));for(const f of tratt)via(f.p,HALF*2,grane[f.t]);
+  if(M.quote)ombraPendenza(g,tratti,x0,y0,x1,y1);
   g.lineCap='butt';for(const t of tratti)
   yield;for(const e of ang){via(e.b,1.6,'#c9c7be');g.lineCap='butt'}for(const t of tratti){for(const b of t.bordi)via(b,1.6,'#c9c7be');
     for(let k=0;k<16;k++){const i=(t.i+k)%N,q=S[i],b=S[iS(i+1,N)];if(q.t!=='asfalto')continue;if(i%5<2&&!(q.ang&&(Math.hypot(q.X-q.ang.x,q.Y-q.ang.y)<62||b.gamba!==q.gamba&&b.ang)))cLine(g,q.X,q.Y,b.X,b.Y,'#d6d3c8',2.2);
@@ -1362,6 +1374,7 @@ function mcTunnelSotto(g){
 }
 // la copertura: l'albergo e i giardini che stanno sopra la galleria
 function mcTetto(g,B){
+  if(!pista.mc)return rifTetto(g,B);
   g.save();g.clip(B.sagoma);const Q=B.campata,x=Q.map(p=>p[0]),y=Q.map(p=>p[1]),x0=Math.min(...x)-B.w,y0=Math.min(...y)-B.w,x1=Math.max(...x)+B.w,y1=Math.max(...y)+B.w;
   g.fillStyle='#bdb4a1';g.fillRect(x0,y0,x1-x0,y1-y0);
   for(let v=y0;v<y1;v+=22)for(let u=x0;u<x1;u+=22){const r=mcCaso(u,v);g.fillStyle=r<.5?'#0000000d':'#ffffff10';g.fillRect(u,v,20,20)}
@@ -1840,9 +1853,130 @@ function campionaQuota(out){
   let v=out.map((q,i)=>h(i*10/PXM));for(let g=0;g<2;g++)v=v.map((_,i)=>{let s=0;for(let j=-5;j<=5;j++)s+=v[iS(i+j,N)];return s/11});
   out.forEach((q,i)=>{q.h=v[i]});out.forEach((q,i)=>{const d=j=>out[iS(i+j,N)].h;q.sl=(d(3)-d(-3))/(60/PXM)});out.forEach((q,i)=>{q.cz=(out[iS(i+3,N)].sl-out[iS(i-3,N)].sl)/(60/PXM)})}
 // in salita si rallenta, in discesa si accelera; sul dosso l'auto si alleggerisce, nella conca si schiaccia
-function pendenza(c,dt){const q=S[c.idx],g=9.81*(arcade()?3:1.4)*q.sl/Math.hypot(1,q.sl)*dt*TS; // un po' accentuato, altrimenti dall'alto non si sente
+/* ---------- rifinitura delle piste dell'editor: quote e satellite scaricati, rilievo, boschi ---------- */
+// quote: Terrain Tiles (in Europa dal modello Copernicus EU-DEM); colori: Sentinel-2 cloudless 2016 di EOX, CC BY 4.0
+const RIF_Z=13,RIF_FONTI={quote:(x,y)=>`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${RIF_Z}/${x}/${y}.png`,sat:(x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${RIF_Z}/${y}/${x}.jpg`};
+const rifTessere=new Map(); // riquadri già scaricati in questa sessione
+async function rifScarica(url){
+  if(rifTessere.has(url))return rifTessere.get(url);let ultimo;
+  for(let k=0;k<3;k++)try{const s=new AbortController(),t=setTimeout(()=>s.abort(),20000),r=await fetch(url,{signal:s.signal,credentials:'omit'});if(r.status===404){clearTimeout(t);rifTessere.set(url,null);return null}if(!r.ok)throw Error('risposta '+r.status);
+      const b=await r.blob();clearTimeout(t);const i=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,256,256);
+      const d=g.getImageData(0,0,256,256).data;rifTessere.set(url,d);return d}
+    catch(e){ultimo=e;await new Promise(r=>setTimeout(r,400*(k+1)))}
+  throw ultimo}
+// da punti di pista a punti della griglia dei riquadri
+const rifProietta=G=>{const [la,lo,X0,Y0]=G,k=111320,kx=k*Math.cos(la*Math.PI/180),n=256*2**RIF_Z;return(x,y)=>{const a=(la-(y/6+Y0)/k)*Math.PI/180,o=lo+(x/6+X0)/kx;return[(o+180)/360*n,(1-Math.asinh(Math.tan(a))/Math.PI)/2*n]}};
+const rifB64=u=>{let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)},rifDa64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const RIF_A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+async function rifinisci(t,vuole,avanza){
+  const pr=rifProietta(t.geo),ap=t.tipo==='sprint',P=t.p,mai=()=>{},dai=avanza||mai;
+  // riquadri che toccano la striscia di 500 m attorno alla pista
+  const R=3000,lista=new Set();for(const [x,y] of P)for(const [u,v] of [[-R,-R],[R,-R],[-R,R],[R,R],[0,0]]){const [a,b]=pr(x+u,y+v);lista.add(Math.floor(a/256)+','+Math.floor(b/256))}
+  const da=[];for(const k of lista){const [x,y]=k.split(',').map(Number);if(vuole.quote)da.push(['quote',k,RIF_FONTI.quote(x,y)]);if(vuole.sat)da.push(['sat',k,RIF_FONTI.sat(x,y)])}
+  const T={quote:new Map(),sat:new Map()};let fatti=0,coda=[...da];dai(0,da.length);
+  await Promise.all(Array.from({length:6},async()=>{while(coda.length){const [f,k,u]=coda.shift();const d=await rifScarica(u);if(d)T[f].set(k,d);dai(++fatti,da.length)}}));
+  const punto=(f,a,b)=>{const d=T[f].get(Math.floor(a/256)+','+Math.floor(b/256));return d?[d,((b&255)*256+(a&255))*4]:null};
+  const lontano=(()=>{const C=600,z=new Set();P.forEach(([x,y],i)=>{const [u,v]=P[Math.min(i+1,P.length-1)];for(const [a,b] of [[x,y],[(x+u)/2,(y+v)/2]]){const p=Math.floor(a/C),q=Math.floor(b/C);for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++)z.add((p+i)*65536+q+j)}});return(x,y)=>!z.has(Math.floor(x/C)*65536+Math.floor(y/C))})();
+  let vicine=0;for(let y=0;y<t.h;y+=600)for(let x=0;x<t.w;x+=600)if(!lontano(x,y))vicine+=36e4;
+  const rif={};
+  if(vuole.quote){
+    if(!T.quote.size)throw Error('quote non disponibili per questa zona');
+    const H=(a,b)=>{const p=punto('quote',a,b);return p?p[0][p[1]]*256+p[0][p[1]+1]+p[0][p[1]+2]/256-32768:NaN};
+    const quota=(x,y)=>{let [a,b]=pr(x,y);a-=.5;b-=.5;const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;let s=0,w=0;for(const [p,q,k] of [[i,j,(1-u)*(1-v)],[i+1,j,u*(1-v)],[i,j+1,(1-u)*v],[i+1,j+1,u*v]]){const h=H(p,q);if(h===h&&h>-500){s+=h*k;w+=k}}return w?s/w:NaN};
+    rif.q=rifProfilo(t,quota,ap);
+    // griglia del rilievo, per le ombre
+    const G=Math.max(144,Math.ceil(Math.sqrt(t.w*t.h/40000))),w=Math.ceil(t.w/G)+1,h=Math.ceil(t.h/G)+1,F=new Float32Array(w*h).fill(NaN);let lo=1e9,hi=-1e9;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=quota(i*G,j*G);if(v===v){F[j*w+i]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}}
+    const u=new Uint16Array(w*h);for(let k=0;k<u.length;k++)u[k]=F[k]===F[k]?Math.round((F[k]-lo)/Math.max(1,hi-lo)*65534)+1:0;
+    rif.dem={G,w,h,lo:+lo.toFixed(1),hi:+hi.toFixed(1),d:rifB64(new Uint8Array(u.buffer))};
+  }
+  if(vuole.sat){
+    if(!T.sat.size)throw Error('immagini non disponibili per questa zona');
+    const G=Math.max(60,Math.ceil(Math.sqrt(vicine/45000))),w=Math.ceil(t.w/G),h=Math.ceil(t.h/G),C=new Float32Array(w*h*3).fill(-1);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=(i+.5)*G,y=(j+.5)*G;if(lontano(x,y))continue;let r=0,g=0,b=0,n=0;const m=Math.max(1,Math.round(G/80));for(let q=0;q<m;q++)for(let p=0;p<m;p++){const [a,c]=pr((i+(p+.5)/m)*G,(j+(q+.5)/m)*G),z=punto('sat',a,c);if(z){const [d,k]=z;r+=d[k];g+=d[k+1];b+=d[k+2];n++}}if(n){const k=(j*w+i)*3;C[k]=r/n;C[k+1]=g/n;C[k+2]=b/n}}
+    rif.sat=rifTavolozza(C,w,h,G);
+  }
+  return rif}
+// profilo della strada: quote lisciate, ponti tesi da una sponda all'altra, salite da strada vera
+function rifProfilo(t,quota,ap){
+  const P=t.p,Q=ap?P:[...P,P[0]],L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));
+  const tot=L.at(-1),n=Math.max(20,Math.round(tot/60)),ds=tot/n/6,N=ap?n+1:n;let j=0,v=[];
+  for(let i=0;i<N;i++){const d=i*tot/n;while(j<L.length-2&&L[j+1]<d)j++;const u=(d-L[j])/((L[j+1]-L[j])||1);v.push(quota(Q[j][0]+(Q[j+1][0]-Q[j][0])*u,Q[j][1]+(Q[j+1][1]-Q[j][1])*u))}
+  const I=i=>ap?Math.max(0,Math.min(N-1,i)):((i%N)+N)%N;
+  let ultimo=v.find(x=>x===x)??0;v=v.map(x=>x===x?(ultimo=x):ultimo);
+  const tesi=()=>{for(const [f0,f1] of t.tratti||[]){const a=Math.floor(f0*n)-2,b=Math.ceil(f1*n)+2,h0=v[I(a)],h1=v[I(b)];for(let i=a+1;i<b;i++)v[I(i)]=h0+(h1-h0)*(i-a)/(b-a)}};
+  tesi();const liscia=r=>{v=v.map((_,i)=>{let s=0,w=0;for(let k=-3*r;k<=3*r;k++){const g=Math.exp(-k*k/(2*r*r));s+=v[I(i+k)]*g;w+=g}return s/w})};
+  liscia(4);tesi();
+  // oltre il 17% i dati sbagliano quasi sempre (muri, scarpate, alberi): si taglia e si distribuisce
+  const M=.17*ds;for(let g=0;g<40;g++){let tocca=false;for(let i=0;i<(ap?N-1:N);i++){const a=I(i),b=I(i+1),d=v[b]-v[a];if(Math.abs(d)>M){const e=(Math.abs(d)-M)/2*Math.sign(d);v[a]+=e;v[b]-=e;tocca=true}}if(!tocca)break}
+  {const D=[];for(let i=0;i<(ap?N-1:N);i++)D.push(Math.max(-M,Math.min(M,v[I(i+1)]-v[i])));const avanzo=ap?0:D.reduce((a,b)=>a+b,0)/N,media=v.reduce((a,b)=>a+b,0)/N;let h=0;const u=[0];for(let i=0;i<N-1;i++)u.push(h+=D[i]-avanzo);const m=u.reduce((a,b)=>a+b,0)/N;v=u.map(x=>x-m+media)}
+  liscia(2);return v.map(x=>Math.round(x*10))}
+// pochi colori, una lettera a casella; le zone lontane dalla pista restano vuote
+function rifTavolozza(C,w,h,G){
+  const n=w*h,vivi=[];for(let i=0;i<n;i++)if(C[i*3]>=0)vivi.push(i);const K=Math.min(40,vivi.length),ce=[];
+  const ord=[...vivi].sort((a,b)=>C[a*3]+C[a*3+1]*2+C[a*3+2]-C[b*3]-C[b*3+1]*2-C[b*3+2]);for(let k=0;k<K;k++){const i=ord[Math.floor((k+.5)/K*ord.length)];ce.push([C[i*3],C[i*3+1],C[i*3+2]])}
+  const vicino=i=>{let m=1e9,b=0;for(let k=0;k<K;k++){const d=(C[i*3]-ce[k][0])**2+(C[i*3+1]-ce[k][1])**2+(C[i*3+2]-ce[k][2])**2;if(d<m){m=d;b=k}}return b};
+  const camp=vivi.filter((_,i)=>i%Math.max(1,Math.floor(vivi.length/6000))===0);
+  for(let g=0;g<7;g++){const s=ce.map(()=>[0,0,0,0]);for(const i of camp){const k=s[vicino(i)];k[0]+=C[i*3];k[1]+=C[i*3+1];k[2]+=C[i*3+2];k[3]++}s.forEach((q,k)=>{if(q[3])ce[k]=[q[0]/q[3],q[1]/q[3],q[2]/q[3]]})}
+  const m=[0,0,0];let d='',vuote=0;const chiudi=()=>{if(vuote)d+=vuote>3?'*'+vuote+';':'.'.repeat(vuote);vuote=0};
+  for(let i=0;i<n;i++){if(C[i*3]<0){vuote++;continue}chiudi();d+=RIF_A[vicino(i)];for(let e=0;e<3;e++)m[e]+=C[i*3+e]/vivi.length}chiudi();
+  return{G,w,h,p:ce.map(c=>c.map(Math.round)),m:m.map(Math.round),d}}
+function rifCaselle(s){if(s.pronto)return s.pronto;const o=new Int8Array(s.w*s.h).fill(-1);let i=0;for(let k=0;k<s.d.length&&i<o.length;k++){const c=s.d[k];if(c==='*'){let n=0;while(s.d[++k]!==';'&&k<s.d.length)n=n*10+(+s.d[k]);i+=n}else if(c==='.')i++;else o[i++]=RIF_A.indexOf(c)}
+  Object.defineProperty(s,'pronto',{value:o,enumerable:false});return o}
+// ---- nel gioco
+function campionaProfilo(out){const v=pista.quota,N=out.length,n=v.length,ap=!!pista.sprint;let h=out.map((_,i)=>{const t=ap?i/(N-1)*(n-1):i/N*n,a=Math.floor(t),u=t-a,p=v[ap?Math.min(n-1,a):a%n],q=v[ap?Math.min(n-1,a+1):(a+1)%n];return(p+(q-p)*u)/10});
+  const I=i=>ap?Math.max(0,Math.min(N-1,i)):((i%N)+N)%N;for(let g=0;g<2;g++)h=h.map((_,i)=>{let s=0;for(let j=-5;j<=5;j++)s+=h[I(i+j)];return s/11});
+  out.forEach((q,i)=>{q.h=h[i];const a=I(i-3),b=I(i+3);q.sl=(h[b]-h[a])/(Math.max(1,b-a)*10/PXM)});
+  out.forEach((q,i)=>{const a=I(i-3),b=I(i+3);q.cz=(out[b].sl-out[a].sl)/(Math.max(1,b-a)*10/PXM)})}
+function campoRilievo(D){ // luce da nord-ovest sulle quote vere; più in alto, tinta appena più calda
+  const {G,w,h,lo,hi}=D,u=new Uint16Array(rifDa64(D.d).buffer),z=k=>u[k]?lo+(u[k]-1)/65534*(hi-lo):NaN,F=new Float32Array(w*h);let m=lo;for(let k=0;k<F.length;k++){const v=z(k);F[k]=v===v?(m=v):m}
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true}),I=g.createImageData(w,h),f=(i,j)=>F[Math.max(0,Math.min(h-1,j))*w+Math.max(0,Math.min(w-1,i))],forza=Math.min(1,(hi-lo)/60);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4,c0=f(i,j),z=(a,b)=>a<0||b<0||a>=w||b>=h||!u[b*w+a]?c0:F[b*w+a],gx=(z(i+1,j)-z(i-1,j))*PXM/(2*G),gy=(z(i,j+1)-z(i,j-1))*PXM/(2*G),l=Math.tanh(-(gx+gy)*2.1),n=l>0?l*.27:-l*.46,t=(c0-lo)/Math.max(1,hi-lo),a=.13*t*forza,A=n+a*(1-n),s=l>0?[255,247,214]:[18,30,38],b=[176,160,92];
+    for(let e=0;e<3;e++)I.data[k+e]=(s[e]*n+b[e]*a*(1-n))/Math.max(A,.004);I.data[k+3]=u[j*w+i]?255*A:0}
+  g.putImageData(I,0,0);return{c,w:w*G,h:h*G,G}}
+function telaSatellite(s){const o=rifCaselle(s),U=pista.terra||'#7f9462',n=parseInt(U.slice(1),16),B=[n>>16,n>>8&255,n&255];
+  // il colore sfuma dove finisce la zona scaricata
+  const R=5,T=new Uint32Array((s.w+1)*(s.h+1));for(let j=0;j<s.h;j++)for(let i=0,r=0;i<s.w;i++){r+=o[j*s.w+i]>=0?1:0;T[(j+1)*(s.w+1)+i+1]=T[j*(s.w+1)+i+1]+r}
+  const velo=k=>{const i=k%s.w,j=(k-i)/s.w,a=Math.max(0,i-R),b=Math.min(s.w,i+R+1),c=Math.max(0,j-R),d=Math.min(s.h,j+R+1),W1=s.w+1;return 150*Math.max(0,Math.min(1,((T[d*W1+b]-T[c*W1+b]-T[d*W1+a]+T[c*W1+a])/((b-a)*(d-c))-.45)*1.9))};
+  return tela_(s.w,s.h,g=>{const I=g.createImageData(s.w,s.h);for(let i=0;i<o.length;i++){if(o[i]<0)continue;const p=s.p[o[i]];for(let e=0;e<3;e++)I.data[i*4+e]=Math.max(20,Math.min(238,B[e]+Math.max(-46,Math.min(46,(p[e]-s.m[e])*1.3))));I.data[i*4+3]=velo(i)}g.putImageData(I,0,0)})}
+// bosco visto dal satellite: verde scurissimo e uniforme
+const rifBosco=s=>{const o=rifCaselle(s),scuro=s.p.map(([r,g,b])=>r*.3+g*.59+b*.11<45&&g>r*1.35);return(x,y)=>{const i=Math.floor(x/s.G),j=Math.floor(y/s.G);if(i<0||j<0||i>=s.w||j>=s.h)return false;const k=o[j*s.w+i];return k>=0&&scuro[k]}};
+const RIF_CREDITI=' · Quote: Terrain Tiles (USGS, Copernicus EU-DEM)',RIF_CREDITI_S=' · Sentinel-2 cloudless 2016 (s2maps.eu, EOX)';
+// ponti della pista: quelli sopra la strada, le gallerie e la pista che scavalca se stessa, ricalcolati a ogni caricamento
+function rifPonti(){
+  if(!pista.tratti)return;const N=S.length,m=i=>i*10/PXM,o=(pista.cavalcavia||[]).map(b=>({...b,p:b.p.map(q=>[...q])}));
+  for(const [f0,f1,k] of pista.tratti){
+    if(k==='galleria')o.push({tipo:'tunnel',w:pista.muro*2+28,strada:HALF*2,m0:m(Math.round(f0*N)),m1:m(Math.min(N-1,Math.round(f1*N)))});
+    if(k==='sopra'){const c=Math.round(f0*N),altri=(i,d)=>{const q=S[iS(i,N)];return S.some((u,j)=>{const e=Math.abs(j-iS(i,N));return(SPRINT?e:Math.min(e,N-e))>60&&(u.x-q.x)**2+(u.y-q.y)**2<d*d})};let a=c,b=c;while(c-a<60&&altri(a-1,pista.muro*2+10))a--;while(b-c<60&&altri(b+1,pista.muro*2+10))b++;
+      o.push({pista:true,tipo:'pista',w:pista.muro*2+12,strada:HALF*2,m0:m(a-40),p0:m(a-2),p1:m(b+2),m1:m(b+40)});for(let i=a-42;i<=b+42;i++)S[iS(i,N)].ponte=true}}
+  pista.ponti=o.length?o:undefined}
+function rifTetto(g,B){ // sopra una galleria continua il prato, con qualche albero
+  g.save();g.clip(B.sagoma);const Q=B.campata,x=Q.map(p=>p[0]),y=Q.map(p=>p[1]),x0=Math.min(...x)-B.w,y0=Math.min(...y)-B.w,x1=Math.max(...x)+B.w,y1=Math.max(...y)+B.w,M=celMondo;
+  g.fillStyle=celGrane().erba;g.fillRect(x0,y0,x1-x0,y1-y0);if(M.sat)rifTinta(g,M);if(M.quote)disegnaQuote(g,M.quote);
+  for(let i=5;i<Q.length-4;i+=4){const q=Q[i],[X,Y]=pLato(q,(caso(i,3,7)*2-1)*(B.w/2-22)),R=12+Math.round(caso(i,5,7)*4)*2;cDisco(g,X+R*.45,Y+R*.55,R*.93,OMBRA);metti(g,celChioma(R,i%3),X,Y)}
+  g.restore();
+  for(const [i,j] of [[0,1],[Q.length-1,Q.length-2]]){const q=Q[i],a=pLato(q,-B.w/2),b=pLato(q,B.w/2);g.lineCap='butt';cLine(g,...a,...b,'#4a4740',15);cLine(g,...a,...b,'#bbb6aa',9);cLine(g,...a,...b,'#8d897f',2.5)}}
+function rifTinta(g,M){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const s=pista.sat;g.drawImage(M.sat,0,0,s.w*s.G,s.h*s.G);g.restore()}
+const inTratto=(f,k)=>!!pista.tratti&&pista.tratti.some(t=>t[2]===k&&f>=t[0]&&f<=t[1]);
+// alberi dei boschi: dove li segna la mappa e dove il satellite vede bosco, mai su strade, case, acqua e campi
+function rifAlberi(g){
+  const o=pista.osm,z=Math.min(1/12,Math.sqrt(5e6/(W*H))),w=Math.ceil(W*z),h=Math.ceil(H*z),pad=1/z;
+  const c=tela_(w,h,c=>{c.scale(z,z);c.lineJoin='round';const poli=a=>{c.beginPath();for(let i=0;i<a.length;i+=2)i?c.lineTo(a[i],a[i+1]):c.moveTo(a[i],a[i+1])},riga=(a,l)=>{poli(a);c.lineWidth=l;c.stroke()};
+    for(const [k,a] of o.aree){poli(a);c.closePath();c.fillStyle=k==='bosco'?'#0f0':k==='acqua'?'#f00':'#00f';c.fill();if(k==='acqua'){c.strokeStyle='#f00';c.lineWidth=40;c.stroke()}}
+    c.strokeStyle='#f00';c.fillStyle='#f00';for(const f of o.fiume)riga(f,214);for(const [l,a] of o.canali||[])riga(a,l+36);
+    for(const [l,a] of o.strade)riga(a,l+36+pad);for(const [x,y] of o.rotonde){c.beginPath();c.arc(x,y,190,0,7);c.fill()}
+    for(const [,a] of o.case){poli(a);c.closePath();c.fill();c.lineWidth=36;c.stroke()}
+    for(const B of pista.ponti||[]){c.lineWidth=B.w+110;c.beginPath();B.p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()}
+    c.lineWidth=(pista.muro+40)*2;for(let i=0;i<S.length;i+=60){c.beginPath();for(let k=0;k<=60;k++){const q=S[iS(i+k,S.length)];k?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y)}c.stroke()}});
+  const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,C=120,nx=Math.ceil(W/C),ny=Math.ceil(H/C),D=new Float32Array(nx*ny).fill(1e9),R=10;
+  for(let i=0;i<S.length;i+=6){const q=S[i],u=Math.floor(q.x/C),v=Math.floor(q.y/C);for(let y=Math.max(0,v-R);y<=Math.min(ny-1,v+R);y++)for(let x=Math.max(0,u-R);x<=Math.min(nx-1,u+R);x++){const e=Math.hypot((x+.5)*C-q.x,(y+.5)*C-q.y);if(e<D[y*nx+x])D[y*nx+x]=e}}
+  const sat=pista.sat?rifBosco(pista.sat):()=>false,suolo=(x,y)=>{const k=(Math.min(h-1,Math.floor(y*z))*w+Math.min(w-1,Math.floor(x*z)))*4;return d[k]>60?3:d[k+3]<200?0:d[k+1]>200?1:d[k+2]>200?2:3},bosco=(x,y)=>{const k=suolo(x,y);return k===1||k===0&&sat(x,y)};
+  // fitto vicino alla strada, più rado e con chiome più grandi dove lo si vede appena
+  let lim=1e10;const giro=(p,fn)=>{for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const e=D[j*nx+i];if(e>lim)continue;const f=e<700?p:p*1.45,n=Math.max(1,Math.round(C/f));for(let b=0;b<n;b++)for(let a=0;a<n;a++){const x=(i+(a+.15+.7*caso(i*n+a,j*n+b,40))/n)*C,y=(j+(b+.15+.7*caso(i*n+a,j*n+b,41))/n)*C;if(x>10&&y>10&&x<W-10&&y<H-10&&bosco(x,y))fn(x,y,e<700?11+caso(x,y,42)*9:15+caso(x,y,42)*9,i*n+a+j)}}};
+  let passo=36,n=0;giro(passo,()=>n++);if(n>30000){lim=1150;n=0;giro(passo,()=>n++)}if(n>45000)passo*=Math.sqrt(n/45000);giro(passo,(x,y,r,k)=>albero(g,x,y,r,Math.abs(k)));return n}
+function pendenza(c,dt){const q=S[c.idx],g=9.81*(pista.quota?(arcade()?1.7:1.1):arcade()?3:1.4)*q.sl/Math.hypot(1,q.sl)*dt*TS; // un po' accentuato, altrimenti dall'alto non si sente
   c.vx-=Math.cos(q.a)*g;c.vy-=Math.sin(q.a)*g}
-const caricoDosso=c=>{const q=S[c.idx];return Math.max(pista.autodromo.suolo==='secco'?.58:.7,Math.min(1.12,1+(c.vx**2+c.vy**2)*q.cz/9.81))};
+const caricoDosso=c=>{const q=S[c.idx];return Math.max(pista.autodromo?.suolo==='secco'?.58:.7,Math.min(1.12,1+(c.vx**2+c.vy**2)*q.cz/9.81))};
 function campoQuote(){ // ombre del rilievo
   const G=Math.max(40,Math.round(Math.sqrt(W*H/45000))),w=Math.ceil(W/G)+1,h=Math.ceil(H/G)+1,P=S.filter((_,i)=>i%(S.length>2400?8:5)===0),F=new Float32Array(w*h),lo=Math.min(...S.map(q=>q.h)),hi=Math.max(...S.map(q=>q.h));
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){let a=0,b=0;for(const q of P){const d=(q.x-i*G)**2+(q.y-j*G)**2+900,k=1/(d*d);a+=q.h*k;b+=k}F[j*w+i]=a/b}
@@ -2046,6 +2180,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
     if(tipo===1){g.fillRect(0,-33,7,33);g.translate(30,-16);g.rotate(-Math.PI/2);g.font='900 15px sans-serif';g.textAlign='center';g.textBaseline='middle';if(!!pista.osm)stopPixel(g);else g.fillText('STOP',0,0)}
     else for(let l=-30;l<-4;l+=10){g.beginPath();g.moveTo(0,l);g.lineTo(0,l+8);g.lineTo(12,l+4);g.fill()}
     g.restore()}
+  posaPonti(g);
   // case vere
   const tetti=['#b4553d','#c7703f','#8f4a3c','#a86b4c','#9c6a52'];
   // le case dove stanno tribune e gazebo non si disegnano
@@ -2059,7 +2194,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
   // alberi nei boschi e lungo il fiume
   for(const f of o.fiume)for(let i=0;i<f.length-2;i+=2)for(let k=0;k<9;k++){const t=k/9,l=(k%2?1:-1)*(112+rnd()*30),dx=f[i+2]-f[i],dy=f[i+3]-f[i+1],d=Math.hypot(dx,dy)||1,x=f[i]+dx*t-dy/d*l,y=f[i+1]+dy*t+dx/d*l,R=11+rnd()*12;
     if(vicino(x,y,R+8))continue;seg(x,y,x,y,R*.6);if(pixel)albero(g,x,y,R,k+i);else{disco(x+5,y+6,R,'#0004');disco(x,y,R,k%3?'#2c6b34':'#3d8240')}}
-  if(pixel)for(const [k,a] of o.aree)if(k==='bosco'){g.save();traccia(a);g.closePath();const X=a.filter((v,i)=>!(i%2)),Y=a.filter((v,i)=>i%2);
+  if(pista.geo)rifAlberi(g);else if(pixel)for(const [k,a] of o.aree)if(k==='bosco'){g.save();traccia(a);g.closePath();const X=a.filter((v,i)=>!(i%2)),Y=a.filter((v,i)=>i%2);
     for(let y=Math.min(...Y),j=0;y<Math.max(...Y);y+=30,j++)for(let x=Math.min(...X)+(j%2)*15,i=0;x<Math.max(...X);x+=32,i++){const px=x+caso(i,j,40)*16,py=y+caso(i,j,41)*16;
       if(g.isPointInPath(px,py)&&!vicino(px,py,24)&&!suVia(px,py,56))albero(g,px,py,11+caso(i,j,42)*9,i+j)}g.restore()}
   const viE=riquadriVicini(edificiOSM,f=>[f.x0,f.y0,f.x1,f.y1],400);
@@ -2075,7 +2210,7 @@ function fondoOSM(g,rnd){ // pista ricavata dai dati di OpenStreetMap
     if(ultimo&&Math.hypot(x-ultimo[0],y-ultimo[1])<19)return;ultimo=[x,y];cono(x,y)})}
   segnaGradini((q,x,y)=>!inRotonda(x,y,164)&&!suVia(x,y,44));
   // box nei gazebo, tribune e pubblicità lungo il rettilineo di partenza
-  const libero=(q,l,d)=>{const [x,y]=punto(q,l);return !inRotonda(x,y,210)&&!S.some((o2,j)=>Math.hypot(o2.x-x,o2.y-y)<o2.muro+d)};
+  const libero=(q,l,d)=>{const [x,y]=punto(q,l);return !(q.alt>.02)&&!inRotonda(x,y,210)&&!S.some((o2,j)=>Math.hypot(o2.x-x,o2.y-y)<o2.muro+d)};
   const posa=(i,l,fn)=>{const q=S[iS(i,N)];g.save();g.translate(...punto(q,l));g.rotate(q.a);fn();g.restore()};
   const folla=['#e8483f','#ffc531','#3fc1e8','#f4f6f8','#b07cff','#2c3440','#54c06a'];
   for(const b_ of basi()){
@@ -2102,7 +2237,7 @@ function ordinaPubblico(cose){
   for(const v of volanti)PO({x:v.x0,y:v.y0,r:v.tipo===2?21:14});
   const o=pista.osm,L=mappa(),linea=(a,m,chiusa)=>{const n=a.length;for(let i=0;i<n-(chiusa?0:2);i+=2){const x=a[i],y=a[i+1],u=a[(i+2)%n],v=a[(i+3)%n],d=Math.hypot(u-x,v-y),p=Math.max(1,Math.ceil(d/90));for(let k=0;k<p;k++){const A=x+(u-x)*k/p,B=y+(v-y)*k/p,C=x+(u-x)*(k+1)/p,D=y+(v-y)*(k+1)/p;in_(L,Math.min(A,C)-m,Math.min(B,D)-m,Math.max(A,C)+m,Math.max(B,D)+m,[A,B,C,D,m])}}};
   const K=mappa();for(const c of o.case){const a=c[1],b=svScat(a,34);in_(K,b[0],b[1],b[2],b[3],a);linea(a,17,true)}
-  for(const f of o.fiume||[])linea(f,112);
+  for(const f of o.fiume||[])linea(f,112);for(const [w,a] of o.canali||[])linea(a,w/2+12);for(const B of pista.geo&&pista.ponti||[])linea(B.p.flatMap(q=>[q[0],q[1]]),B.w/2+34);
   if(pista.sv){for(const [,a] of pista.sv.giardini)linea(a,12,true);for(const a of pista.sv.fossi)linea(a,16);for(const [x,y] of pista.sv.piscine)PO({x,y,r:36});for(const l of svFitto.values())for(const [x,y,r] of l)PO({x,y,r:r+7})}
   if(pista.f1)for(const b of pista.f1.bosco||[])for(const a of b)linea(a,15,true); // il bordo del bosco è una siepe fitta
   const boschi=mappa();if(pista.f1)for(const b of pista.f1.bosco||[]){const q=svScat(b[0]);in_(boschi,q[0],q[1],q[2],q[3],b)}
@@ -2139,7 +2274,7 @@ function preparaPista(i){ // tutto in un colpo (o quel che manca di un lavoro gi
 }
 function*passiPista(i){
   preparata=-1;
-  f1Attiva(PISTE[i]);pista=PISTE[i];SPRINT=!!pista.sprint;HALF=pista.half||45;W=pista.w;H=pista.h;camx=W/2;camy=H/2;S=campiona(pista.p);if(pista.osm&&!pista.autodromo)spostaCase(S);preparaPonti();const intero=tela();segni=new Map(),fumo=[];
+  f1Attiva(PISTE[i]);pista=PISTE[i];SPRINT=!!pista.sprint;HALF=pista.half||45;W=pista.w;H=pista.h;camx=W/2;camy=H/2;S=campiona(pista.p);if(pista.osm&&!pista.autodromo)spostaCase(S);rifPonti();preparaPonti();const intero=tela();segni=new Map(),fumo=[];
   if(!!pista.osm)intero.width=intero.height=1;
   const g=intero.getContext('2d');g.fillStyle=pista.terra;g.fillRect(0,0,W,H);
   let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
@@ -2474,9 +2609,9 @@ function passo(c,dt){
   const lato=bo?bo.l:-(c.x-q.x)*Math.sin(q.a)+(c.y-q.y)*Math.cos(q.a);
   if(pista.autodromo)c.terreno=terrenoAutodromo(c,q,lato);else{c.terreno=fuori?(pista.citta?(pista.osm?q.t:q.paese?'asfalto':Math.abs(lato)>HALF+20?'fango':'erba'):q.sabbia&&lato*q.sabbia>HALF+14?'sabbia':pista.fuoriT):q.t;if(pista.osm&&(bo?bo.d:Math.hypot(c.x-q.x,c.y-q.y))>q.muro+6&&!inRotonda(c.x,c.y,160)&&!suStrada(c.x,c.y))c.terreno='erba'}
   if(pista.autodromo)controllaVariante(c,lato,dt);
-  asciutto=!!S[c.idx].coperto;c.ad=ader(c.sc,c.terreno);asciutto=false;c.attr=attrito(c.sc,c.terreno);effettoMeteo(c,lato);if(pista.autodromo?.quota)c.ad*=caricoDosso(c);
+  asciutto=!!S[c.idx].coperto;c.ad=ader(c.sc,c.terreno);asciutto=false;c.attr=attrito(c.sc,c.terreno);effettoMeteo(c,lato);if(pista.autodromo?.quota||pista.quota)c.ad*=caricoDosso(c);
   muoviAli(c,u,dt,fuori);saltino(c,q,lato,dt);
-  dinamica(c,u,dt*TS/2,fuori);dinamica(c,u,dt*TS/2,fuori);if(pista.autodromo?.quota)pendenza(c,dt);spintaVento(c,dt*TS);
+  dinamica(c,u,dt*TS/2,fuori);dinamica(c,u,dt*TS/2,fuori);if(pista.autodromo?.quota||pista.quota)pendenza(c,dt);spintaVento(c,dt*TS);
   c.drift=Math.abs(c.beta)>(arcade()?.42:fuori?.2:.13)||c.pattina>.25||(u.freno&&Math.abs(c.ax)>13)||(u.mano&&Math.hypot(c.vx,c.vy)>6);
   // avanzamento: ricerca locale, così non si può tagliare il circuito
   let best=c.idx,bd=1e18;
@@ -2786,7 +2921,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 29'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 30'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -6629,8 +6764,69 @@ const ED_FONDI=['asfalto','sterrato','ghiaia','fango','erba','sabbia','neve','gh
 // fondo di un tratto: quello della mappa, poi la scelta sul tratto, poi quella comune
 const edFondo=(M,lato,scelte,comune)=>{const l=M.lati[lato];return l.fondo||(scelte&&scelte[l.via])||comune||'asfalto'};
 
+/* ---------- editor: ponti, gallerie, relazioni e finitura della pista ---------- */
+const ED_ALTE={motorway:84,motorway_link:54}; // si vedono ma non si percorrono
+const edLargo=t=>ED_LARG[t.highway]||ED_ALTE[t.highway]||0;
+const edStrut=t=>t.bridge&&t.bridge!=='no'?'ponte':t.tunnel&&t.tunnel!=='no'&&t.tunnel!=='building_passage'?'galleria':'';
+const edLiv=t=>{const l=parseInt(t.layer),s=edStrut(t);return Number.isFinite(l)&&l?l:s==='ponte'?1:s==='galleria'?-1:0};
+// contorni chiusi a partire dalle vie di una relazione; quelli incompleti (tagliati dal bordo della mappa) si scartano
+function edAnelli(liste){
+  const out=[],resto=liste.filter(l=>l.length>1).map(l=>[...l]);
+  while(resto.length){let a=resto.pop(),ok=true;
+    while(a[0]!==a[a.length-1]&&ok){ok=false;const f=a[a.length-1];for(let i=0;i<resto.length;i++){const b=resto[i];if(b[0]===f||b[b.length-1]===f){resto.splice(i,1);if(b[0]!==f)b.reverse();a=a.concat(b.slice(1));ok=true;break}}}
+    if(a.length>3&&a[0]===a[a.length-1])out.push(a)}
+  return out}
+const edSuperficie=P=>{let s=0;for(let i=0,j=P.length-1;i<P.length;j=i++)s+=P[j][0]*P[i][1]-P[i][0]*P[j][1];return s/2};
+// un poligono coi buchi diventa un contorno solo, che entra ed esce da ogni buco nel punto più vicino
+function edBuca(P,buchi){
+  const s=Math.sign(edSuperficie(P));P=[...P];
+  for(let H of buchi){if(H.length<3)continue;if(Math.sign(edSuperficie(H))===s)H=[...H].reverse();let m=1e18,a=0,b=0;const ph=Math.max(1,Math.floor(H.length/60));
+    for(let j=0;j<H.length;j+=ph)for(let i=0;i<P.length;i++){const d=(P[i][0]-H[j][0])**2+(P[i][1]-H[j][1])**2;if(d<m){m=d;a=i;b=j}}
+    P=[...P.slice(0,a+1),...H.slice(b),...H.slice(0,b+1),...P.slice(a)]}
+  return P}
+// toglie i punti superflui (entro tol punti di pista)
+function edSnellisci(P,tol){
+  if(P.length<40)return P;const tieni=new Uint8Array(P.length);tieni[0]=tieni[P.length-1]=1;const mezzo=P.length>>1;tieni[mezzo]=1;const pila=[[0,mezzo],[mezzo,P.length-1]];
+  while(pila.length){const [a,b]=pila.pop();if(b-a<2)continue;const A=P[a],B=P[b],dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy||1;let m=tol*tol,k=-1;
+    for(let i=a+1;i<b;i++){const t=Math.max(0,Math.min(1,((P[i][0]-A[0])*dx+(P[i][1]-A[1])*dy)/L)),d=(P[i][0]-A[0]-t*dx)**2+(P[i][1]-A[1]-t*dy)**2;if(d>m){m=d;k=i}}
+    if(k>=0){tieni[k]=1;pila.push([a,k],[k,b])}}
+  return P.filter((_,i)=>tieni[i])}
+// ponti e gallerie lungo la linea di gara: per ogni punto la via vera che va nella stessa direzione
+function edStrutture(M,segs,p,ap){
+  const fini=edRicamp(p,3,ap),n=fini.length,K=40,g=new Map();
+  for(const s of segs)for(let x=Math.floor((Math.min(s.a[0],s.b[0])-25)/K);x<=Math.floor((Math.max(s.a[0],s.b[0])+25)/K);x++)for(let y=Math.floor((Math.min(s.a[1],s.b[1])-25)/K);y<=Math.floor((Math.max(s.a[1],s.b[1])+25)/K);y++){const k=x+','+y;(g.get(k)||g.set(k,[]).get(k)).push(s)}
+  let ul=null;const di=fini.map((q,i)=>{const u=fini[ap?Math.min(n-1,i+2):(i+2)%n],v=fini[ap?Math.max(0,i-2):(i-2+n)%n],dx=u[0]-v[0],dy=u[1]-v[1],D=Math.hypot(dx,dy)||1;let m=1e9;
+    for(const s of g.get(Math.floor(q[0]/K)+','+Math.floor(q[1]/K))||[]){const ex=s.b[0]-s.a[0],ey=s.b[1]-s.a[1],E=Math.hypot(ex,ey)||1,t=Math.max(0,Math.min(1,((q[0]-s.a[0])*ex+(q[1]-s.a[1])*ey)/(E*E))),d=Math.hypot(q[0]-s.a[0]-t*ex,q[1]-s.a[1]-t*ey)+14*(1-(dx*ex+dy*ey)/(D*E));if(d<m){m=d;ul=M.lati[s.lato]}}
+    return ul?[ul.strut,ul.liv]:['',0]});
+  const tratti=[];let da=0;for(let i=1;i<=n;i++)if(i===n||di[i][0]!==di[da][0]){const u=tratti.at(-1);if(di[da][0]){if(u&&u[2]===di[da][0]&&da-u[1]*n<6)u[1]=i/n;else tratti.push([da/n,i/n,di[da][0]])}da=i}
+  for(const t of tratti){const c=(t[0]+t[1])/2,m=(t[2]==='ponte'?9:12)/3/n;if(t[1]-t[0]<2*m){t[0]=Math.max(0,c-m);t[1]=Math.min(1,c+m)}t[0]=+t[0].toFixed(5);t[1]=+t[1].toFixed(5)}
+  return{tratti,liv:f=>di[Math.max(0,Math.min(n-1,Math.floor(f*n)))][1],strut:f=>di[Math.max(0,Math.min(n-1,Math.floor(f*n)))][0]}}
+// strade che passano sopra la pista: campata e rampe seguendo la via vera
+function edCavalcavia(M,X){
+  const {fine,griglia,vicino,px,MU,str,mie}=X,out=[],taglia=new Map(),n=fine.length,fatti=[];
+  const capi=new Map();for(const w of M.vie)if(edLargo(w.t)&&w.nd.length>1)w.nd.forEach((i,k)=>(capi.get(i)||capi.set(i,[]).get(i)).push([w,k]));
+  const incr=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],D=r[0]*s[1]-r[1]*s[0];if(!D)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/D,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/D;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null};
+  for(const w of M.vie){const l=edLargo(w.t),z=l?edLiv(w.t):0;if(z<1||mie.has(w.id))continue;const Q=w.nd.map(i=>px(M.N.get(i)));let c=null;
+    for(let i=1;i<Q.length&&!c;i++){const a=Q[i-1],b=Q[i],L=ED_dist(a,b),k=Math.max(1,Math.ceil(L/40));for(let j=0;j<k&&!c;j++){const u=[a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k],v=[a[0]+(b[0]-a[0])*(j+1)/k,a[1]+(b[1]-a[1])*(j+1)/k];
+        for(let p=Math.floor(Math.min(u[0],v[0])/200-.1);p<=Math.floor(Math.max(u[0],v[0])/200+.1)&&!c;p++)for(let q=Math.floor(Math.min(u[1],v[1])/200-.1);q<=Math.floor(Math.max(u[1],v[1])/200+.1)&&!c;q++)for(const f of griglia.get(p+','+q)||[]){const e=fine[X.ap?Math.min(n-1,f.i+1):(f.i+1)%n],x=incr(u,v,f,e);if(x&&str.liv(f.i/n)<z){c=x;break}}}}
+    if(!c||fatti.some(([x,y,g])=>g===l&&Math.hypot(x-c[0],y-c[1])<60))continue;
+    // la via continua oltre il ponte finché serve per le rampe
+    let nd=[...w.nd];const ids=new Set([w.id]),lung=(P,da)=>{let s=0;for(let i=1;i<P.length;i++)s+=ED_dist(P[i-1],P[i]);return s};
+    for(const capo of [0,1]){for(let g=0;g<30;g++){if(capo===0)nd.reverse();const P=nd.map(i=>px(M.N.get(i)));let k=P.length-1,s=0;while(k>0){const l=ED_dist(P[k],P[k-1]),d=ED_dist(P[k],c);if(d+ED_dist(P[k-1],c)<l+2){s+=d;break}s+=l;k--}
+        let fermo=s>720;if(!fermo){const f=nd.at(-1),e=nd.at(-2),A=px(M.N.get(e)),B=px(M.N.get(f)),d=[B[0]-A[0],B[1]-A[1]];let best=.6,scelta=null;
+          for(const [v,j] of capi.get(f)||[])for(const h of [-1,1]){const o=v.nd[j+h];if(!o||o===e||nd.includes(o)||mie.has(v.id))continue;const C=px(M.N.get(o)),r=[C[0]-B[0],C[1]-B[1]],co=(d[0]*r[0]+d[1]*r[1])/((Math.hypot(...d)||1)*(Math.hypot(...r)||1));if(co>best){best=co;scelta=[v,o]}}
+          if(!scelta||vicino(...B)[0]<MU&&s>MU*2)fermo=true;else{nd.push(scelta[1]);ids.add(scelta[0].id)}}
+        if(capo===0)nd.reverse();if(fermo)break}}
+    const P=edRicamp(nd.map(i=>px(M.N.get(i))),10,true),m=P.length;let ic=0;P.forEach((q,i)=>{if(ED_dist(q,c)<ED_dist(P[ic],c))ic=i});
+    let a=ic,b=ic;const sopra=q=>vicino(...q)[0]<MU+12;while(a>0&&sopra(P[a-1]))a--;while(b<m-1&&sopra(P[b+1]))b++;
+    const f0=Math.max(0,a-4),f1=Math.min(m-1,b+4),r0=Math.max(0,f0-34),r1=Math.min(m-1,f1+34),p=[];if(f0<4||f1>m-5)continue;
+    for(let i=r0;i<=r1;i++){const u=P[Math.max(0,i-2)],v=P[Math.min(m-1,i+2)],t=i<f0?(i-r0)/(f0-r0):i>f1?(r1-i)/(r1-f1):1;p.push([Math.round(P[i][0]*10)/10,Math.round(P[i][1]*10)/10,+Math.atan2(v[1]-u[1],v[0]-u[0]).toFixed(4),+(t*t*(3-2*t)).toFixed(3)])}
+    out.push({w:l+22,strada:l,tipo:'via',p});fatti.push([...c,l]);
+    const g=Math.ceil((l/2+6)/10),tg=P.slice(Math.max(0,a-g),b+g+1);for(const i of ids)taglia.set(i,[...(taglia.get(i)||[]),...tg])}
+  const chiavi=new Map();for(const [i,Q] of taglia)for(const q of Q){const k=i+'|'+Math.floor(q[0]/20)+','+Math.floor(q[1]/20);(chiavi.get(k)||chiavi.set(k,[]).get(k)).push(q)}
+  return{ponti:out,tagliata:(id,z)=>{if(!taglia.has(id))return false;const x=Math.floor(z[0]/20),y=Math.floor(z[1]/20);for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++)for(const q of chiavi.get(id+'|'+i+','+j)||[])if(ED_dist(q,z)<13)return true;return false}}}
 // ---- mappe: ogni file .osm diventa un pezzo leggero (solo quello che serve al gioco); più pezzi si uniscono per numero OpenStreetMap
-const ED_TAG=['highway','junction','name','surface','building','amenity','landuse','leisure','natural','waterway'];
+const ED_TAG=['highway','junction','name','surface','building','amenity','landuse','leisure','natural','waterway','bridge','tunnel','layer','width'],ED_DETT=['name','surface','bridge','tunnel','layer','width'],ED_REL=['building','amenity','landuse','leisure','natural','waterway'];
 function edPezzo(testo,nome){
   const doc=new DOMParser().parseFromString(testo,'application/xml');
   if(!doc.documentElement||doc.documentElement.nodeName!=='osm')throw Error(`“${nome}” non è una mappa OpenStreetMap (.osm)`);
@@ -6638,12 +6834,14 @@ function edPezzo(testo,nome){
   const xy=new Map();let a0=1e9,o0=1e9,a1=-1e9,o1=-1e9;const segno=new Map();
   for(const e of nodi){const id=e.getAttribute('id'),a=+e.getAttribute('lat'),o=+e.getAttribute('lon');xy.set(id,[a,o]);a0=Math.min(a0,a);a1=Math.max(a1,a);o0=Math.min(o0,o);o1=Math.max(o1,o);
     for(const c of e.children)if(c.tagName==='tag'&&c.getAttribute('k')==='highway')segno.set(id,c.getAttribute('v'))}
-  const usati=new Set(segno.keys());
+  const usati=new Set(segno.keys()),r=[],membri=new Set();
+  for(const e of doc.getElementsByTagName('relation')){const t={},m=[];for(const c of e.children){if(c.tagName==='member'){if(c.getAttribute('type')==='way')m.push([c.getAttribute('ref'),c.getAttribute('role')==='inner'?1:0])}else if(c.tagName==='tag'){const k=c.getAttribute('k');if(k==='type'||ED_REL.includes(k))t[k]=c.getAttribute('v')}}
+    if(t.type!=='multipolygon'||!ED_REL.some(k=>t[k]))continue;delete t.type;r.push([e.getAttribute('id'),+e.getAttribute('version')||0,m,t]);m.forEach(x=>membri.add(x[0]))}
   for(const w of doc.getElementsByTagName('way')){const nd=[],t={};for(const c of w.children){if(c.tagName==='nd'){const r=c.getAttribute('ref');if(xy.has(r))nd.push(r)}else if(c.tagName==='tag'&&ED_TAG.includes(c.getAttribute('k')))t[c.getAttribute('k')]=c.getAttribute('v')}
-    if(nd.length<2||!ED_TAG.some(k=>k!=='name'&&k!=='surface'&&t[k]))continue;nd.forEach(i=>usati.add(i));v.push([w.getAttribute('id'),+w.getAttribute('version')||0,nd,t])}
+    if(nd.length<2||!membri.has(w.getAttribute('id'))&&!ED_TAG.some(k=>!ED_DETT.includes(k)&&t[k]))continue;nd.forEach(i=>usati.add(i));v.push([w.getAttribute('id'),+w.getAttribute('version')||0,nd,t])}
   for(const i of usati)n.push([i,...xy.get(i),segno.get(i)||0]);
   const b=doc.querySelector('bounds');
-  return{nome,b:b?['minlat','minlon','maxlat','maxlon'].map(k=>+b.getAttribute(k)):[a0,o0,a1,o1],n,v};
+  return{nome,b:b?['minlat','minlon','maxlat','maxlon'].map(k=>+b.getAttribute(k)):[a0,o0,a1,o1],n,v,r};
 }
 // unisce i pezzi: coordinate in metri dal centro (y verso sud); una via presente in più file conta una volta sola, la più recente
 function edUnisci(pezzi){
@@ -6655,10 +6853,13 @@ function edUnisci(pezzi){
   for(const p of pezzi){for(const [i,a,o,h] of p.n){if(!M.N.has(i))M.N.set(i,M.xy(a,o));if(h)M.segni.set(i,h)}
     for(const w of p.v){const v=vie.get(w[0]);if(!v||w[1]>v[1]||w[1]===v[1]&&w[2].length>v[2].length)vie.set(w[0],w)}}
   for(const [id,,nd,t] of vie.values())M.vie.push({id,nd,t});
+  const rel=new Map();for(const p of pezzi)for(const r of p.r||[]){const v=rel.get(r[0]);if(!v||r[1]>v[1])rel.set(r[0],r)}
+  for(const [id,,m,t] of rel.values()){const di=k=>edAnelli(m.filter(x=>x[1]===k&&vie.has(x[0])).map(x=>vie.get(x[0])[2])),F=di(0),B=F.length?di(1):[],pos=n=>n.map(i=>M.N.get(i)),in_=([x,y],P)=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
+    F.forEach((nd,i)=>{const P=pos(nd);M.vie.push({id:'r'+id+'_'+i,nd,t,buchi:t.building?[]:B.filter(b=>in_(M.N.get(b[0]),P)||in_(M.N.get(b[b.length>>1]),P))})})}
   // grafo delle strade percorribili
   for(const {id:via,nd,t} of M.vie){const h=t.highway;if(!ED_LARG[h])continue;const rot=t.junction==='roundabout';
     for(let i=1;i<nd.length;i++){const a=nd[i-1],c=nd[i],d=ED_dist(M.N.get(a),M.N.get(c));if(!d)continue;
-      const id=M.lati.length;M.lati.push({a,b:c,d,nome:t.name||'',via,fondo:ED_SURF[t.surface]||null});
+      const id=M.lati.length;M.lati.push({a,b:c,d,nome:t.name||'',via,fondo:ED_SURF[t.surface]||null,strut:edStrut(t),liv:edLiv(t)});
       for(const [u,v,pen] of [[a,c,1],[c,a,rot?8:1]]){if(!M.G.has(u))M.G.set(u,[]);M.G.get(u).push({v,d,pen,id})}}}
   if(!M.lati.length)throw Error('Nella mappa non ci sono strade');
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of M.lati)for(const i of [l.a,l.b]){const [x,y]=M.N.get(i);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
@@ -6691,7 +6892,7 @@ function edCammino(M,A,B,usati){
     for(const e of M.G.get(u)||[]){const n=d+e.d*e.pen*costo(e.id);if(n<(dist.has(e.v)?dist.get(e.v):1e18)){dist.set(e.v,n);prima.set(e.v,[u,e.id]);metti(n,e.v)}}}
   if(arrivo===null)return null;
   const pts=[B.p],lati=[B.id];let u=arrivo;while(u){pts.push(M.N.get(u));const q=prima.get(u);if(!q)break;lati.push(q[1]);u=q[0]}
-  pts.push(A.p);lati.push(A.id);pts.reverse();
+  pts.push(A.p);lati.push(A.id);pts.reverse();lati.reverse();
   return{pts,lati};
 }
 // percorso che passa per i punti, nell'ordine dato: un anello, oppure (sprint) dal primo all'ultimo
@@ -6776,26 +6977,30 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
   const w=(X1-X0)*S_,h=(Y1-Y0)*S_,px=p=>[Math.round((p[0]-X0)*S_),Math.round((p[1]-Y0)*S_)];
   let p=edRicamp(linea,18,ap);
   let s0=0;if(!ap)p.forEach((q,i)=>{if(ED_dist(q,partenza)<ED_dist(p[s0],partenza))s0=i});p=[...p.slice(s0),...p.slice(0,s0)];
-  const track=p.map(px),fine=edRicamp(p,2,ap).map(px),zone=edZone(M,segs,p,scelte,comune,ap);
+  const track=p.map(px),fine=edRicamp(p,2,ap).map(px),zone=edZone(M,segs,p,scelte,comune,ap),str=edStrutture(M,segs,p,ap),mie=new Set(segs.map(q=>M.lati[q.lato].via));fine.forEach((q,i)=>{q.i=i});
   const griglia=new Map();for(const q of fine){const k=Math.floor(q[0]/200)+','+Math.floor(q[1]/200);(griglia.get(k)||griglia.set(k,[]).get(k)).push(q)}
   const vicino=(x,y)=>{let d=1e9,c=null;const i0=Math.floor(x/200),j0=Math.floor(y/200);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++)for(const q of griglia.get(i+','+j)||[]){const e=Math.hypot(q[0]-x,q[1]-y);if(e<d){d=e;c=q}}return[d,c]};
   const tutto=(q,m=150)=>q[0]>-m&&q[0]<w+m&&q[1]>-m&&q[1]<h+m;let dentro=tutto;
   if(w*h>3e8){const C=600,R=4,z=new Set();for(const [x,y] of fine){const a=Math.floor(x/C),b=Math.floor(y/C);for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++)z.add((a+i)+','+(b+j))} // oltre 400 m dalla pista non si vede nulla
     dentro=(q,m)=>tutto(q,m)&&z.has(Math.floor(q[0]/C)+','+Math.floor(q[1]/C))}
   const rotonde=edRotonde(M).filter(c=>c[0]>X0&&c[0]<X1&&c[1]>Y0&&c[1]<Y1).map(px);
-  // vie laterali, interrotte attorno alle rotonde
+  // la pista che scavalca se stessa
+  {const q3=edRicamp(p,3,ap),visti=[];for(const c of edConflitti(q3,4.5,ap)){if(c.tipo==='vicini'||visti.some(v=>ED_dist(v,c.p)<40))continue;const a=str.liv(c.i/q3.length),b=str.liv(c.j/q3.length);if(a===b)continue;visti.push(c.p);const f=+((a>b?c.i:c.j)/q3.length).toFixed(5);str.tratti.push([f,f,'sopra'])}}
+  const cav=edCavalcavia(M,{fine,griglia,vicino,px,MU,str,mie,ap});
+  // vie laterali, interrotte attorno alle rotonde e dove passano sui cavalcavia
   const strade=[],segm=new Map();
-  for(const {nd,t} of M.vie){const l=ED_LARG[t.highway];if(!l||t.junction==='roundabout')continue;const q=nd.map(i=>px(M.N.get(i)));if(!q.some(z=>dentro(z)))continue;
+  for(const {id,nd,t} of M.vie){const l=edLargo(t);if(!l||t.junction==='roundabout'||edStrut(t)==='galleria'&&!mie.has(id))continue;const aperta=z=>!rotonde.some(c=>ED_dist(z,c)<150)&&!cav.tagliata(id,z),q=nd.map(i=>px(M.N.get(i)));if(!q.some(z=>dentro(z)))continue;
     let parte=[q[0]];const parti=[];
-    for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],L=ED_dist(a,b),n=Math.max(1,Math.ceil(L/12));let fuoriPrima=!rotonde.some(c=>ED_dist(a,c)<150);
+    for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],L=ED_dist(a,b),n=Math.max(1,Math.ceil(L/12));let fuoriPrima=aperta(a);
       if(!fuoriPrima&&parte.length===1)parte=[];
-      for(let k=1;k<=n;k++){const z=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],fuori=!rotonde.some(c=>ED_dist(z,c)<150);
+      for(let k=1;k<=n;k++){const z=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],fuori=aperta(z);
         if(fuori){if(!fuoriPrima||k===n)parte.push([Math.round(z[0]),Math.round(z[1])])}
         else if(fuoriPrima){const u=[a[0]+(b[0]-a[0])*(k-1)/n,a[1]+(b[1]-a[1])*(k-1)/n];parte.push([Math.round(u[0]),Math.round(u[1])]);parti.push(parte);parte=[]}
         fuoriPrima=fuori}}
     parti.push(parte);
     for(const a of parti){let L=0;for(let i=1;i<a.length;i++)L+=ED_dist(a[i-1],a[i]);if(L>30){strade.push([l,a.flat()]);
       for(let i=1;i<a.length;i++){const u=a[i-1],v=a[i],m=l/2+3;for(let x=Math.floor((Math.min(u[0],v[0])-m)/200);x<=Math.floor((Math.max(u[0],v[0])+m)/200);x++)for(let y=Math.floor((Math.min(u[1],v[1])-m)/200);y<=Math.floor((Math.max(u[1],v[1])+m)/200);y++){const k=x+','+y;(segm.get(k)||segm.set(k,[]).get(k)).push([u,v,m])}}}}}
+  for(const B of cav.ponti)for(let i=1;i<B.p.length;i++){const u=B.p[i-1],v=B.p[i],m=B.w/2+34,k=Math.floor(v[0]/200),j=Math.floor(v[1]/200);for(let x=k-1;x<=k+1;x++)for(let y=j-1;y<=j+1;y++){const e=x+','+y;(segm.get(e)||segm.set(e,[]).get(e)).push([u,v,m])}}
   // case: quelle che invadono pista o strade si spostano, si rimpiccioliscono o si tolgono
   const suStrada=([x,y])=>(segm.get(Math.floor(x/200)+','+Math.floor(y/200))||[]).some(([u,v,m])=>{const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((x-u[0])*dx+(y-u[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-u[0]-t*dx,y-u[1]-t*dy)<m});
   const inPoli=([x,y],P)=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
@@ -6811,25 +7016,31 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
     let area=0,cx=0,cy=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length],f=a[0]*b[1]-b[0]*a[1];area+=f;cx+=(a[0]+b[0])*f;cy+=(a[1]+b[1])*f});if(!area)continue;
     lista.push({P,t,area:Math.abs(area)/2,c:[cx/(3*area),cy/(3*area)],invade:suPista(P,bordo(P))})}
   lista.sort((a,b)=>a.invade-b.invade||b.area-a.area);
-  const case_=[];
+  const case_=[],conti={spostate:0,tolte:0};
   for(const e of lista){const [cx,cy]=e.c,c=vicino(cx,cy)[1];let ux=c?cx-c[0]:0,uy=c?cy-c[1]:0;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;let ok=null;
     cerca:for(const k of [1,.85,.7,.55])for(const m of [0,12,24,36,48,60,75,90])for(const lato of m?[0,-25,25,-50,50]:[0]){
-      const Q=e.P.map(([x,y])=>[cx+(x-cx)*k+ux*m-uy*lato,cy+(y-cy)*k+uy*m+ux*lato]);if(libera(Q)){ok=Q;break cerca}
+      const Q=e.P.map(([x,y])=>[cx+(x-cx)*k+ux*m-uy*lato,cy+(y-cy)*k+uy*m+ux*lato]);if(libera(Q)){ok=Q;if(k<1||m)conti.spostate++;break cerca}
       if(!e.invade&&m>=36)break}
-    if(!ok)continue;const s=scatola(ok);celle(s,k=>{(messe.get(k)||messe.set(k,[]).get(k)).push([ok,s]);return false});
+    if(!ok){conti.tolte++;continue}const s=scatola(ok);celle(s,k=>{(messe.get(k)||messe.set(k,[]).get(k)).push([ok,s]);return false});
     const m2=e.area/36,tipo=['church','chapel'].includes(e.t.building)||e.t.amenity==='place_of_worship'?2:m2>450||['industrial','retail','warehouse','roof'].includes(e.t.building)?1:0;
     case_.push([tipo,ok.flat().map(Math.round)])}
   // terreni e acqua
-  const aree=[],fiume=[];
-  for(const {nd,t} of M.vie){
-    let k={farmland:'campo',vineyard:'vigna',orchard:'vigna',meadow:'prato',grass:'prato',forest:'bosco'}[t.landuse];
-    if(t.leisure==='park'||t.leisure==='garden')k='prato';if(t.leisure==='pitch')k='sport';if(t.amenity==='parking')k='parcheggio';if(t.natural==='water')k='acqua';if(t.natural==='wood')k='bosco';
-    if(k){const q=nd.map(i=>px(M.N.get(i)));if(q.length>3&&(q.some(z=>dentro(z))||dentro!==tutto&&fine.some((c,i)=>i%40===0&&inPoli(c,q))))aree.push([k,q.flat()])}
-    if(t.waterway==='river'){const q=nd.map(i=>px(M.N.get(i))).filter(z=>dentro(z,600));if(q.length>1)fiume.push(q.flat())}}
+  const aree=[],fiume=[],canali=[],corsi=[];
+  for(const {nd,t,buchi} of M.vie){
+    let k={farmland:'campo',vineyard:'vigna',orchard:'vigna',meadow:'prato',grass:'prato',village_green:'prato',recreation_ground:'prato',forest:'bosco',reservoir:'acqua',basin:'acqua'}[t.landuse];
+    if(['park','garden','golf_course'].includes(t.leisure))k='prato';if(t.leisure==='pitch')k='sport';if(t.amenity==='parking')k='parcheggio';if(t.natural==='grassland')k='prato';if(t.natural==='water'||t.waterway==='riverbank')k='acqua';if(t.natural==='wood')k='bosco';
+    if(k&&nd.length>3&&nd[0]===nd[nd.length-1]||k&&nd.length>4){let q=nd.map(i=>px(M.N.get(i)));if(q.some(z=>dentro(z))||(dentro!==tutto||buchi)&&fine.some((c,i)=>i%40===0&&inPoli(c,q))){
+      q=edSnellisci(q,4);if(buchi&&buchi.length)q=edBuca(q,buchi.map(b=>edSnellisci(b.map(i=>px(M.N.get(i))),4)).filter(b=>Math.abs(edSuperficie(b))>1500));aree.push([k,q.flat()])}}
+    if(t.waterway&&t.waterway!=='riverbank'&&!(t.tunnel&&t.tunnel!=='no'))corsi.push([t,nd])}
+  // dove c'è la superficie vera dell'acqua, la linea del fiume non serve
+  const laghi=aree.filter(a=>a[0]==='acqua').map(([,a])=>{const P=[];for(let i=0;i<a.length;i+=2)P.push([a[i],a[i+1]]);return[P,scatola(P)]});
+  for(const [t,nd] of corsi){const q=nd.map(i=>px(M.N.get(i))),n=parseFloat(t.width),l=t.waterway==='river'?(n>0&&n<20?n*6:0):n>0?Math.min(200,Math.max(8,n*6)):{canal:54,stream:20,drain:12,ditch:9}[t.waterway];if(l===undefined)continue;
+    const z=q.filter(z=>dentro(z,l?150:600));if(z.length<(l?1:2))continue;const v=z.filter((_,i)=>i%Math.ceil(z.length/40)===0);if(v.filter(c=>laghi.some(([P,b])=>c[0]>b[0]&&c[0]<b[2]&&c[1]>b[1]&&c[1]<b[3]&&inPoli(c,P))).length>v.length*.6)continue;
+    if(l)canali.push([Math.round(l),edSnellisci(q,3).flat()]);else fiume.push(z.flat())}
   // incroci chiusi: si segue la via laterale fino a uscire dalle protezioni
-  const G=new Map();for(const {nd,t} of M.vie)if(ED_LARG[t.highway])for(let i=1;i<nd.length;i++){const a=nd[i-1],b=nd[i];(G.get(a)||G.set(a,new Set()).get(a)).add(b);(G.get(b)||G.set(b,new Set()).get(b)).add(a)}
+  const G=new Map();for(const {id,nd,t} of M.vie)if(ED_LARG[t.highway]&&(!edLiv(t)||mie.has(id)))for(let i=1;i<nd.length;i++){const a=nd[i-1],b=nd[i];(G.get(a)||G.set(a,new Set()).get(a)).add(b);(G.get(b)||G.set(b,new Set()).get(b)).add(a)}
   const incroci=[],D=i=>vicino(...px(M.N.get(i)))[0];
-  for(const [a,vic] of G){if(D(a)>55)continue;
+  for(const [a,vic] of G){if(D(a)>55||str.strut(vicino(...px(M.N.get(a)))[1].i/fine.length))continue;
     for(const b of vic){if(D(b)<=55)continue;
       let prev=a,cur=b,segno=M.segni.get(a);const giro=[a,b];
       while(giro.length<40){if(['stop','give_way'].includes(M.segni.get(cur)))segno=M.segni.get(cur);if(D(cur)>MU+180)break;
@@ -6839,7 +7050,7 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
         if(vicino(...z)[0]>MU+34){if(incroci.every(c=>ED_dist(z,c)>110))incroci.push([Math.round(z[0]),Math.round(z[1]),+Math.atan2(v[1]-u[1],v[0]-u[0]).toFixed(3),segno==='stop'?1:segno==='give_way'?2:0]);break esce}}}}}
   const strisce=[];
   for(const [i,s] of M.segni)if(s==='crossing'){const [d,c]=vicino(...px(M.N.get(i)));if(d<HA&&strisce.every(z=>ED_dist(c,z)>150))strisce.push([c[0],c[1]])}
-  return{w,h,half:HA,muro:MU,p:track,zone,osm:{rotonde,case:case_,aree,fiume,strade,incroci,strisce}};
+  return{w,h,half:HA,muro:MU,p:track,zone,conti,geo:[M.la,M.lo,X0,Y0],tratti:str.tratti,cavalcavia:cav.ponti,osm:{rotonde,case:case_,aree,fiume,canali,strade,incroci,strisce}};
 }
 /* ---------- editor: schermata, piste salvate, esporta e importa ---------- */
 const ED_CHIAVE='sbandata-piste-v1',ED_FISSE=PISTE.length;
@@ -6854,16 +7065,22 @@ function edValida(t){
     if(typeof t.nome!=='string'||!t.nome.trim()||!num(t.w)||!num(t.h)||t.w<100||t.h<100||t.w*t.h>9e9||!num(t.half)||t.half<30||t.half>60||!num(t.muro)||t.muro<t.half||t.muro>130)return null;
     if(!coppie(t.p)||t.p.length<10||t.p.length>1500||!o||!coppie(o.rotonde)||!coppie(o.strisce)||!coppie(o.incroci))return null;
     if(!o.fiume.every(nums)||!o.strade.every(s=>num(s[0])&&nums(s[1]))||!o.case.every(s=>num(s[0])&&nums(s[1]))||!o.aree.every(s=>['campo','vigna','prato','bosco','sport','parcheggio','acqua'].includes(s[0])&&nums(s[1])))return null;
+    const b64=v=>typeof v==='string'&&/^[A-Za-z0-9+/=]*$/.test(v),tra=(v,a,b)=>num(v)&&v>=a&&v<=b,piu={};
+    if(nums(t.geo)&&t.geo.length===4){piu.geo=t.geo;piu.tratti=(Array.isArray(t.tratti)?t.tratti:[]).filter(z=>Array.isArray(z)&&tra(z[0],0,1)&&tra(z[1],0,1)&&['ponte','galleria','sopra'].includes(z[2])).slice(0,300).map(z=>[z[0],z[1],z[2]]);
+      piu.cavalcavia=(Array.isArray(t.cavalcavia)?t.cavalcavia:[]).filter(b=>b&&tra(b.w,20,300)&&tra(b.strada,10,b.w)&&coppie(b.p)&&b.p.length>8&&b.p.length<900&&b.p.every(q=>q.length===4)).slice(0,100).map(b=>({w:b.w,strada:b.strada,tipo:'via',p:b.p}));
+      if(nums(t.quota)&&t.quota.length>9&&t.quota.length<9000&&t.dem){const d=t.dem;if(tra(d.G,20,5000)&&tra(d.w,2,3000)&&tra(d.h,2,3000)&&num(d.lo)&&num(d.hi)&&b64(d.d)&&atob(d.d).length===d.w*d.h*2){piu.quota=t.quota;piu.dem={G:d.G,w:d.w,h:d.h,lo:d.lo,hi:d.hi,d:d.d}}}
+      if(t.sat){const d=t.sat;if(tra(d.G,20,5000)&&tra(d.w,2,4000)&&tra(d.h,2,4000)&&coppie(d.p)&&d.p.length<65&&d.p.every(c=>c.length===3)&&nums(d.m)&&d.m.length===3&&typeof d.d==='string'&&/^(?:[A-Za-z0-9_.-]|\*\d+;)*$/.test(d.d)&&d.d.length<2e5)piu.sat={G:d.G,w:d.w,h:d.h,p:d.p,m:d.m,d:d.d}}}
+    const canali=(Array.isArray(o.canali)?o.canali:[]).filter(c=>Array.isArray(c)&&tra(c[0],2,400)&&nums(c[1])).map(c=>[c[0],c[1]]);
     const punti=coppie(t.punti)?t.punti:[];
     const zone=Array.isArray(t.zone)?t.zone.filter(z=>Array.isArray(z)&&num(z[0])&&num(z[1])&&ED_FONDI.includes(z[2])).map(z=>[z[0],z[1],z[2]]):[];
     const scelte={};for(const [k,v] of Object.entries(t.scelte||{}))if(/^-?\d+$/.test(k)&&ED_FONDI.includes(v))scelte[k]=v;
     return{nome:t.nome.trim().slice(0,40),w:t.w,h:t.h,half:t.half,muro:t.muro,p:t.p,
-      osm:{rotonde:o.rotonde,case:o.case,aree:o.aree,fiume:o.fiume,strade:o.strade,incroci:o.incroci,strisce:o.strisce},
+      osm:{rotonde:o.rotonde,case:o.case,aree:o.aree,fiume:o.fiume,...(canali.length?{canali}:{}),strade:o.strade,incroci:o.incroci,strisce:o.strisce},...piu,
       zone,scelte,comune:ED_FONDI.includes(t.comune)?t.comune:'asfalto',punti,partenza:nums(t.partenza)&&t.partenza.length===2?t.partenza:null,separa:!!t.separa,km:num(t.km)?t.km:0,tipo:['circuito','neve','citta','sprint'].includes(t.tipo)?t.tipo:'citta'};
   }catch(e){return null}
 }
 const edPistaGioco=t=>({nome:t.nome,cat:'Creata con l’editor, '+(t.km?t.km.toFixed(1).replace('.',',')+' km. ':'')+'Vie vere da © contributori di OpenStreetMap',
-  w:t.w,h:t.h,half:t.half,muro:t.muro,citta:true,custom:true,tipo:t.tipo,sprint:t.tipo==='sprint',terra:'#7f9462',base:'asfalto',fuoriT:'asfalto',zone:t.zone||[],fondi:[...new Set(['asfalto',...(t.zone||[]).map(z=>z[2])])],aderenza:1,p:t.p,osm:t.osm});
+  w:t.w,h:t.h,half:t.half,muro:t.muro,citta:true,custom:true,tipo:t.tipo,sprint:t.tipo==='sprint',terra:'#7f9462',base:'asfalto',fuoriT:'asfalto',zone:t.zone||[],fondi:[...new Set(['asfalto',...(t.zone||[]).map(z=>z[2])])],aderenza:1,p:t.p,osm:t.osm,...(t.geo?{geo:t.geo,tratti:t.tratti,cavalcavia:t.cavalcavia,quota:t.quota,dem:t.dem,sat:t.sat,crediti:'Mappa © contributori di OpenStreetMap'+(t.quota?RIF_CREDITI:'')+(t.sat?RIF_CREDITI_S:'')}:{})});
 function edAggiornaElenco(){
   const nome=PISTE[scelta.pista]&&PISTE[scelta.pista].nome;
   const tutte=[...edMie];if(edBozza&&!edMie.some(t=>t.nome===edBozza.nome))tutte.push(edBozza);
@@ -6881,7 +7098,7 @@ function edArchivio(modo,valore){
     r.onsuccess=()=>{try{const t=r.result.transaction('mappe',modo).objectStore('mappe'),q=valore?t.put(valore,'ultima'):t.get('ultima');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)}catch(e){ok(null)}}}catch(e){ok(null)}});
 }
 
-const ED={M:null,file:'',punti:[],partenza:null,separa:false,larghezza:15,scelte:{},comune:'asfalto',evidenzia:null,nome:'La mia pista',tipo:'citta',storia:[],modo:'aggiungi',vista:{x:0,y:0,z:.4},percorso:null,linea:null,conflitti:[],aperto:false,fondo:null};
+const ED={vuole:{quote:true,sat:true,chiesto:false},rif:null,rap:null,M:null,file:'',punti:[],partenza:null,separa:false,larghezza:15,scelte:{},comune:'asfalto',evidenzia:null,nome:'La mia pista',tipo:'citta',storia:[],modo:'aggiungi',vista:{x:0,y:0,z:.4},percorso:null,linea:null,conflitti:[],aperto:false,fondo:null};
 const edEl=id=>document.getElementById(id);
 const edSpr=()=>ED.tipo==='sprint';
 const edTipo=()=>{edEl('edGiroT').textContent=edSpr()?'tempo stimato':'giro stimato';document.querySelector('#editor [data-modo=partenza]').hidden=edSpr();for(const b of document.querySelectorAll('#edTipo button'))b.setAttribute('aria-pressed',String(b.dataset.t===ED.tipo))};
@@ -6892,20 +7109,21 @@ function edAnnulla(){if(!ED.storia.length||!ED.M)return;const s=JSON.parse(ED.st
 function edAvviso(t,errore){const e=edEl('edMsg');e.textContent=t||'';e.style.color=errore?'#ff8a7e':'#9db0c0'}
 
 function edRicalcola(){
-  ED.percorso=null;ED.linea=null;ED.conflitti=[];
+  ED.percorso=null;ED.linea=null;ED.conflitti=[];ED.rap=null;
   if(ED.M&&ED.punti.length>1){
     const ap=edSpr(),r=edPercorso(ED.M,ED.punti,ap);
     if(r&&r.errore)edAvviso(r.errore,true);
     else if(r&&r.L>(ap?24000:20000))edAvviso(`Percorso oltre i ${ap?24:20} km: troppo lungo`,true);
     else if(r){edAvviso('');ED.percorso=r;let l=edLinea(ED.M,r.P,ap);const lim=(ED.larghezza*3+31)*2/6;
-      if(ED.separa)l=edSepara(l,lim,ap);ED.linea=l;ED.conflitti=edConflitti(l,lim-1.5,ap)}
+      if(ED.separa)l=edSepara(l,lim,ap);ED.linea=l;ED.conflitti=edConflitti(l,lim-1.5,ap);
+      if(ED.conflitti.some(c=>c.tipo==='incrocio')){const u=edStrutture(ED.M,r.segs,l,ap);for(const c of ED.conflitti)if(c.tipo==='incrocio'&&u.liv(c.i/l.length)!==u.liv(c.j/l.length))c.tipo='sopra'}}
   }
   edPannello();edDisegna();
 }
 const edPartenzaAttuale=()=>{if(!ED.linea)return null;if(edSpr())return ED.linea[Math.min(28,ED.linea.length-1)];let p=ED.partenza||edPartenzaAuto(ED.linea),b=ED.linea[0];for(const q of ED.linea)if(ED_dist(q,p)<ED_dist(b,p))b=q;return b};
 function edProblemi(){
   const c=ED.conflitti,L=ED.linea?ED.linea.length*3:0,out=[];
-  const stessa=c.filter(x=>x.tipo==='stessa'),inc=c.filter(x=>x.tipo==='incrocio'),vic=c.filter(x=>x.tipo==='vicini'&&!inc.some(y=>ED_dist(x.p,y.p)<40));
+  const sopra=c.filter(x=>x.tipo==='sopra'),lungi=x=>!sopra.some(y=>ED_dist(x.p,y.p)<40),stessa=c.filter(x=>x.tipo==='stessa'&&lungi(x)),inc=c.filter(x=>x.tipo==='incrocio'&&lungi(x)),vic=c.filter(x=>x.tipo==='vicini'&&![...inc,...sopra].some(y=>ED_dist(x.p,y.p)<40));
   if(ED.linea&&L<(edSpr()?900:400))out.push({blocca:true,testo:edSpr()?'Il percorso è troppo corto: servono almeno 900 m.':'Il circuito è troppo corto: servono almeno 400 m.'});
   if(L>(edSpr()?20300:12000))out.push({blocca:true,testo:edSpr()?'Il percorso supera i 20 km: troppo lungo per questo gioco.':'Il circuito supera i 12 km: troppo grande per questo gioco.'});
   if(stessa.length>8)out.push({blocca:true,testo:'Il percorso ripassa sulla stessa strada. '+(edSpr()?'Sposta o togli un punto.':'Sposta o aggiungi un punto per fare un giro diverso.'),p:stessa[0].p});
@@ -6928,7 +7146,7 @@ function edPannello(){
     if(p.separa){const b=document.createElement('button');b.textContent='Separali';b.onclick=()=>{edSegna();ED.separa=true;edRicalcola()};d.appendChild(b)}
     if(p.p){const b=document.createElement('button');b.textContent='Mostra';b.onclick=()=>{ED.vista.x=p.p[0];ED.vista.y=p.p[1];ED.vista.z=Math.max(ED.vista.z,2.5);edDisegna()};d.appendChild(b)}
     box.appendChild(d)}
-  edFondiPannello();
+  edFondiPannello();edRifPannello();
   const ok=ED.linea&&!pr.some(p=>p.blocca);edEl('edProva').disabled=edEl('edSalva').disabled=edEl('edEsporta').disabled=!ok;
 }
 
@@ -7034,9 +7252,10 @@ function edRipristinaPunti(t){ // rimette sulla mappa i punti di una pista salva
   ED.punti=q;if(t.partenza)ED.partenza=ED.M.xy(...t.partenza);edInquadra(q.map(x=>x.p));return true;
 }
 function edApriPista(t){
-  ED.nome=edEl('edNome').value=t.nome;ED.larghezza=Math.round(t.half/3);ED.separa=t.separa;ED.tipo=t.tipo||'citta';edTipo();ED.scelte={...t.scelte};ED.comune=t.comune;ED.storia=[];edEl('edElenco').hidden=true;
+  ED.nome=edEl('edNome').value=t.nome;ED.larghezza=Math.round(t.half/3);ED.separa=t.separa;ED.tipo=t.tipo||'citta';edTipo();ED.scelte={...t.scelte};ED.comune=t.comune;ED.storia=[];edEl('edElenco').hidden=true;const fatta=!!(t.quota||t.sat);ED.vuole=fatta?{quote:!!t.quota,sat:!!t.sat,chiesto:true}:{quote:true,sat:true,chiesto:false};if(fatta)ED.rif={k:edRifKey(t,ED.vuole),dati:{quota:t.quota,dem:t.dem,sat:t.sat}};
   if(!edRipristinaPunti(t)){edRicalcola();edAvviso(ED.M?'Questa pista è stata disegnata su un’altra mappa: carica quella per modificarla.':'Per modificarla carica la mappa con cui è stata disegnata.',true);return}
-  edRicalcola();
+  edRicalcola();if(fatta){ED.conti=null;edRapporto(t);edRifPannello()}
+  else if(!edEl('edSalva').disabled)edChiediRif(false).then(r=>{ED.vuole.chiesto=true;if(r==='si')edSalva();else{ED.vuole.quote=ED.vuole.sat=false;edRifPannello()}});
 }
 
 /* dalla mappa alla pista giocabile */
@@ -7044,15 +7263,54 @@ function edPacchetto(){
   let nome=edEl('edNome').value.trim()||'La mia pista';
   if(PISTE.slice(0,ED_FISSE).some(p=>p.nome.toLowerCase()===nome.toLowerCase()))nome+=' (mia)';
   const dati=edCostruisci(ED.M,ED.linea,edPartenzaAttuale(),ED.larghezza,ED.percorso.segs,ED.scelte,ED.comune,edSpr());
-  const scelte={};for(const t of edTratti())if(ED.scelte[t.via])scelte[t.via]=ED.scelte[t.via];
+  ED.conti=dati.conti;const scelte={};for(const t of edTratti())if(ED.scelte[t.via])scelte[t.via]=ED.scelte[t.via];
   return edValida({...dati,tipo:ED.tipo,nome,scelte,comune:ED.comune,separa:ED.separa,km:(ED.linea.length*3-(edSpr()?300:0))/1000,punti:ED.punti.map(q=>ED.M.ll(q.p)),partenza:ED.partenza?ED.M.ll(ED.partenza):null});
 }
 function edLavora(msg,fn){edAvviso(msg);edEl('editor').classList.add('occupato');
   setTimeout(()=>{try{fn()}catch(e){console.error(e);edAvviso('Non riesco a costruire la pista: '+e.message,true)}edEl('editor').classList.remove('occupato')},60)}
-function edProva(){edLavora('Costruisco la pista…',()=>{
-  const t=edPacchetto();if(!t)throw Error('dati non validi');edBozza=t;edAggiornaElenco();scelta.pista=PISTE.findIndex(p=>p.nome===t.nome);edAvviso('');edChiudi(false);parti()})}
-function edSalva(){edLavora('Salvo…',()=>{
-  const t=edPacchetto();if(!t)throw Error('dati non validi');const i=edMie.findIndex(x=>x.nome===t.nome);if(i<0)edMie.push(t);else edMie[i]=t;
+/* ---------- editor: rifinitura (quote e satellite) ---------- */
+let rifBloccato=false;addEventListener('securitypolicyviolation',e=>{if(/amazonaws|eox/.test(e.blockedURI||''))rifBloccato=true});
+const edRifKey=(t,v)=>JSON.stringify([t.geo,t.p,t.tratti,!!v.quote,!!v.sat]);
+const edVecchia=()=>!!ED.pezzi&&ED.pezzi.some(p=>!p.r);
+function edRifPannello(){
+  const box=edEl('edRif'),v=ED.vuole;box.textContent='';
+  const riga=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;box.appendChild(d)};
+  for(const [k,n] of [['quote','Pendenze e rilievo veri'],['sat','Colori e boschi dal satellite']]){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=v[k];i.onchange=()=>{v[k]=i.checked;v.chiesto=true;edRifPannello()};l.append(i,' '+n);box.appendChild(l)}
+  if(ED.M&&edVecchia())riga('Per avere anche ponti, laghi e boschi grandi premi “＋ Aggiungi file” e riseleziona gli stessi file .osm: il percorso resta.','edNota');
+  for(const t of ED.rap||[])riga('✓ '+t,'edOk');
+}
+// domanda in primo piano: restituisce il pulsante scelto
+function edDomanda(titolo,testo,scelte,opzioni){
+  return new Promise(ok=>{const f=edEl('edChiedi'),b=f.firstElementChild;b.textContent='';const h=document.createElement('h3'),p=document.createElement('p');h.textContent=titolo;p.textContent=testo;b.append(h,p);
+    for(const [k,n] of opzioni||[]){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=ED.vuole[k];i.onchange=()=>{ED.vuole[k]=i.checked};l.append(i,' '+n);b.appendChild(l)}
+    const fila=document.createElement('div');fila.className='edFila';scelte.forEach(([v,n],i)=>{const x=document.createElement('button');x.textContent=n;if(!i)x.className='primo';x.onclick=()=>{f.hidden=true;edRifPannello();ok(v)};fila.appendChild(x)});b.appendChild(fila);f.hidden=false;fila.firstElementChild.focus()})}
+const edChiediRif=nuova=>edDomanda(nuova?'Rifinisco la pista?':'Questa pista non è rifinita','Scarico le quote e le immagini satellitari della zona e le applico al tracciato. Ponti, gallerie, laghi e canali arrivano già dalla mappa.',
+  [['si','Sì, rifinisci'],['no',nuova?'No, crea così':'No, lasciala così'],...(nuova?[['via','Annulla']]:[])],[['quote','Salite, discese e rilievo veri'],['sat','Colori del terreno e boschi dal satellite']]);
+// costruisce la pista e, se richiesto, la rifinisce; poi la consegna a fn
+async function edCrea(msg,fn){
+  const v=ED.vuole;if(!v.chiesto){const r=await edChiediRif(true);if(r==='via')return;v.chiesto=true;if(r==='no')v.quote=v.sat=false;edRifPannello()}
+  const ed=edEl('editor'),pausa=()=>new Promise(r=>setTimeout(r,60));edAvviso(msg);ed.classList.add('occupato');await pausa();
+  try{let t=edPacchetto();if(!t)throw Error('dati non validi');
+    while(v.quote||v.sat){const k=edRifKey(t,v);if(ED.rif&&ED.rif.k===k){t=edValida({...t,...ED.rif.dati});break}
+      try{const dati=await rifinisci(t,v,(a,b)=>edAvviso(`Scarico quote e satellite: ${a} di ${b}…`));edAvviso('Applico quote e colori…');await pausa();
+        ED.rif={k,dati:{quota:dati.q,dem:dati.dem,sat:dati.sat}};const u=edValida({...t,...ED.rif.dati});if(!u)throw Error('dati della zona non validi');t=u;break}
+      catch(e){console.warn(e);ed.classList.remove('occupato');edAvviso('');
+        const r=await edDomanda('Non riesco a scaricare i dati',rifBloccato?'Dentro Claude i download da altri siti sono bloccati. La rifinitura funziona nella versione su GitHub: pelukessss.github.io/traversi. Esporta la pista o ricarica là gli stessi file .osm.':'Controlla la connessione e riprova. Dettaglio: '+e.message+'.',[...(rifBloccato?[]:[['ancora','Riprova']]),['senza','Crea senza rifinitura'],['via','Annulla']]);
+        if(r==='via')return;ed.classList.add('occupato');if(r==='senza')break}}
+    edRapporto(t);edAvviso('');await fn(t);edRifPannello()}
+  catch(e){console.error(e);edAvviso('Non riesco a costruire la pista: '+e.message,true)}
+  finally{ed.classList.remove('occupato')}}
+function edRapporto(t){
+  const r=[],q=t.quota,c=ED.conti||{},uno=(n,a,b)=>n+' '+(n===1?a:b),k=x=>t.tratti.filter(z=>z[2]===x).length;
+  if(q){const n=q.length,ds=(t.km*1000+(t.tipo==='sprint'?300:0))/n;let su=0,m=0;const R=Math.max(1,Math.round(50/ds));for(let i=1;i<n;i++)su+=Math.max(0,q[i]-q[i-1])/10;for(let i=0;i+R<n;i++)m=Math.max(m,Math.abs(q[i+R]-q[i])/10/(R*ds));
+    r.push(`Quote da ${Math.round(Math.min(...q)/10)} a ${Math.round(Math.max(...q)/10)} m, ${Math.round(su)} m di salita in tutto, pendenza massima ${Math.round(m*100)}%`)}
+  if(t.sat)r.push('Colori del terreno e boschi dal satellite');
+  const P=[k('ponte')&&uno(k('ponte'),'ponte','ponti'),k('galleria')&&uno(k('galleria'),'galleria','gallerie'),t.cavalcavia.length&&uno(t.cavalcavia.length,'cavalcavia','cavalcavia'),k('sopra')&&uno(k('sopra'),'passaggio su due livelli','passaggi su due livelli')].filter(Boolean);
+  r.push(P.length?P.join(', '):'Nessun ponte o galleria sul percorso');
+  r.push(`${uno(t.osm.case.length,'edificio','edifici')}, nessuno sulla strada`+(c.tolte?`; ${c.tolte} tolti perché cadevano sulla strada`:''));
+  ED.rap=r}
+function edProva(){edCrea('Costruisco la pista…',t=>{edBozza=t;edAggiornaElenco();scelta.pista=PISTE.findIndex(p=>p.nome===t.nome);edChiudi(false);parti()})}
+function edSalva(){edCrea('Salvo…',t=>{const i=edMie.findIndex(x=>x.nome===t.nome);if(i<0)edMie.push(t);else edMie[i]=t;
   edBozza=null;const ok=edMemorizza();edAggiornaElenco();edEl('edNome').value=t.nome;
   edAvviso(ok?`“${t.nome}” salvata. La trovi nei Tracciati.`:'Spazio del browser esaurito: esporta la pista per conservarla.',!ok)})}
 async function edScarica(nome,piste){
@@ -7063,7 +7321,7 @@ async function edScarica(nome,piste){
     edAvviso('File “'+file+'.json” pronto.')}
   catch(e){edAvviso('Esportazione annullata o non riuscita.',true)}
 }
-function edEsporta(){edLavora('Preparo il file…',()=>{const t=edPacchetto();if(!t)throw Error('dati non validi');edAvviso('');edScarica(t.nome,[t])})}
+function edEsporta(){edCrea('Preparo il file…',t=>edScarica(t.nome,[t]))}
 async function edImporta(file){
   try{if(file.size>30e6)throw 0;const j=JSON.parse(await file.text());if(j.tipo!=='sbandata-piste'||!Array.isArray(j.piste))throw 0;
     const buone=j.piste.map(edValida).filter(Boolean);if(!buone.length)throw 0;
@@ -7134,7 +7392,7 @@ function edVicinoLinea(s,w,h){ // tratto del percorso sotto il puntatore
     catch(x){edEl('editor').classList.remove('occupato');edAvviso(x.message,true);return}
     edLavora(unisci||F.length>1?'Unisco le mappe…':'Leggo la mappa…',()=>{edAvviso('');
       if(unisci){const chi=p=>p.nome+p.b,gia=new Set(nuovi.map(chi));edCambiaPezzi([...ED.pezzi.filter(p=>!gia.has(chi(p))),...nuovi]);return}
-      ED.punti=[];ED.partenza=null;ED.separa=false;ED.scelte={};ED.comune='asfalto';edUsaMappa(nuovi);edRicalcola();edArchivio('readwrite',{pezzi:nuovi})})};
+      ED.punti=[];ED.partenza=null;ED.separa=false;ED.scelte={};ED.comune='asfalto';ED.vuole={quote:true,sat:true,chiesto:false};edUsaMappa(nuovi);edRicalcola();edArchivio('readwrite',{pezzi:nuovi})})};
   edEl('edImporta').onclick=()=>edEl('edJson').click();
   edEl('edJson').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)edImporta(f)};
   for(const b of document.querySelectorAll('#edLargh button'))b.onclick=()=>{ED.larghezza=+b.dataset.v;edRicalcola()};
