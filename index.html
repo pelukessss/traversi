@@ -2936,7 +2936,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 33'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 34'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -6979,16 +6979,29 @@ function edTornanti(grezza,liscia,ap){
   const w=new Float32Array(n);let c_e=false;for(const b of edBracci(f,ap,26)){if(b.s>170||b.d<4)continue;c_e=true;for(let k=b.i-3;k<=b.j+3;k++)if(ap?k>=0&&k<n:true)w[((k%n)+n)%n]=1}
   if(!c_e)return liscia;let v=w;for(let g=0;g<2;g++){const u=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let k=-5;k<=5;k++)s+=v[ap?Math.max(0,Math.min(n-1,i+k)):((i+k)%n+n)%n];u[i]=s/11}v=u}
   return liscia.map((q,i)=>[q[0]+(f[i][0]-q[0])*v[i],q[1]+(f[i][1]-q[1])*v[i]])}
-// due bracci a meno di 13 m non ci stanno nemmeno stretti: si scostano quanto basta
+// due bracci troppo vicini si allargano quanto basta per una carreggiata di 11 m con le protezioni: la strada vera si deforma solo lì.
+// Fra due punti a distanza s lungo la strada la distanza in linea d'aria non scende sotto quella di un tornante di raggio R
+const ED_STRETTA=33,ED_BRACCI=(ED_STRETTA+18)/3; // mezza carreggiata minima (px) e distanza minima fra i bracci (m)
 function edScosta(p,ap,salta){
-  const LIM=13;for(let it=0;it<80;it++){const B=edBracci(p,ap,LIM-.4,salta).filter(b=>b.d>=4);if(!B.length)break;const c=B.reduce((a,b)=>b.d<a.d?b:a),n=p.length,a=p[c.i%n],b=p[c.j%n],ux=(a[0]-b[0])/(c.d||1),uy=(a[1]-b[1])/(c.d||1),m=(LIM-c.d)/2,q=p.map(v=>[v[0],v[1]]),R=Math.max(3,Math.min(18,(c.j-c.i)/3));
-    for(const [o,s] of [[c.i,1],[c.j,-1]])for(let k=-Math.ceil(R*2);k<=R*2;k++){if(ap&&(o+k<0||o+k>=n))continue;const t=((o+k)%n+n)%n,f=Math.exp(-((k/R)**2))*m*s;q[t][0]+=ux*f;q[t][1]+=uy*f}
-    p=edRicamp(q,3,ap)}
+  const LIM=ED_BRACCI,R=LIM/2;let vicini=edBracci(p,ap,LIM-.1,salta).filter(b=>b.d>=4);if(!vicini.length)return p;
+  let o=p.map(q=>[q[0],q[1]]);
+  for(let giro=0;giro<12;giro++){
+    const n=p.length,I=k=>ap?Math.max(0,Math.min(n-1,k)):((k%n)+n)%n,z=new Float32Array(n);
+    for(const b of vicini){if(b.s<170)for(let k=b.i-8;k<=b.j+8;k++)z[I(k)]=1;else for(const c of [b.i,b.j])for(let k=-14;k<=14;k++)z[I(c+k)]=1}
+    const zone=[];for(let i=0;i<n;i++)if(z[i])zone.push(i);
+    for(let it=0;it<60;it++){
+      const g=new Map(),sx=new Float32Array(n),sy=new Float32Array(n),pe=new Float32Array(n);
+      for(const i of zone){const k=Math.floor(p[i][0]/LIM)+','+Math.floor(p[i][1]/LIM);(g.get(k)||g.set(k,[]).get(k)).push(i)}
+      for(const i of zone){const a=p[i];if(salta(a))continue;for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const j of g.get((Math.floor(a[0]/LIM)+u)+','+(Math.floor(a[1]/LIM)+v))||[]){if(j<=i)continue;const e=j-i,s=(ap?e:Math.min(e,n-e))*3;if(s<9)continue;
+          const d=ED_dist(a,p[j])||.01,m=s<Math.PI*R?2*R*Math.sin(s/(2*R)):LIM;if(d>=m||s>170&&d<4)continue;const f=(m-d)/d,x=(a[0]-p[j][0])*f,y=(a[1]-p[j][1])*f;sx[i]+=x;sy[i]+=y;sx[j]-=x;sy[j]-=y;pe[i]++;pe[j]++}}
+      for(const i of zone)if(pe[i]&&!(ap&&(i<3||i>n-4)))p[i]=[p[i][0]+sx[i]/pe[i]*.45,p[i][1]+sy[i]/pe[i]*.45];
+      const q=p.map(v=>v);for(const i of zone){if(ap&&(i<3||i>n-4))continue;const a=p[I(i-1)],b=p[I(i+1)],c=p[i];q[i]=[c[0]+((a[0]+b[0])/2-c[0])*.3,c[1]+((a[1]+b[1])/2-c[1])*.3]}p=q}
+    p=edRicamp(p,3,ap);vicini=edBracci(p,ap,LIM-.35,salta).filter(b=>b.d>=4);if(!vicini.length)break}
   return p}
 // distanza delle protezioni dal centro (in punti di pista) per ogni punto della linea: prima si stringe il bordo, poi la strada
 function edProtezioni(p,ap,MU,salta){
   const n=p.length,m=new Float32Array(n).fill(MU),I=k=>((k%n)+n)%n;
-  for(const b of edBracci(p,ap,(MU+7)/3,salta)){if(b.d<4)continue;const v=Math.max(29,b.d*3-7);if(b.s<170)for(let k=b.i;k<=b.j;k++)m[I(k)]=Math.min(m[I(k)],v);else for(const o of [b.i,b.j])for(let k=-3;k<=3;k++)if(!ap||o+k>=0&&o+k<n)m[I(o+k)]=Math.min(m[I(o+k)],v)}
+  for(const b of edBracci(p,ap,(MU+7)/3,salta)){if(b.d<4)continue;const v=Math.max(ED_STRETTA+10,b.d*3-7);if(b.s<170)for(let k=b.i;k<=b.j;k++)m[I(k)]=Math.min(m[I(k)],v);else for(const o of [b.i,b.j])for(let k=-3;k<=3;k++)if(!ap||o+k>=0&&o+k<n)m[I(o+k)]=Math.min(m[I(o+k)],v)}
   for(let g=0;g<(ap?1:2);g++){for(let i=ap?1:0;i<n;i++)m[i]=Math.min(m[i],m[I(i-1)]+5);for(let i=n-(ap?2:1);i>=0;i--)m[i]=Math.min(m[i],m[I(i+1)]+5)}
   const tratti=[];for(let i=0;i<n;i++)if(m[i]<MU-.5){let j=i;while(j<n&&m[j]<MU-.5)j++;tratti.push([+(i/n).toFixed(5),+(j/n).toFixed(5),Array.from(m.slice(i,j),Math.round)]);i=j}
   return tratti}
