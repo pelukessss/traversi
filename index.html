@@ -187,7 +187,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 <div><div class="edTit">Larghezza pista</div><div class="edFila" id="edLargh"><button data-v="12">12 m</button><button data-v="15">15 m</button><button data-v="18">18 m</button></div></div>
 <div><div class="edTit">Fondo (tratteggio: non indicato nella mappa)</div><div id="edFondi"></div></div>
 <div><div class="edTit">Rifinitura</div><div id="edRif"></div></div>
-<div><div class="edTit">Controlli</div><div id="edControlli"></div></div>
+<div><div class="edTit">Controlli</div><div id="edControlli"></div><button id="edGiroV" style="margin-top:8px;width:100%">⟳ Giro virtuale</button></div>
 <div id="edMsg" role="status"></div>
 <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button id="edProva">▶ Prova la pista</button>
 <div class="edFila"><button id="edSalva" style="flex:1">Salva</button><button id="edMie" style="flex:1">Le mie piste</button></div>
@@ -495,7 +495,7 @@ try{Object.assign(scelta,JSON.parse(localStorage.getItem('sbandata-scelta')||'{}
 if(scelta.parco!==22){const sposta={coupe:[['coupe',0],['coupe',1],['berl',0],['coupe',2]],rally:[['wrc',0],['wrc',1],['rally',0],['rally',1]]};scelta.garage=scelta.garage.map(g=>{const n=sposta[g[0]]?.[g[3]||0];return n?[n[0],MODELLI[n[0]].motore,MODELLI[n[0]].trazione,n[1]]:g});scelta.parco=22}
 scelta.garage=scelta.garage.map(g=>g[0]==='formula'?['f26','','RWD',[1,3,4,2][g[3]||0]]:g);if(scelta.categoria==='formula')scelta.categoria='f26';
 scelta.garage=scelta.garage.map(([t,,tr,v])=>{if(!MODELLI[t])t='coupe';return[t,MODELLI[t].motore,TRAZIONI[tr]?tr:trazioneVera(t,v),VERSIONI[t][v]?v:0]});
-let records={};try{records=JSON.parse(localStorage.getItem('sbandata-record-v6')||'{}')}catch(e){}
+let records={};try{records=JSON.parse(localStorage.getItem('sbandata-record-v7')||'{}');localStorage.removeItem('sbandata-record-v6')}catch(e){}
 
 /* ---------- pista ---------- */
 /* ---------- incroci chiusi: il bordo segue le due vie fino allo spigolo, la traiettoria resta quella di prima ---------- */
@@ -504,6 +504,7 @@ function trovaSpigoli(out){
   if(!o||pista.autodromo)return;
   const gira=out.map((_,i)=>norm(out[iS(i+9,N)].a-out[iS(i-9,N)].a)),cime=[];
   gira.forEach((v,i)=>{const a=Math.abs(v);if(a<.6)return;for(let k=-16;k<=16;k++){const h=Math.abs(gira[iS(i+k,N)]);if(h>a||h===a&&k<0)return}cime.push(i)});
+  if(pista.largh)for(let i=cime.length-1;i>=0;i--)for(let k=-45;k<=45;k++)if(out[iS(cime[i]+k,N)].str){cime.splice(i,1);break}
   const suVia=(x,y)=>o.strade.some(([w,a])=>{for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if((x-a[i]-t*dx)**2+(y-a[i+1]-t*dy)**2<(w*.32)**2)return true}return false});
   // gomito: la via vera piega in un punto solo, senza raccordo
   const gomito=(x,y)=>o.strade.some(([w,a])=>{const g=i=>i<2||i>a.length-4?0:Math.abs(norm(Math.atan2(a[i+3]-a[i+1],a[i+2]-a[i])-Math.atan2(a[i+1]-a[i-1],a[i]-a[i-2])));
@@ -555,6 +556,9 @@ const nelloSpigolo=(s,x,y,m)=>[0,1].some(g=>{const a=g?s.a1:s.a0,c=Math.cos(a),n
 // posizione rispetto al bordo: negli spigoli conta la via più vicina, non l'arco della traiettoria
 function daBordo(q,x,y){const s=q.ang;if(!s)return null;let m=null;for(const g of [0,1]){const a=g?s.a1:s.a0,c=Math.cos(a),n=Math.sin(a),dx=x-s.x,dy=y-s.y,l=-dx*n+dy*c,t=dx*c+dy*n,v=g?Math.max(0,-t-HALF):Math.max(0,t-HALF);const d=Math.max(Math.abs(l),v?HALF+v:0);if(!m||d<m.d)m={d,l:Math.sign(l||1)*d}}return m}
 function campiona(p,soloForma,aperta=!!pista.sprint){const prima=SPRINT;SPRINT=aperta;try{return campiona_(p,soloForma)}finally{SPRINT=soloForma?prima:aperta}}
+const metaC=q=>q.half||HALF; // mezza carreggiata in quel punto
+function stringi(out){ // tratti stretti: [da, a, distanze delle protezioni]
+  if(!pista.largh)return;const N=out.length;for(const [f0,f1,v] of pista.largh)for(let i=Math.max(0,Math.floor(f0*N));i<=Math.min(N-1,Math.ceil(f1*N));i++){const t=Math.max(0,Math.min(v.length-1,(i/N-f0)/((f1-f0)||1)*(v.length-1))),a=Math.floor(t),m=v[a]+((v[a+1]??v[a])-v[a])*(t-a),q=out[i];if(m>=pista.muro)continue;q.str=true;q.muro=m;q.half=Math.min(HALF,m-10);q.curva=0}}
 function campiona_(p,soloForma){ // Catmull-Rom, punti equidistanti; chiusa, oppure aperta per le sprint
   const fit=[];const n=p.length;
   for(let i=0;i<n-(SPRINT?1:0);i++){const a=p[iS(i-1,n)],b=p[i],c=p[iS(i+1,n)],d=p[iS(i+2,n)];
@@ -577,7 +581,7 @@ function campiona_(p,soloForma){ // Catmull-Rom, punti equidistanti; chiusa, opp
     // mini vie di fuga: un po' di spazio in più dove si frena
     out.forEach((q,i)=>{if(!q.ponte&&!q.curva&&[8,16,24].some(j=>out[iS(i+j,N)].curva))q.muro=pista.osm?pista.muro+8:114});
   }
-  trovaSpigoli(out);
+  stringi(out);trovaSpigoli(out);
   if(pista.autodromo)campionaAutodromo(out);
   if(pista.autodromo?.quota)campionaQuota(out);else if(pista.quota)campionaProfilo(out);
   if(pista.aperta)out.forEach((q,i)=>{ // lato esterno delle curve vicine: +1 o -1
@@ -730,7 +734,7 @@ function fondoCitta(g,rnd){ // strade vere chiuse per la gara: paese a est del f
   griglia(g,rnd);
 }
 // per ogni punto della pista, a sinistra e a destra: c'è il gradino del marciapiede?
-function segnaGradini(c_e){for(const q of S)q.gradino=[-1,1].map(l=>c_e(q,q.x-Math.sin(q.a)*l*(HALF+10),q.y+Math.cos(q.a)*l*(HALF+10)))}
+function segnaGradini(c_e){for(const q of S)q.gradino=[-1,1].map(l=>c_e(q,q.x-Math.sin(q.a)*l*(metaC(q)+10),q.y+Math.cos(q.a)*l*(metaC(q)+10)))}
 // circuiti cittadini: si urta solo ciò che si vede. solidi = segmenti [x1,y1,x2,y2,spessore]; volanti = coni e cartelli
 let folla=[],teliV=[],caseViste=[],faccViste=[];let solidi=[],volanti=[],griglia_s=new Map(),spriteCartello;
 const CELLA=96;
@@ -751,7 +755,7 @@ function riquadriVicini(a,box,C){const m=new Map();a.forEach((q,i)=>{const b=box
 function*passiIndice(){
   griglia_s=new Map();let n=0;
   // la carreggiata non si blocca mai
-  const viS=vicinanze(S,200),libera=(x,y,h)=>!viS(x,y,q=>!((q.x-x)**2+(q.y-y)**2>(HALF+3)**2||Math.abs((q.alt||0)-h)>.5));
+  const viS=vicinanze(S,200),libera=(x,y,h)=>!viS(x,y,q=>!((q.x-x)**2+(q.y-y)**2>(metaC(q)+3)**2||Math.abs((q.alt||0)-h)>.5));
   for(const s of solidi){const [x1,y1,x2,y2,r,h]=s;
     if(++n%60===0)yield;
     if(!libera(x1,y1,h)||!libera(x2,y2,h)||!libera((x1+x2)/2,(y1+y2)/2,h))continue;
@@ -860,7 +864,7 @@ function arredo(g,rnd,suVia,vicino,acqua,tetti_){ // protezioni, pubblico: comun
     &&!divise.some(([,,a,b,c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((e.x-a)*u+(e.y-b)*v)/(u*u+v*v)));return Math.hypot(e.x-a-t*u,e.y-b-t*v)<30});
   for(const s of S.spigoli)bordoPista(s.fuori,-9).filter(e=>e.s===s&&balleOk(s,e)&&Math.hypot(e.x-s.punta(s.fuori*s.m)[0],e.y-s.punta(s.fuori*s.m)[1])<230).forEach((e,k)=>{if(k%3===1)balla(e.x,e.y,e.a)});
   S.forEach((q,i)=>{if(q.curva&&!q.ang&&!q.ponte&&i%3===0&&!inRotonda(...punto(q,q.curva*(q.muro-8)))){const [x,y]=punto(q,q.curva*(q.muro-8));balla(x,y,q.a)}
-    if(i%2===0&&!q.ang)for(const l of [-1,1]){const [x,y]=punto(q,l*(q.muro-14));if(suVia(...punto(q,l*(q.muro+8)),40)&&!q.ponte&&!inRotonda(x,y)&&!S.spigoli.some(s=>Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,HALF+6)))cono(x,y)}});
+    if(i%2===0&&!q.ang&&!q.str)for(const l of [-1,1]){const [x,y]=punto(q,l*(q.muro-14));if(suVia(...punto(q,l*(q.muro+8)),40)&&!q.ponte&&!inRotonda(x,y)&&!S.spigoli.some(s=>Math.abs(x-s.x)<420&&Math.abs(y-s.y)<420&&nelloSpigolo(s,x,y,HALF+6)))cono(x,y)}});
   // pubblico assiepato dietro le protezioni
   const colori=['#e8483f','#ffc531','#3fc1e8','#f4f6f8','#b07cff','#2c3440','#54c06a'];
   S.forEach((q,i)=>{if(q.ponte||q.coperto&&pista.geo||!(q.paese?i%2===0:q.curva&&i%3===0))return;for(const l of [-1,1])if(rnd()<.55)for(let k=0;k<4;k++){const [x,y]=punto(q.ang?{x:q.X,y:q.Y,a:q.A}:q,l*(q.muro+((SPRINT?basi().some(b=>Math.abs(i-b)<40):i<40||i>S.length-38)?21:12)+rnd()*30));
@@ -1066,16 +1070,17 @@ function celPrepara(){
   const suStrade=(x,y,d)=>strade.some(([w,a],n)=>{const b=boxStrade[n],m=w/2+d+1;if(x<b[0]-m||x>b[2]+m||y<b[1]-m||y>b[3]+m)return false;for(let i=0;i<a.length-2;i+=2){const dx=a[i+2]-a[i],dy=a[i+3]-a[i+1],t=Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[i]-t*dx,y-a[i+1]-t*dy)<w/2+d)return true}return false});
   // tracciato a tratti, con il loro ingombro, per disegnare solo quelli vicini
   const tratti=[];for(let i=0;i<N;i+=16){const a=[],p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(i+k,N)];a.push(q.x,q.y);if(q.ang)a.push(q.X,q.Y);if(q.alt>.5||q.ang&&k<16&&S[iS(i+k+1,N)].ang===q.ang&&S[iS(i+k-1,N)].ang===q.ang){su=false;continue}su?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y);su=true}tratti.push({i,a,p,b:scatola(a,160)})}
+  if(pista.largh)for(const t of tratti){const v=[];for(let k=0;k<16;k++){const q=S[iS(t.i+k,N)],u=S[iS(t.i+k+1,N)],p=new Path2D();p.moveTo(q.x,q.y);p.lineTo(u.x,u.y);v.push([p,q.half||u.half?u.muro<q.muro?u:q:q,q.alt>.5])}if(v.some(e=>e[1].str))t.str=v}
   const lato=(q,l)=>[q.x-Math.sin(q.a)*l,q.y+Math.cos(q.a)*l];
   for(const t of tratti){t.bordi=[];
-    for(const s of [-1,1]){const p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(t.i+k,N)],c=lato(q,s*(HALF-3));if(q.t!=='asfalto'||q.ang||!q.ponte&&suStrade(...lato(q,s*(HALF+2)),4)||inRotonda(...c)){su=false;continue}su?p.lineTo(...c):p.moveTo(...c);su=true}t.bordi.push(p)}}
+    for(const s of [-1,1]){const p=new Path2D();let su=false;for(let k=0;k<=16;k++){const q=S[iS(t.i+k,N)],c=lato(q,s*(metaC(q)-3));if(q.t!=='asfalto'||q.ang||!q.ponte&&suStrade(...lato(q,s*(metaC(q)+2)),4)||inRotonda(...c)){su=false;continue}su?p.lineTo(...c):p.moveTo(...c);su=true}t.bordi.push(p)}}
   const spigoli=S.spigoli.map(s=>{const p=new Path2D(),b=new Path2D(),righe=[];p.moveTo(...s.P);p.lineTo(s.x,s.y);p.lineTo(...s.Q);
     for(const l of [-1,1]){let su=false,pz=[];const righeB=[],m=HALF-3;for(const g of [0,1]){const a=g?s.a1:s.a0,c=Math.cos(a),n=Math.sin(a),[mx,my]=s.punta(l*m),e=[(g?s.Q:s.P)[0]-n*l*m+(g?c:-c)*13,(g?s.Q:s.P)[1]+c*l*m+(g?n:-n)*13],D=Math.hypot(mx-e[0],my-e[1]),k=Math.max(1,Math.round(D/6));for(let j=0;j<=k;j++){const t=g?1-j/k:j/k,x=e[0]+(mx-e[0])*t,y=e[1]+(my-e[1])*t;if(suStrade(x-n*l*5,y+c*l*5,4)){su=false;if(pz.length)righeB.push(pz);pz=[];continue}pz.push([x,y])}}if(pz.length)righeB.push(pz);for(const z of righeB)if(z.length>12)z.forEach((v,i)=>i?b.lineTo(...v):b.moveTo(...v));
       for(const g of [0,1]){const a=g?s.a1:s.a0,c=Math.cos(a),n=Math.sin(a),B=g?s.Q:s.P,L=(g?s.u:s.t)+s.m*2;for(let r=0;r<L;r+=5){const x=B[0]+(g?-c:c)*r,y=B[1]+(g?-n:n)*r;let da=null,a_=null;for(let d=HALF+5;d<=s.m+2;d+=2){const X=x-n*l*d,Y=y+c*l*d;if(versoSpigolo(s,g,X,Y)){da=da||[X,Y];a_=[X,Y]}}if(da&&a_)righe.push([...da,...a_])}}}
     return{s,p,b,righe,q:[s.x-420,s.y-420,s.x+420,s.y+420]}});
-  const zebre=[];for(const [x,y] of o.strisce){let k=0;S.forEach((q,j)=>{if(Math.hypot(q.x-x,q.y-y)<Math.hypot(S[k].x-x,S[k].y-y))k=j});if((SPRINT?basi().every(b=>Math.abs(k-b)>30):Math.min(k,N-k)>30)&&S[k].t==='asfalto')zebre.push(S[k])}
+  const zebre=[];for(const [x,y] of o.strisce){let k=0;S.forEach((q,j)=>{if(Math.hypot(q.x-x,q.y-y)<Math.hypot(S[k].x-x,S[k].y-y))k=j});if((SPRINT?basi().every(b=>Math.abs(k-b)>30):Math.min(k,N-k)>30)&&S[k].t==='asfalto'&&!S[k].str)zebre.push(S[k])}
   // tratti con un fondo diverso dall'asfalto
-  const fondi=[];for(const t of tratti){let k=0;while(k<16){const q=S[iS(t.i+k,N)];if(q.t==='asfalto'){k++;continue}const a=[q.x,q.y];let j=k;while(j<16&&S[iS(t.i+j,N)].t===q.t){j++;const u=S[iS(t.i+j,N)];a.push(u.x,u.y)}fondi.push({t:q.t,m:q.muro,p:linea(a),b:scatola(a,160)});k=j}}
+  const fondi=[];for(const t of tratti){let k=0;while(k<16){const q=S[iS(t.i+k,N)];if(q.t==='asfalto'){k++;continue}const a=[q.x,q.y];let j=k;while(j<16&&S[iS(t.i+j,N)].t===q.t){j++;const u=S[iS(t.i+j,N)];a.push(u.x,u.y)}let m=q.muro,h=HALF;if(q.str||S[iS(t.i+j,N)].str)for(let e=k;e<=j;e++){const u=S[iS(t.i+e,N)];m=Math.min(m,u.muro);h=Math.min(h,metaC(u))}fondi.push({t:q.t,m,h,p:linea(a),b:scatola(a,160)});k=j}}
   // grana dell'asfalto e ciuffi d'erba: mattonelle ripetute, disegnate alla scala dello schermo
   celMondo={fondi,strade:strade.map(([w,a])=>({w,p:linea(a),b:scatola(a,w/2+20)})),aree:o.aree.map(([k,a])=>({k,p:linea(a),b:scatola(a,4)})),fiume:o.fiume.map(f=>({p:linea(f),b:scatola(f,110)})),spigoli,tratti,zebre,pat:null,auto_:pista.autodromo?celAutodromo():null,quote:pista.autodromo?.quota?campoQuote():pista.dem?campoRilievo(pista.dem):null,sat:pista.sat?telaSatellite(pista.sat):null,canali:(o.canali||[]).map(([w,a])=>({w,p:linea(a),b:scatola(a,w)})),deck:rifDeck(linea,scatola)};
 }
@@ -1125,20 +1130,21 @@ function*celPassi(g,x0,y0,x1,y1){ // si può interrompere a ogni yield e riprend
   const strade=M.strade.filter(s=>tocca(s.b)),tratti=M.tratti.filter(t=>tocca(t.b)),ang=M.spigoli.filter(e=>tocca(e.q)),netto=fn=>{g.lineJoin='miter';g.miterLimit=6;for(const e of ang)fn(e);g.lineJoin='round'};
   const vie=()=>{for(const s of strade){via(s.p,s.w+15,'#8d897f');via(s.p,s.w+12,'#c6c1b4')}for(const s of strade)via(s.p,s.w+1.6,'#77746d');for(const s of strade)via(s.p,s.w,asf);for(const s of strade)if(s.w>60)via(s.p,2.2,'#d6d3c8',[18,26])};
   vie();yield;
+  const nastro=(t,f,c)=>{if(!t.str)return via(t.p,f(S[t.i]),c);for(const [p,q,su] of t.str)if(!su)via(p,f(q),c)}; // dove la strada si stringe, pezzo per pezzo
   // marciapiede di autobloccanti lungo la pista
-  for(const t of tratti)via(t.p,S[t.i].muro*2+19,'#8d897f');netto(e=>via(e.p,e.s.m*2+19,'#8d897f'));for(const t of tratti)via(t.p,S[t.i].muro*2+16,'#bbb6aa');netto(e=>via(e.p,e.s.m*2+16,'#bbb6aa'));
-  for(const t of tratti)via(t.p,S[t.i].muro*2,'#aaa59a');netto(e=>via(e.p,e.s.m*2,'#aaa59a'));
+  for(const t of tratti)nastro(t,q=>q.muro*2+(q.str?12:19),'#8d897f');netto(e=>via(e.p,e.s.m*2+19,'#8d897f'));for(const t of tratti)nastro(t,q=>q.muro*2+(q.str?9:16),'#bbb6aa');netto(e=>via(e.p,e.s.m*2+16,'#bbb6aa'));
+  for(const t of tratti)nastro(t,q=>q.muro*2,'#aaa59a');netto(e=>via(e.p,e.s.m*2,'#aaa59a'));
   for(const f of tratt)via(f.p,f.m*2+19,'#6f6a55');for(const f of tratt)via(f.p,f.m*2+16,erba); // fuori dall'asfalto il bordo è erba
   yield;g.lineCap='butt';for(const t of tratti)for(let k=0;k<16;k++){const q=S[iS(t.i+k,N)],c=Math.cos(q.a),n=Math.sin(q.a);if(q.t!=='asfalto'||q.ang)continue;
-    for(let j=0;j<2;j++){const av=j*5,m=q.muro;for(const s of [-1,1])cLine(g,q.x+c*av-n*s*(HALF+5),q.y+n*av+c*s*(HALF+5),q.x+c*av-n*s*(m+(j?-2:2)),q.y+n*av+c*s*(m+(j?-2:2)),'#8f8a8070',.7)}}
+    for(let j=0;j<2;j++){const av=j*5,m=q.muro;for(const s of [-1,1])cLine(g,q.x+c*av-n*s*(metaC(q)+5),q.y+n*av+c*s*(metaC(q)+5),q.x+c*av-n*s*(m+(j?-2:2)),q.y+n*av+c*s*(m+(j?-2:2)),'#8f8a8070',.7)}}
   for(const e of ang)for(const r of e.righe)cLine(g,...r,'#8f8a8070',.7);
   yield;g.lineCap='round';
   vie();yield;
   for(const [x,y] of o.rotonde)if(tocca([x-180,y-180,x+180,y+180])){cDisco(g,x,y,168,'#8d897f');cDisco(g,x,y,166,'#c6c1b4');cDisco(g,x,y,156,asf)}
   for(const d of M.deck)if(tocca(d.b)){g.lineCap='butt';g.save();g.translate(9,12);via(d.p,pista.muro*2+18,'#12182448');g.restore();via(d.p,pista.muro*2+19,'#6f6b62');via(d.p,pista.muro*2+15,'#bdb8aa');via(d.p,HALF*2+8,'#a9a498');g.lineCap='round'}
   yield; // carreggiata della gara
-  for(const t of tratti)via(t.p,HALF*2,asf);netto(e=>via(e.p,HALF*2,asf));
-  for(const f of tratt)via(f.p,HALF*2+3,celMix(CEL_FONDI[f.t],-.25));for(const f of tratt)via(f.p,HALF*2,grane[f.t]);
+  for(const t of tratti)nastro(t,q=>metaC(q)*2,asf);netto(e=>via(e.p,HALF*2,asf));
+  for(const f of tratt)via(f.p,f.h*2+3,celMix(CEL_FONDI[f.t],-.25));for(const f of tratt)via(f.p,f.h*2,grane[f.t]);
   if(M.quote)ombraPendenza(g,tratti,x0,y0,x1,y1);
   g.lineCap='butt';for(const t of tratti)
   yield;for(const e of ang){via(e.b,1.6,'#c9c7be');g.lineCap='butt'}for(const t of tratti){for(const b of t.bordi)via(b,1.6,'#c9c7be');
@@ -2032,7 +2038,7 @@ function ombraPendenza(g,tratti,x0,y0,x1,y1){
   const o=ombraT.getContext('2d',{willReadFrequently:true}),l=HALF-1.5;o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,w,h);o.setTransform(s,0,0,s,-x0*s,-y0*s);
   const P=(q,k,d)=>[q.x-Math.sin(q.a)*k+Math.cos(q.a)*d,q.y+Math.cos(q.a)*k+Math.sin(q.a)*d];
   for(const t of vivi)for(let k=0;k<16;k++){const q=S[iS(t.i+k,N)],u=S[iS(t.i+k+1,N)];if(q.alt>.5)continue;const m=(q.om+u.om)/2,a=Math.min(.34,Math.abs(m)*1.9),c=Math.round(127.5*(m<0?1-a*.87:1+a*.5));
-    o.fillStyle=`rgb(${c},${c},${c})`;o.beginPath();o.moveTo(...P(q,-l,-.6));o.lineTo(...P(u,-l,1.6));o.lineTo(...P(u,l,1.6));o.lineTo(...P(q,l,-.6));o.closePath();o.fill()}
+    o.fillStyle=`rgb(${c},${c},${c})`;const L=l+metaC(q)-HALF,M=l+metaC(u)-HALF;o.beginPath();o.moveTo(...P(q,-L,-.6));o.lineTo(...P(u,-M,1.6));o.lineTo(...P(u,M,1.6));o.lineTo(...P(q,L,-.6));o.closePath();o.fill()}
   g.save();g.globalCompositeOperation='hard-light';g.imageSmoothingEnabled=false;g.drawImage(ombraT,x0,y0,w/s,h/s);g.restore();
 }
 function sbocchi_(){const D=pista.mc||pista.f1;if(!D||!D.sbocchi)return[];return D.sboc||(D.sboc=D.sbocchi.map(([w,a])=>({w,a,p:mcPath(a,false),b:svScat(a,w)})))}
@@ -2272,14 +2278,14 @@ function preparaPista(i){ // tutto in un colpo (o quel che manca di un lavoro gi
   if(i===preparata){lavoro=null;camx=W/2;camy=H/2;segni=new Map(),fumo=[];return}
   const g=lavoro&&lavoro.i===i?lavoro.g:passiPista(i);lavoro=null;while(!g.next().done);
 }
-function*passiPista(i){
+function*passiPista(i,soloStrada){
   preparata=-1;
   f1Attiva(PISTE[i]);pista=PISTE[i];SPRINT=!!pista.sprint;HALF=pista.half||45;W=pista.w;H=pista.h;camx=W/2;camy=H/2;S=campiona(pista.p);if(pista.osm&&!pista.autodromo)spostaCase(S);rifPonti();preparaPonti();const intero=tela();segni=new Map(),fumo=[];
   if(!!pista.osm)intero.width=intero.height=1;
   const g=intero.getContext('2d');g.fillStyle=pista.terra;g.fillRect(0,0,W,H);
   let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
   solidi=[];volanti=[];isole=[];folla=[];teliV=[];caseViste=[];faccViste=[];palazziVisti=[];
-  if(pista.aperta||pista.citta){yield;REC=!!pista.osm?[]:null;(pista.autodromo?fondoAutodromo:pista.osm?fondoOSM:pista.citta?fondoCitta:fondoAperto)(g,rnd);const cose=REC;REC=null;yield;if(cose){ordinaPubblico(cose);yield}yield*passiIndice();yield;if(cose)sfondo=yield*passiSfondo(cose);else sfondo=spezza(intero);yield;yield*passiLuci(cose);yield;preparaAli(cose);preparata=i;return}
+  if(pista.aperta||pista.citta){yield;REC=!!pista.osm?[]:null;(pista.autodromo?fondoAutodromo:pista.osm?fondoOSM:pista.citta?fondoCitta:fondoAperto)(g,rnd);const cose=REC;REC=null;yield;if(cose){ordinaPubblico(cose);yield}yield*passiIndice();if(soloStrada)return;yield;if(cose)sfondo=yield*passiSfondo(cose);else sfondo=spezza(intero);yield;yield*passiLuci(cose);yield;preparaAli(cose);preparata=i;return}
   for(let k=0;k<2600;k++){g.fillStyle=k%2?'#ffffff12':'#00000016';g.fillRect(rnd()*W,rnd()*H,3+rnd()*5,3)}
   const tr=(w,c,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin='round';g.setLineDash(dash||[]);g.beginPath();S.forEach((q,j)=>j?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.stroke();g.setLineDash([])};
   tr(MURO*2+22,'#14202b');tr(MURO*2+14,'#eef3f6');tr(MURO*2+14,'#e8483f',[24,24]);tr(MURO*2,TERRENI[pista.fuoriT].col);
@@ -2415,6 +2421,8 @@ function doti(o){
 const viscido=(o,t,ad,coperto)=>t==='neve'||t==='ghiaccio'||mq.s&&!coperto?Math.max(0,Math.min(1,(.66-ad)/.34)):coperto?0:mq.g<=1?mescola(0,ACQUA[0],mq.g):mescola(ACQUA[0],ACQUA[1],fra01(mq.g-1)); // con l'acqua a terra: pioggia, temporale
 const ACQUA=[.2,.5];
 const PATTINA={RWD:.62,FWD:.5,'4WD':.3};
+// scatto pieno da fermi, sempre più fatica vicino alla punta; le auto lente sono frenate meno di quelle potenti
+const allungo=(s,q)=>.6*Math.pow(s,.65)*(1-.55*Math.max(0,q)**2);
 function dinamicaArcade(c,u,dt,fuori){
   const o=c.sc,d=doti(o),gdt=dt*TS; // le costanti sono per secondo di gioco
   const sup=c.ad??pista.aderenza,attr=c.attr??1,fx=Math.cos(c.a),fy=Math.sin(c.a);
@@ -2427,7 +2435,7 @@ function dinamicaArcade(c,u,dt,fuori){
   const q=Math.max(0,Math.min(.9,lungo/punta))*20,i=Math.floor(q),spunto=d.spunto[i]+((d.spunto[i+1]??d.spunto[i])-d.spunto[i])*(q-i);
   const sc_=viscido(o,c.terreno,sup,S[c.idx]?.coperto),presa=Math.min(o.slitta?.[c.terreno]??1,1-PATTINA[o.trazione]*(SCARPE.has(o.modello)?.7:1)*sc_),slitta=u.gas&&lungo>=0?u.gas*(1-presa)*Math.max(.35,1-lungo/70):0; // ruote che pattinano
   if(o.reale&&u.gas&&lungo>=-.5)lungo+=(u.gas*(1-(1-presa)*.8)*(.6+.4*sup)*accReale(o,lungo,c.scia)-(1-u.gas)*base*attr*Math.max(0,lungo)-(attr-1)*.12*Math.max(0,lungo))*dt;
-  else if(u.gas&&lungo<punta)lungo+=(u.gas*(1-(1-presa)*.8)*base*spunto*(punta-lungo)-(1-u.gas)*base*attr*Math.max(0,lungo))*dt;
+  else if(u.gas&&lungo<punta)lungo+=(u.gas*(1-(1-presa)*.8)*base*allungo(spunto,lungo/punta)*(punta-lungo)-(1-u.gas)*base*attr*Math.max(0,lungo))*dt;
   else lungo-=base*attr*(u.gas?lungo-punta:lungo)*dt;
   if(u.freno){
     if(lungo>0)lungo=Math.max(0,lungo-u.freno*punta*.55*d.freno*aero(o,lungo)*(.25+.75*sup)*(1-.4*sc_)/TS*dt);
@@ -2466,7 +2474,7 @@ function cambioVirtuale(c,o,lungo,punta,gas,freno,dt){
 const CAUTO_NEVE=.05;
 function pilotaArcade(c){
   const N=S.length,d=doti(c.sc),v=Math.hypot(c.vx,c.vy);
-  const look=S[iS(c.idx+4+Math.floor(v/7),N)],corsia=c.corsia*(c.scia>.08?.3:1);
+  const look=S[iS(c.idx+4+Math.floor(v/7),N)],corsia=c.corsia*(c.scia>.08?.3:1)*(look.half?Math.max(.3,look.half/HALF*1.4-.4):1);
   const err=norm(Math.atan2(look.y+Math.cos(look.a)*corsia-c.y,look.x-Math.sin(look.a)*corsia-c.x)-c.a);
   const vis=(t,a)=>viscido(c.sc,t,a,false),frena=(a,s_=0)=>d.punta*.55*d.freno*(.25+.75*a)*(1-.4*s_)/TS,sv=viscido(c.sc,c.terreno,c.ad??1,S[c.idx]?.coperto);
   let lim=200;
@@ -2597,15 +2605,15 @@ function saltino(c,q,lato,dt){
   let colpo=0;
   const k=MODELLI[c.sc.modello].rigido; // l'assetto morbido assorbe, quello rigido rimbalza
   if(!c_e)c.sopra=false;
-  else if(!c.sopra&&l>HALF-3){c.sopra=true;colpo=1;}
-  else if(c.sopra&&l<HALF-7){c.sopra=false;colpo=.6}
+  else if(!c.sopra&&l>metaC(q)-3){c.sopra=true;colpo=1;}
+  else if(c.sopra&&l<metaC(q)-7){c.sopra=false;colpo=.6}
   if(colpo&&v>5){const f=Math.min(1,v/35)*colpo;c.durata=c.salto=(.1+.14*f)*(.65+.35*k);c.alto=.3+.7*f;
     if(colpo===1){c.vx*=1-.025*f*k;c.vy*=1-.025*f*k}}
   if(c.salto>0){c.salto-=dt;c.ad*=1-.4*k}
 }
 function passo(c,dt){
   let u=comandi(c);const N=S.length;if(c.castigo>0&&Math.hypot(c.vx,c.vy)>LIMITE)u={...u,gas:0};
-  const q=S[c.idx],bo=daBordo(q,c.x,c.y),fuori=bo?bo.d>HALF+6:Math.hypot(c.x-q.x,c.y-q.y)>HALF+6;
+  const q=S[c.idx],bo=daBordo(q,c.x,c.y),fuori=bo?bo.d>HALF+6:Math.hypot(c.x-q.x,c.y-q.y)>metaC(q)+6;
   const lato=bo?bo.l:-(c.x-q.x)*Math.sin(q.a)+(c.y-q.y)*Math.cos(q.a);
   if(pista.autodromo)c.terreno=terrenoAutodromo(c,q,lato);else{c.terreno=fuori?(pista.citta?(pista.osm?q.t:q.paese?'asfalto':Math.abs(lato)>HALF+20?'fango':'erba'):q.sabbia&&lato*q.sabbia>HALF+14?'sabbia':pista.fuoriT):q.t;if(pista.osm&&(bo?bo.d:Math.hypot(c.x-q.x,c.y-q.y))>q.muro+6&&!inRotonda(c.x,c.y,160)&&!suStrada(c.x,c.y))c.terreno='erba'}
   if(pista.autodromo)controllaVariante(c,lato,dt);
@@ -2703,7 +2711,7 @@ function aggiorna(dt){
 }
 const ftm=t=>t==null?'–':Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 const chiave=()=>(P=>['neve','ghiaccio'].includes(P.base)||(P.zone||[]).some(z=>z[2]==='neve'||z[2]==='ghiaccio')||(stato!=='menu'?gruppoDi(meteo):gruppoDi(scelta.meteo==='caso'?'sereno':meteoPer(P,scelta.meteo)))===GRUPPI_M[1]?'2 ':'')(PISTE[scelta.pista])+PISTE[scelta.pista].nome+(PISTE[scelta.pista].custom?'#'+PISTE[scelta.pista].w+'x'+PISTE[scelta.pista].h+'x'+PISTE[scelta.pista].half:'')+' arcade'+(m=>(stato!=='menu'?dina:scelta.dinamico)?gruppoDi(m)===GRUPPI_M[1]?' dinamico neve':' dinamico':m==='sereno'?'':' '+m)(stato!=='menu'?meteo:scelta.meteo==='caso'?'sereno':meteoPer(PISTE[scelta.pista],scelta.meteo));
-function salvaRecord(t){if(!records[chiave()]||t<records[chiave()]){records[chiave()]=t;try{localStorage.setItem('sbandata-record-v6',JSON.stringify(records))}catch(e){}}}
+function salvaRecord(t){if(!records[chiave()]||t<records[chiave()]){records[chiave()]=t;try{localStorage.setItem('sbandata-record-v7',JSON.stringify(records))}catch(e){}}}
 const classifica=()=>[...auto].sort((a,b)=>(a.fine??1e9)-(b.fine??1e9)||b.prog-a.prog);
 function fineGara(){
   stato='fine';const c=classifica(),vinc=c[0],gara=inCamp&&camp;
@@ -2778,8 +2786,8 @@ function mostraMenu(){
 function prestazioni(g,ader=1){ // accelerazione e velocità massima misurate con lo stesso modello di guida
   const c={sc:scheda(...g),x:0,y:0,a:0,vx:0,vy:0,r:0,sterzo:0,marcia:0,rpm:900,cambio:0,ax:0,scia:0,pattina:0,beta:0,umano:true};
   const prima=pista;pista={...PISTE[0],aderenza:ader};let t=0,t100=null,t150=null;
-  while(t<(c.sc.reale?150:30)){dinamica(c,{gas:1,freno:0,st:0,mano:0},1/100,false);t+=.01;if(t100==null&&c.vx*3.6>=100)t100=t;if(t150==null&&c.vx*3.6>=150)t150=t}
-  pista=prima;return{t100,t150,vmax:c.vx*3.6};
+  while(t<150&&(c.sc.reale||t150==null)){dinamica(c,{gas:1,freno:0,st:0,mano:0},1/100,false);t+=.01;if(t100==null&&c.vx*3.6>=100)t100=t;if(t150==null&&c.vx*3.6>=150)t150=t}
+  pista=prima;return{t100,t150,vmax:c.sc.reale?c.vx*3.6:doti(c.sc).punta*3.6};
 }
 /* ---------- menu: pagina iniziale e schermate ---------- */
 const TIPI_AUTO=['citta','hotm','coupe','coupem','supercar','superm','rally','wrc','berlr','berl','muscle','gt','f26','speciali'];
@@ -2921,7 +2929,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 30'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 32'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -3100,7 +3108,7 @@ function prestazioniAuto(g){
   const o=scheda(...g),p=prestazioni(g),d=doti(o),ac=arcade()&&!o.reale,scatto=ac?(p.t150?p.t150/TS:30):(p.t100||30);
   const barre=(x,min,max)=>{const n=Math.round(1+9*Math.max(0,Math.min(1,(x-min)/(max-min))));return[h('span',{style:'color:var(--giallo);letter-spacing:1px'},'▮'.repeat(n)),h('span',{style:'opacity:.3;letter-spacing:1px'},'▮'.repeat(10-n))]};
   const voci=[['Velocità',p.vmax,150,330,Math.round(p.vmax)+' km/h'],
-    ['Accelerazione',-scatto,ac?-8:o.reale?-18:-11,ac?-1.5:-3,(ac?'0-150 in ':'0-100 in ')+scatto.toFixed(1)+' s'],
+    ['Accelerazione',-scatto,ac?-13:o.reale?-18:-11,ac?-2.5:-3,(ac?'0-150 in ':'0-100 in ')+scatto.toFixed(1)+' s'],
     ['Agilità',ac?d.gira*Math.sqrt(d.risposta/13):1e7/(o.I*o.passo),ac?1.3:900,ac?3.6:2900,''],
     ['Peso',o.massa,750,2000,'']];
   return h('div',{class:'sotto'},o.reale&&h('span',{class:'schedaTit'},'Prestazioni reali di questo modello. Solo per i piloti veri'),
@@ -4572,7 +4580,7 @@ emilia(c){const c_=c||'#e6b80f',S=berlina(c_,{W:116,r:-139,f:141,rl:92,rw:36,ck:
   for(const s of [-1,1])F(P(`M-186 ${s*24} Q-190 ${s*54} -182 ${s*86} L-202 ${s*90} Q-210 ${s*56} -206 ${s*26} Z`),NH,'#4a4f57',2)}
 });
 return(mod,col,L,s,ali=0)=>{ // s = punti schermo per pixel di pista; ali = 1 con le ali aperte
-  const nuova=HATCH[col.split('#')[0]]?col.split('#')[0]:'',[f,lunga_,base]=forme[mod],lunga=nuova?LUNGHE[nuova]*15.233333:lunga_,colore=col==='livrea'||col===CEL_TINTE[mod]?base:col,k=L/lunga,p=Math.round(k*s*2*200)/200,chiave=mod+colore+p+(ali?'ali':'');
+  const nuova=HATCH[col.split('#')[0]]?col.split('#')[0]:'',[f,lunga_,base]=forme[mod],lunga=nuova?LUNGHE[nuova]*15.233333:lunga_,colore=col==='livrea'||col===CEL_TINTE[mod]?base:col,k=L/lunga,p=Math.max(.01,Math.round(k*s*2*200)/200),chiave=mod+colore+p+(ali?'ali':'');
   let v=cache.get(chiave);if(v)return v;
   const c=document.createElement('canvas');c.width=Math.ceil(540*p);c.height=Math.ceil(300*p);g=c.getContext('2d');
   g.translate(c.width/2,c.height/2);g.scale(p,p);ALI26=ali;(HATCH[col.split('#')[0]]?c=>{ATT=1;try{HATCH[col.split('#')[0]](col.includes('#')?col.slice(col.indexOf('#')):'');ATT=0;SC=null;for(const m of SPECCHI)specchio(...m)}finally{ATT=0;SC=null;SPECCHI=[]}}:F26[col]?F26[col]:col.startsWith('formentera')?formentera:col.startsWith('piuma')?piuma:col==='caspita'?caspita:col==='p959'?p959:col==='centodieci'?centodieci:col==='su7'?su7:col==='taycan'?taycan:col==='etron'?etron:col==='charger'?charger:col==='camallo'?camallo:col==='torino'?torino:col==='rx7'?rx7:col==='m3'?m3:col==='supra'?supra:col==='ralletto'?ralletto:col==='sax'?sax:col==='unoturbo'?unoturbo:col==='escort'?escort:col==='celica'?celica:col==='livrea2'?impresa:col==='livrea'?rally:f)(colore);
@@ -4648,14 +4656,14 @@ function preparaMeteo(){ // pozzanghere e strade a tratti, una volta per pista
   if((mq.n||dina)&&!ban)banchi();
   if(vieM&&vieM.pista===S)return;
   const N=S.length;pozze=[];vieM=[];vieM.pista=S;vieM.solchi=[];
-  for(let i=0;i<N;i+=5){const raro=cas_(i),q=S[i];if(raro<.56||q.t==='ghiaccio'||q.t==='neve'||q.coperto||q.sospeso)continue;const l=(cas_(i+.3)*2-1)*(HALF-10),r=6+cas_(i+.7)*11;pozze.push({x:q.x-Math.sin(q.a)*l,y:q.y+Math.cos(q.a)*l,r,a:q.a+(cas_(i+.9)-.5)*.5,n:i,raro})}
+  for(let i=0;i<N;i+=5){const raro=cas_(i),q=S[i];if(raro<.56||q.t==='ghiaccio'||q.t==='neve'||q.coperto||q.sospeso)continue;const l=(cas_(i+.3)*2-1)*(metaC(q)-10),r=6+cas_(i+.7)*11;pozze.push({x:q.x-Math.sin(q.a)*l,y:q.y+Math.cos(q.a)*l,r,a:q.a+(cas_(i+.9)-.5)*.5,n:i,raro})}
   const tratto=(pt,w,lista)=>{const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pt.forEach(([x,y],i)=>{i?p.lineTo(x,y):p.moveTo(x,y);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});const m=w/2+4;lista.push({p,w,b:[x0-m,y0-m,x1+m,y1+m]})};
   if(pista.osm)for(const [w,a] of pista.osm.strade)for(let i=0;i<a.length-2;i+=16){const pt=[];for(let k=i;k<=Math.min(i+16,a.length-2);k+=2)pt.push([a[k],a[k+1]]);tratto(pt,w,vieM)}
   for(const B of pista.ponti||[])if(!B.pista&&B.tipo!=='tunnel')for(let i=0;i<B.p.length-1;i+=8)tratto(B.p.slice(i,i+9),B.strada,vieM);
   if(pista.osm)for(const [x,y] of pista.osm.rotonde||[])tratto([[x,y],[x+.1,y]],312,vieM);
   const f=HALF/45;for(let i=0;i<N;i+=20){const di=l=>{const pt=[];for(let k=i;k<=i+20;k++){const q=S[iS(k,N)],m=l==null?0:f*(l+4*Math.sin(k%N*.09+l));pt.push([q.x-Math.sin(q.a)*m,q.y+Math.cos(q.a)*m])}return pt};
     const pezzi=(l,w,lista)=>{let r=[];const v=di(l);v.forEach((p,k)=>{if(S[iS(i+k,N)].sospeso){if(r.length>1)tratto(r,w,lista);r=[]}else r.push(p)});if(r.length>1)tratto(r,w,lista)}; // la campata non bagna la strada di sotto
-    pezzi(null,HALF*2+(pista.osm?18:0),vieM);for(const l of [-24,-13,-4,7,17,28])pezzi(l,6*f,vieM.solchi)}
+    let st=HALF;for(let k=0;k<=20;k++)st=Math.min(st,metaC(S[iS(i+k,N)]));pezzi(null,st*2+(pista.osm?st<HALF?8:18:0),vieM);for(const l of [-24,-13,-4,7,17,28])if(Math.abs(l)*f<st-6)pezzi(l,6*f,vieM.solchi)}
   pozze.per=new Map(pozze.map(p=>[p.n,p]));
 }
 function pozzaSotto(c){if(!conPozze()||!pozze)return false;const N=S.length;
@@ -4933,7 +4941,7 @@ function vegasFasce(tratti,via){for(const t of tratti)via(t.p,HALF*2+15,['#6b3aa
 function vegasScritte(g,tocca){for(const i of [70,1240,2330,3180]){const q=S[i%S.length];if(!tocca([q.x-90,q.y-90,q.x+90,q.y+90]))continue;g.save();g.translate(q.x,q.y);g.rotate(q.a+Math.PI/2);g.textAlign='center';g.textBaseline='middle';g.font='900 21px sans-serif';g.scale(1,2.1);g.globalAlpha=.82;for(const [s,y,c] of [['LAS',-11.5,'#e9e4f2'],['VEGAS',11.5,'#e05aa6']]){const k=Math.min(1.45,66/g.measureText(s).width);g.save();g.translate(0,y);g.scale(k,1);g.fillStyle=c;g.fillText(s,0,0);g.restore()}g.restore()}}
 const calotta=x=>{cx.beginPath();cx.moveTo(x-7,-1.5);cx.quadraticCurveTo(x-4,-3.6,x,-3.7);cx.lineTo(x+4,-3.3);cx.quadraticCurveTo(x+7.4,-2.4,x+7.4,0);cx.quadraticCurveTo(x+7.4,2.4,x+4,3.3);cx.lineTo(x,3.7);cx.quadraticCurveTo(x-4,3.6,x-7,1.5);cx.closePath()}; // testa del lampione vista da sopra
 function disegnaPali(z,f){ // f: quanto è accesa la lampada (0 = spenta)
-  if(!luci||luci.S!==S)return;if(luci.vegas)vegasSopra(z,f);const A=tipoLuce()==='pista',w=cv.width/2/z+60,h=cv.height/2/z+60,su=Math.min(1,f*2);cx.save();cx.lineCap='round';
+  if(!luci||luci.S!==S)return;const A=tipoLuce()==='pista',w=cv.width/2/z+60,h=cv.height/2/z+60,su=Math.min(1,f*2);cx.save();cx.lineCap='round';
   for(const l of luci.lampioni){if(!l.palo||Math.abs(l.x-camx)>w||Math.abs(l.y-camy)>h)continue;cx.save();cx.translate(l.x,l.y);
     const n=su,tinta=(g,s)=>n<.5?g:s,braccio=l.b||0;
     if(!f){cx.save();cx.translate(5,6);cx.rotate(l.a);cx.strokeStyle=cx.fillStyle=OMBRA;cx.lineWidth=2.6;cx.beginPath();if(A){cx.rect(-3,-9,7,18);cx.fill()}else{cx.moveTo(0,0);cx.lineTo(braccio-4,0);cx.stroke();calotta(braccio);cx.fill()}cx.restore()}
@@ -4946,6 +4954,19 @@ function disegnaPali(z,f){ // f: quanto è accesa la lampada (0 = spenta)
       cFill(cx,[[0,-1.9],[braccio-5,-1.2],[braccio-5,1.2],[0,1.9]],'#10151b');cFill(cx,[[0,-1.1],[braccio-5,-.55],[braccio-5,.55],[0,1.1]],tinta('#7d8892','#38414a'));
       calotta(braccio);cx.fillStyle=tinta('#66717b','#2a323a');cx.fill();cx.strokeStyle='#10151b';cx.lineWidth=1;cx.stroke();
       cRect(cx,braccio-5.2,-.7,10,1.4,tinta('#9aa5ae','#4a5560'),.7);for(const x of [-2.6,-.6,1.4,3.4])for(const s of [-1,1])cLine(cx,braccio+x,s*1.5,braccio+x,s*2.7,tinta('#48525b','#1a2026'),.5)}
+    cx.restore()}
+  cx.restore()}
+// lampade accese: si vedono da sopra, e nella nebbia diventano aloni larghi e morbidi
+function disegnaLampade(z,f){
+  if(!luci||luci.S!==S||luci.vegas)return;const A=tipoLuce()==='pista',w=cv.width/2/z+90,h=cv.height/2/z+90,v=Math.min(1,Math.max(mq.n,mq.b*.8)),col=A?'228,240,255':'255,206,138',al=spAlone(col);
+  cx.save();
+  for(const l of luci.lampioni){if(!l.palo||Math.abs(l.x-camx)>w||Math.abs(l.y-camy)>h)continue;cx.save();cx.translate(l.x,l.y);cx.rotate(l.a);const X=A?7:(l.b||0)+.5;
+    cx.globalCompositeOperation='lighter';
+    if(v>.02){const R=mescola(30,A?74:62,v);cx.globalAlpha=.42*f*v;cx.drawImage(al,X-R,-R,R*2,R*2)}
+    const r=A?20:19;cx.globalAlpha=f*(1-.45*v)*.8;cx.drawImage(al,X-r,-r,r*2,r*2);
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=f*(1-.4*v);
+    if(A){cx.fillStyle='#f6faff';for(const y of [-7.8,-1.8,4.2]){cx.beginPath();cx.roundRect(4,y,2.2,3.6,.8);cx.fill()}}
+    else{calotta(l.b||0);cx.fillStyle='#ffdfa6';cx.fill();cx.fillStyle='#fff6e2';cx.beginPath();cx.ellipse((l.b||0)+.8,0,4.2,1.9,0,0,7);cx.fill()}
     cx.restore()}
   cx.restore()}
 function luceDelGiorno(z){
@@ -4964,9 +4985,10 @@ function luceDelGiorno(z){
       if(!l||!su)continue;
       const [col,,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),R=(ab?640:390)*port;g.globalAlpha=(ab?1:.8)*scuro*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
       g.globalAlpha=.55*scuro;g.drawImage(spAlone('255,60,45'),-L*.5-26,-26,52,52)}
-    if(L_.tetti?.length){g.setTransform(...T);g.globalCompositeOperation='source-over';g.globalAlpha=.86;g.fillStyle=`rgb(${am})`;const a=w/2/z,b=h/2/z;for(const t of L_.tetti)if(t.b[0]<camx+a&&t.b[2]>camx-a&&t.b[1]<camy+b&&t.b[3]>camy-b)g.fill(t.p)}}
+    if(L_.tetti?.length){g.setTransform(...T);g.globalCompositeOperation='source-over';g.globalAlpha=.86*(1-.75*Math.max(mq.n,mq.b));g.fillStyle=`rgb(${am})`;const a=w/2/z,b=h/2/z;for(const t of L_.tetti)if(t.b[0]<camx+a&&t.b[2]>camx-a&&t.b[1]<camy+b&&t.b[3]>camy-b)g.fill(t.p)}}
   {const c=Math.max(0,1-Math.abs(ora-19)/1.5)+.6*Math.max(0,1-Math.abs(ora-6.4)/1.2);if(c>0)strato.tono=strato.tono.map((v,i)=>v+[58,20,22][i]*c)}
-  if(f>0)sopra(()=>{cx.save();for(const n of L_.finestre)if(Math.abs(n.x-camx)<w/2/z+(n.R||30)&&Math.abs(n.y-camy)<h/2/z+(n.R||30)){if(n.solo)continue;if(n.p){cx.fillStyle=n.col;cx.globalAlpha=.075*f;for(const q of n.al)cx.fill(q);cx.globalAlpha=f*n.f;cx.fill(n.p);continue}cx.save();cx.globalAlpha=f*n.f;cx.fillStyle='#ffdc9a';if(n.acc){cx.transform(n.m.ux,n.m.uy,0,1,n.m.x,n.m.y);for(const e of n.acc){cx.fillRect(e.s-1.75,e.v,3.5,e.h);cx.fillStyle='#8a6a3c';cx.fillRect(e.s-.2,e.v,.4,e.h);cx.fillStyle='#ffdc9a'}cx.restore();continue}cx.translate(n.x,n.y);cx.rotate(n.a);cx.fillRect(-.4,-n.w/2,2.2,n.w);cx.restore()}cx.restore();disegnaPali(z,f)});
+  const velate=1-.6*Math.min(1,Math.max(mq.n,mq.b*.8)); // luci delle case viste attraverso nebbia e bufera
+  if(f>0)sopra(()=>{cx.save();for(const n of L_.finestre)if(Math.abs(n.x-camx)<w/2/z+(n.R||30)&&Math.abs(n.y-camy)<h/2/z+(n.R||30)){if(n.solo)continue;if(n.p){cx.fillStyle=n.col;cx.globalAlpha=.075*f*velate;for(const q of n.al)cx.fill(q);cx.globalAlpha=f*n.f*velate;cx.fill(n.p);continue}cx.save();cx.globalAlpha=f*n.f*velate;cx.fillStyle='#ffdc9a';if(n.acc){cx.transform(n.m.ux,n.m.uy,0,1,n.m.x,n.m.y);for(const e of n.acc){cx.fillRect(e.s-1.75,e.v,3.5,e.h);cx.fillStyle='#8a6a3c';cx.fillRect(e.s-.2,e.v,.4,e.h);cx.fillStyle='#ffdc9a'}cx.restore();continue}cx.translate(n.x,n.y);cx.rotate(n.a);cx.fillRect(-.4,-n.w/2,2.2,n.w);cx.restore()}cx.restore();if(luci&&luci.S===S&&luci.vegas)vegasSopra(z,f*velate);disegnaLampade(z,f)});
   if(su)fariSopra();
 }
 
@@ -6933,10 +6955,63 @@ function edLinea(M,P,ap){
   for(let g=0;g<3;g++){p=edRicamp(p,3,ap);const n=p.length,toccati=new Set();
     const q=p.map(([x,y],i)=>{for(const [cx,cy] of rot){const d=Math.hypot(x-cx,y-cy);if(d<R){x=cx+(x-cx)/(d||1)*R;y=cy+(y-cy)/(d||1)*R;for(let k=-8;k<9;k++)toccati.add((i+k+n)%n)}}return[x,y]});
     p=q.map((v,i)=>toccati.has(i)?edMedia(q,i,3,ap):v)}
-  p=edRicamp(p,3,ap);
+  p=edRicamp(p,3,ap);const grezza=p;
   for(let g=0;g<3;g++)p=p.map((v,i)=>edMedia(p,i,4,ap));
-  return edRicamp(p,3,ap);
+  return edRicamp(edTornanti(grezza,p,ap),3,ap);
 }
+/* ---------- editor: tornanti e tratti vicini, carreggiata più stretta solo lì ---------- */
+// coppie di punti vicini in linea d'aria ma lontani lungo la strada: i due bracci di un tornante, o due strade affiancate (linea a passo 3 m)
+function edBracci(p,ap,lim,salta=()=>false){
+  const n=p.length,g=new Map(),K=32,out=[];p.forEach(([x,y],i)=>{const k=Math.floor(x/K)+','+Math.floor(y/K);(g.get(k)||g.set(k,[]).get(k)).push(i)});
+  p.forEach((a,i)=>{for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const j of g.get((Math.floor(a[0]/K)+u)+','+(Math.floor(a[1]/K)+v))||[]){if(j<=i)continue;const giro=!ap&&j-i>n/2,s=(giro?n-j+i:j-i)*3;if(s<15)continue;const d=ED_dist(a,p[j]);
+    if(d<lim&&s>d*1.6&&!salta(a))out.push(giro?{i:j,j:i+n,d,s}:{i,j,d,s})}});
+  return out}
+// nei tornanti la linea resta quella vera della strada: altrove si smussa di più
+function edTornanti(grezza,liscia,ap){
+  const n=grezza.length;let f=grezza;for(let g=0;g<2;g++)f=f.map((_,i)=>edMedia(f,i,1,ap));
+  const w=new Float32Array(n);let c_e=false;for(const b of edBracci(f,ap,26)){if(b.s>170||b.d<4)continue;c_e=true;for(let k=b.i-3;k<=b.j+3;k++)if(ap?k>=0&&k<n:true)w[((k%n)+n)%n]=1}
+  if(!c_e)return liscia;let v=w;for(let g=0;g<2;g++){const u=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let k=-5;k<=5;k++)s+=v[ap?Math.max(0,Math.min(n-1,i+k)):((i+k)%n+n)%n];u[i]=s/11}v=u}
+  return liscia.map((q,i)=>[q[0]+(f[i][0]-q[0])*v[i],q[1]+(f[i][1]-q[1])*v[i]])}
+// due bracci a meno di 13 m non ci stanno nemmeno stretti: si scostano quanto basta
+function edScosta(p,ap,salta){
+  const LIM=13;for(let it=0;it<80;it++){const B=edBracci(p,ap,LIM-.4,salta).filter(b=>b.d>=4);if(!B.length)break;const c=B.reduce((a,b)=>b.d<a.d?b:a),n=p.length,a=p[c.i%n],b=p[c.j%n],ux=(a[0]-b[0])/(c.d||1),uy=(a[1]-b[1])/(c.d||1),m=(LIM-c.d)/2,q=p.map(v=>[v[0],v[1]]),R=Math.max(3,Math.min(18,(c.j-c.i)/3));
+    for(const [o,s] of [[c.i,1],[c.j,-1]])for(let k=-Math.ceil(R*2);k<=R*2;k++){if(ap&&(o+k<0||o+k>=n))continue;const t=((o+k)%n+n)%n,f=Math.exp(-((k/R)**2))*m*s;q[t][0]+=ux*f;q[t][1]+=uy*f}
+    p=edRicamp(q,3,ap)}
+  return p}
+// distanza delle protezioni dal centro (in punti di pista) per ogni punto della linea: prima si stringe il bordo, poi la strada
+function edProtezioni(p,ap,MU,salta){
+  const n=p.length,m=new Float32Array(n).fill(MU),I=k=>((k%n)+n)%n;
+  for(const b of edBracci(p,ap,(MU+7)/3,salta)){if(b.d<4)continue;const v=Math.max(29,b.d*3-7);if(b.s<170)for(let k=b.i;k<=b.j;k++)m[I(k)]=Math.min(m[I(k)],v);else for(const o of [b.i,b.j])for(let k=-3;k<=3;k++)if(!ap||o+k>=0&&o+k<n)m[I(o+k)]=Math.min(m[I(o+k)],v)}
+  for(let g=0;g<(ap?1:2);g++){for(let i=ap?1:0;i<n;i++)m[i]=Math.min(m[i],m[I(i-1)]+5);for(let i=n-(ap?2:1);i>=0;i--)m[i]=Math.min(m[i],m[I(i+1)]+5)}
+  const tratti=[];for(let i=0;i<n;i++)if(m[i]<MU-.5){let j=i;while(j<n&&m[j]<MU-.5)j++;tratti.push([+(i/n).toFixed(5),+(j/n).toFixed(5),Array.from(m.slice(i,j),Math.round)]);i=j}
+  return tratti}
+// punti di controllo: fitti dove la strada gira stretta, radi altrove
+function edNodi(linea,ap){
+  const base=edRicamp(linea,18,ap),l=edRicamp(linea,3,ap),n=l.length,B=edBracci(l,ap,26).filter(b=>b.s<170&&b.d>=4);if(!B.length)return base;
+  const passo=new Uint8Array(n).fill(6),I=k=>ap?Math.max(0,Math.min(n-1,k)):((k%n)+n)%n;for(const b of B)for(let k=b.i-14;k<=b.j+14;k++)passo[I(k)]=Math.min(passo[I(k)],k<b.i-6||k>b.j+6?4:2);
+  const o=[];let i=0;while(i<n-1){o.push(l[i]);let s=passo[i];while(s>2&&passo[I(i+s)]<s-2)s--;i+=s}if(ap)o.push(l[n-1]);else if(ED_dist(o.at(-1),l[0])<6)o.pop();return o}
+/* giro virtuale: due auto guidate dal computer percorrono la pista appena costruita, con le protezioni vere */
+async function edGiroVirtuale(t,avanza){
+  const salva={pista,S,HALF,W,H,SPRINT,solidi,volanti,isole,folla,teliV,caseViste,faccViste,palazziVisti,griglia_s,camx,camy,segni,fumo,auto,arrivati,tempo,conto,stato,umani,luci,mq,preparata,lavoro},n0=PISTE.length,esito={tempi:[],fermi:[],sovrapposti:[],stretti:t.largh?t.largh.length:0};
+  const respira=()=>new Promise(r=>setTimeout(r,0)),rimetti=()=>{({pista,S,HALF,W,H,SPRINT,solidi,volanti,isole,folla,teliV,caseViste,faccViste,palazziVisti,griglia_s,camx,camy,segni,fumo,auto,arrivati,tempo,conto,stato,umani,luci,mq,preparata,lavoro}=salva)};
+  // lo stato del gioco si presta solo durante i calcoli: fra un pezzo e l'altro torna com'era
+  let mio=null;const prendi=()=>{if(mio)({pista,S,HALF,W,H,SPRINT,solidi,volanti,isole,folla,teliV,caseViste,faccViste,palazziVisti,griglia_s,camx,camy,segni,fumo,auto,arrivati,tempo,conto,stato,umani,luci,mq}=mio)},posa=()=>{mio={pista,S,HALF,W,H,SPRINT,solidi,volanti,isole,folla,teliV,caseViste,faccViste,palazziVisti,griglia_s,camx,camy,segni,fumo,auto,arrivati,tempo,conto,stato,umani,luci,mq};rimetti()};
+  try{
+    PISTE.push(edPistaGioco(t));const g=passiPista(n0,true);g.next();posa();PISTE.length=n0;await respira();let t0=performance.now();
+    for(;;){prendi();let r;do r=g.next();while(!r.done&&performance.now()-t0<60);posa();if(r.done)break;await respira();t0=performance.now()}
+    // carreggiate sovrapposte alla stessa quota
+    prendi();{const N=S.length,vi=vicinanze(S,200);for(let i=0;i<N;i+=4){const q=S[i];let o=null;vi(q.x,q.y,(u,j)=>{const e=Math.abs(i-j),s=(SPRINT?e:Math.min(e,N-e))*10,d=Math.hypot(u.x-q.x,u.y-q.y);if(s>90&&s>d*1.8&&d<metaC(q)+metaC(u)+6&&Math.abs((u.alt||0)-(q.alt||0))<.5){o=u;return true}return false});if(o&&!esito.sovrapposti.some(f=>Math.hypot(f.x-q.x,f.y-q.y)<700))esito.sovrapposti.push({x:q.x,y:q.y,km:i*10/PXM/1000})}}posa();await respira();
+    for(const cat of ['muscle','coupe']){
+      prendi();ripristina();mq={...pieno('sereno'),g:0};stato='gara';umani=0;tempo=0;conto=-1;arrivati=[];const i0=SPRINT?S.via-7:iS(-7,S.length),q=S[i0],N=S.length,giri=SPRINT?0:1;
+      const c={versione:0,sc:scheda(cat,MODELLI[cat].motore,trazioneVera(cat,0),0),r:0,sterzo:0,marcia:0,rpm:900,cambio:0,ax:0,scia:0,pattina:0,beta:0,i:0,x:q.x,y:q.y,a:q.a,vx:0,vy:0,idx:i0,prog:SPRINT?i0-S.via:i0-N,giro:0,inizio:0,migliore:null,fine:null,umano:false,corsia:0,passo:.97,bloccato:0,ruote:null};auto=[c];
+      const meta=SPRINT?S.arrivo-S.via:N+20;let k=0,fatto=false;posa();
+      while(!fatto){prendi();const t1=performance.now();while(performance.now()-t1<50){const pr=c.bloccato;c.px=c.x;c.py=c.y;c.pa=c.a;passo(c,DT);muoviVolanti(DT);tempo+=DT;k++;
+            if(pr>2&&c.bloccato===0&&Math.hypot(c.vx,c.vy)<1){const s=S[c.idx];if(!esito.fermi.some(f=>Math.hypot(f.x-s.x,f.y-s.y)<400))esito.fermi.push({x:s.x,y:s.y,km:Math.max(0,c.prog)*10/PXM/1000});for(let j=0;j<14;j++){c.idx=iS(c.idx+1,N);c.prog++}const u=S[c.idx];c.x=u.x;c.y=u.y;c.a=u.a}
+            if(c.prog>=meta||k>120*1500||esito.fermi.length>12){fatto=true;break}}
+        const km=Math.max(0,c.prog)*10/PXM/1000;posa();avanza&&avanza(cat,km);await respira()}
+      esito.tempi.push(k/120)}
+  }finally{PISTE.length=Math.min(PISTE.length,n0);rimetti();f1Attiva(pista)}
+  return esito}
 // tratti troppo vicini tra loro (lim in metri)
 function edConflitti(p,lim,ap){
   const n=p.length,g=new Map(),out=[];
@@ -6966,7 +7041,7 @@ function edTempo(p,ap){
   if(ap)p=p.slice(28,-72);const n=p.length,v=p.map((q,i)=>{if(ap&&(i<4||i>n-5))return i<1?5:68;const a=p[(i-4+n)%n],b=p[(i+4)%n],A=ED_dist(q,b),B=ED_dist(a,b),C=ED_dist(a,q),area=Math.abs((q[0]-a[0])*(b[1]-a[1])-(b[0]-a[0])*(q[1]-a[1]))/2;
     return Math.min(68,Math.sqrt(30*(area<.01?1e5:A*B*C/(4*area))))});
   for(let k=0;k<2;k++){for(let i=0;i<n-(ap?1:0);i++)v[(i+1)%n]=Math.min(v[(i+1)%n],Math.sqrt(v[i]**2+2*11*3));for(let i=n-(ap?2:1);i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[(i+1)%n]**2+2*18*3))}
-  return v.reduce((s,x)=>s+3/x,0);
+  return v.reduce((s,x)=>s+3/x,0)*1.13;
 }
 
 /* costruzione dei dati di pista (stesso formato delle piste fisse) */
@@ -6975,9 +7050,10 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
   const xs=linea.map(a=>a[0]),ys=linea.map(a=>a[1]);
   const X0=Math.floor(Math.min(...xs))-130,X1=Math.ceil(Math.max(...xs))+130,Y0=Math.floor(Math.min(...ys))-130,Y1=Math.ceil(Math.max(...ys))+130;
   const w=(X1-X0)*S_,h=(Y1-Y0)*S_,px=p=>[Math.round((p[0]-X0)*S_),Math.round((p[1]-Y0)*S_)];
-  let p=edRicamp(linea,18,ap);
+  let p=edNodi(linea,ap);
   let s0=0;if(!ap)p.forEach((q,i)=>{if(ED_dist(q,partenza)<ED_dist(p[s0],partenza))s0=i});p=[...p.slice(s0),...p.slice(0,s0)];
   const track=p.map(px),fine=edRicamp(p,2,ap).map(px),zone=edZone(M,segs,p,scelte,comune,ap),str=edStrutture(M,segs,p,ap),mie=new Set(segs.map(q=>M.lati[q.lato].via));fine.forEach((q,i)=>{q.i=i});
+  const incro=edConflitti(edRicamp(p,3,ap),4.5,ap).filter(c=>c.tipo!=='vicini').map(c=>c.p),largh=edProtezioni(edRicamp(p,3,ap),ap,MU,q=>incro.some(c=>ED_dist(c,q)<45)),inStretto=f=>largh.some(l=>f>=l[0]-.002&&f<=l[1]+.002);
   const griglia=new Map();for(const q of fine){const k=Math.floor(q[0]/200)+','+Math.floor(q[1]/200);(griglia.get(k)||griglia.set(k,[]).get(k)).push(q)}
   const vicino=(x,y)=>{let d=1e9,c=null;const i0=Math.floor(x/200),j0=Math.floor(y/200);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++)for(const q of griglia.get(i+','+j)||[]){const e=Math.hypot(q[0]-x,q[1]-y);if(e<d){d=e;c=q}}return[d,c]};
   const tutto=(q,m=150)=>q[0]>-m&&q[0]<w+m&&q[1]>-m&&q[1]<h+m;let dentro=tutto;
@@ -6989,7 +7065,7 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
   const cav=edCavalcavia(M,{fine,griglia,vicino,px,MU,str,mie,ap});
   // vie laterali, interrotte attorno alle rotonde e dove passano sui cavalcavia
   const strade=[],segm=new Map();
-  for(const {id,nd,t} of M.vie){const l=edLargo(t);if(!l||t.junction==='roundabout'||edStrut(t)==='galleria'&&!mie.has(id))continue;const aperta=z=>!rotonde.some(c=>ED_dist(z,c)<150)&&!cav.tagliata(id,z),q=nd.map(i=>px(M.N.get(i)));if(!q.some(z=>dentro(z)))continue;
+  for(const {id,nd,t} of M.vie){const l=edLargo(t);if(!l||t.junction==='roundabout'||edStrut(t)==='galleria'&&!mie.has(id))continue;const aperta=z=>!rotonde.some(c=>ED_dist(z,c)<150)&&!cav.tagliata(id,z)&&!(largh.length&&mie.has(id)&&(([d,c])=>d<MU&&inStretto(c.i/fine.length))(vicino(z[0],z[1]))),q=nd.map(i=>px(M.N.get(i)));if(!q.some(z=>dentro(z)))continue;
     let parte=[q[0]];const parti=[];
     for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],L=ED_dist(a,b),n=Math.max(1,Math.ceil(L/12));let fuoriPrima=aperta(a);
       if(!fuoriPrima&&parte.length===1)parte=[];
@@ -7050,7 +7126,7 @@ function edCostruisci(M,linea,partenza,larghezza,segs,scelte,comune,ap){
         if(vicino(...z)[0]>MU+34){if(incroci.every(c=>ED_dist(z,c)>110))incroci.push([Math.round(z[0]),Math.round(z[1]),+Math.atan2(v[1]-u[1],v[0]-u[0]).toFixed(3),segno==='stop'?1:segno==='give_way'?2:0]);break esce}}}}}
   const strisce=[];
   for(const [i,s] of M.segni)if(s==='crossing'){const [d,c]=vicino(...px(M.N.get(i)));if(d<HA&&strisce.every(z=>ED_dist(c,z)>150))strisce.push([c[0],c[1]])}
-  return{w,h,half:HA,muro:MU,p:track,zone,conti,geo:[M.la,M.lo,X0,Y0],tratti:str.tratti,cavalcavia:cav.ponti,osm:{rotonde,case:case_,aree,fiume,canali,strade,incroci,strisce}};
+  return{w,h,half:HA,muro:MU,p:track,zone,conti,largh,geo:[M.la,M.lo,X0,Y0],tratti:str.tratti,cavalcavia:cav.ponti,osm:{rotonde,case:case_,aree,fiume,canali,strade,incroci,strisce}};
 }
 /* ---------- editor: schermata, piste salvate, esporta e importa ---------- */
 const ED_CHIAVE='sbandata-piste-v1',ED_FISSE=PISTE.length;
@@ -7070,6 +7146,7 @@ function edValida(t){
       piu.cavalcavia=(Array.isArray(t.cavalcavia)?t.cavalcavia:[]).filter(b=>b&&tra(b.w,20,300)&&tra(b.strada,10,b.w)&&coppie(b.p)&&b.p.length>8&&b.p.length<900&&b.p.every(q=>q.length===4)).slice(0,100).map(b=>({w:b.w,strada:b.strada,tipo:'via',p:b.p}));
       if(nums(t.quota)&&t.quota.length>9&&t.quota.length<9000&&t.dem){const d=t.dem;if(tra(d.G,20,5000)&&tra(d.w,2,3000)&&tra(d.h,2,3000)&&num(d.lo)&&num(d.hi)&&b64(d.d)&&atob(d.d).length===d.w*d.h*2){piu.quota=t.quota;piu.dem={G:d.G,w:d.w,h:d.h,lo:d.lo,hi:d.hi,d:d.d}}}
       if(t.sat){const d=t.sat;if(tra(d.G,20,5000)&&tra(d.w,2,4000)&&tra(d.h,2,4000)&&coppie(d.p)&&d.p.length<65&&d.p.every(c=>c.length===3)&&nums(d.m)&&d.m.length===3&&typeof d.d==='string'&&/^(?:[A-Za-z0-9_.-]|\*\d+;)*$/.test(d.d)&&d.d.length<2e5)piu.sat={G:d.G,w:d.w,h:d.h,p:d.p,m:d.m,d:d.d}}}
+    if(Array.isArray(t.largh)&&t.largh.length&&t.largh.length<400&&t.largh.every(l=>Array.isArray(l)&&tra(l[0],0,1)&&tra(l[1],l[0],1)&&nums(l[2])&&l[2].length&&l[2].length<8000&&l[2].every(m=>m>=24&&m<=130)))piu.largh=t.largh.map(l=>[l[0],l[1],l[2]]);
     const canali=(Array.isArray(o.canali)?o.canali:[]).filter(c=>Array.isArray(c)&&tra(c[0],2,400)&&nums(c[1])).map(c=>[c[0],c[1]]);
     const punti=coppie(t.punti)?t.punti:[];
     const zone=Array.isArray(t.zone)?t.zone.filter(z=>Array.isArray(z)&&num(z[0])&&num(z[1])&&ED_FONDI.includes(z[2])).map(z=>[z[0],z[1],z[2]]):[];
@@ -7080,7 +7157,7 @@ function edValida(t){
   }catch(e){return null}
 }
 const edPistaGioco=t=>({nome:t.nome,cat:'Creata con l’editor, '+(t.km?t.km.toFixed(1).replace('.',',')+' km. ':'')+'Vie vere da © contributori di OpenStreetMap',
-  w:t.w,h:t.h,half:t.half,muro:t.muro,citta:true,custom:true,tipo:t.tipo,sprint:t.tipo==='sprint',terra:'#7f9462',base:'asfalto',fuoriT:'asfalto',zone:t.zone||[],fondi:[...new Set(['asfalto',...(t.zone||[]).map(z=>z[2])])],aderenza:1,p:t.p,osm:t.osm,...(t.geo?{geo:t.geo,tratti:t.tratti,cavalcavia:t.cavalcavia,quota:t.quota,dem:t.dem,sat:t.sat,crediti:'Mappa © contributori di OpenStreetMap'+(t.quota?RIF_CREDITI:'')+(t.sat?RIF_CREDITI_S:'')}:{})});
+  w:t.w,h:t.h,half:t.half,muro:t.muro,citta:true,custom:true,tipo:t.tipo,sprint:t.tipo==='sprint',terra:'#7f9462',base:'asfalto',fuoriT:'asfalto',zone:t.zone||[],fondi:[...new Set(['asfalto',...(t.zone||[]).map(z=>z[2])])],aderenza:1,p:t.p,osm:t.osm,...(t.largh?{largh:t.largh}:{}),...(t.geo?{geo:t.geo,tratti:t.tratti,cavalcavia:t.cavalcavia,quota:t.quota,dem:t.dem,sat:t.sat,crediti:'Mappa © contributori di OpenStreetMap'+(t.quota?RIF_CREDITI:'')+(t.sat?RIF_CREDITI_S:'')}:{})});
 function edAggiornaElenco(){
   const nome=PISTE[scelta.pista]&&PISTE[scelta.pista].nome;
   const tutte=[...edMie];if(edBozza&&!edMie.some(t=>t.nome===edBozza.nome))tutte.push(edBozza);
@@ -7115,8 +7192,9 @@ function edRicalcola(){
     if(r&&r.errore)edAvviso(r.errore,true);
     else if(r&&r.L>(ap?24000:20000))edAvviso(`Percorso oltre i ${ap?24:20} km: troppo lungo`,true);
     else if(r){edAvviso('');ED.percorso=r;let l=edLinea(ED.M,r.P,ap);const lim=(ED.larghezza*3+31)*2/6;
-      if(ED.separa)l=edSepara(l,lim,ap);ED.linea=l;ED.conflitti=edConflitti(l,lim-1.5,ap);
-      if(ED.conflitti.some(c=>c.tipo==='incrocio')){const u=edStrutture(ED.M,r.segs,l,ap);for(const c of ED.conflitti)if(c.tipo==='incrocio'&&u.liv(c.i/l.length)!==u.liv(c.j/l.length))c.tipo='sopra'}}
+      ED.conflitti=edConflitti(l,lim-1.5,ap);
+      if(ED.conflitti.some(c=>c.tipo==='incrocio')){const u=edStrutture(ED.M,r.segs,l,ap);for(const c of ED.conflitti)if(c.tipo==='incrocio'&&u.liv(c.i/l.length)!==u.liv(c.j/l.length))c.tipo='sopra'}
+      const inc=ED.conflitti.filter(c=>c.tipo==='sopra'||c.tipo==='incrocio').map(c=>c.p),n=l.length;ED.linea=edScosta(l,ap,q=>inc.some(p=>ED_dist(p,q)<45));}
   }
   edPannello();edDisegna();
 }
@@ -7129,13 +7207,14 @@ function edProblemi(){
   if(stessa.length>8)out.push({blocca:true,testo:'Il percorso ripassa sulla stessa strada. '+(edSpr()?'Sposta o togli un punto.':'Sposta o aggiungi un punto per fare un giro diverso.'),p:stessa[0].p});
   else if(stessa.length)out.push({testo:'Due tratti si sovrappongono per pochi metri.',p:stessa[0].p});
   if(inc.length&&!stessa.length)out.push({testo:'Il percorso si incrocia con se stesso: lì non ci saranno protezioni.',p:inc[0].p});
-  if(vic.length)out.push({testo:`Due tratti distano ${Math.round(vic[0].d)} m: le protezioni si toccano.`,p:vic[0].p,separa:!ED.separa});
+  if(ED.giro&&ED.giro.linea===ED.linea)for(const f of ED.giro.fermi)out.push({testo:`Giro virtuale: l’auto resta bloccata a ${f.km.toFixed(1).replace('.',',')} km. Prova a spostare il percorso o a ridurre la larghezza.`,p:f.p});
+  if(ED.giro&&ED.giro.linea===ED.linea)for(const f of ED.giro.sovrapposti)out.push({testo:`Due tratti di strada si sovrappongono a ${f.km.toFixed(1).replace('.',',')} km.`,p:f.p});
   return out;
 }
 function edPannello(){
   const L=ED.linea?ED.linea.length*3-(edSpr()?300:0):ED.percorso?ED.percorso.L:0;
   edEl('edKm').textContent=ED.linea?(L/1000).toFixed(1).replace('.',',')+' km':'–';
-  if(ED.linea){const t=Math.round(edTempo(ED.linea,edSpr()));edEl('edGiro').textContent='≈ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}else edEl('edGiro').textContent='–';
+  if(ED.linea){const t=Math.round(ED.giro&&ED.giro.linea===ED.linea&&!ED.giro.fermi.length?Math.min(...ED.giro.tempi):edTempo(ED.linea,edSpr()));edEl('edGiro').textContent='≈ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}else edEl('edGiro').textContent='–';
   edEl('edNum').textContent=ED.punti.length;edEl('edFile').textContent=ED.file||'nessuna';edPezziPannello();
   for(const b of document.querySelectorAll('#edLargh button'))b.setAttribute('aria-pressed',+b.dataset.v===ED.larghezza);
   for(const b of document.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===ED.modo);
@@ -7147,7 +7226,7 @@ function edPannello(){
     if(p.p){const b=document.createElement('button');b.textContent='Mostra';b.onclick=()=>{ED.vista.x=p.p[0];ED.vista.y=p.p[1];ED.vista.z=Math.max(ED.vista.z,2.5);edDisegna()};d.appendChild(b)}
     box.appendChild(d)}
   edFondiPannello();edRifPannello();
-  const ok=ED.linea&&!pr.some(p=>p.blocca);edEl('edProva').disabled=edEl('edSalva').disabled=edEl('edEsporta').disabled=!ok;
+  const ok=ED.linea&&!pr.some(p=>p.blocca);edEl('edGiroV').disabled=edEl('edProva').disabled=edEl('edSalva').disabled=edEl('edEsporta').disabled=!ok;
 }
 
 /* fondi */
@@ -7297,18 +7376,30 @@ async function edCrea(msg,fn){
       catch(e){console.warn(e);ed.classList.remove('occupato');edAvviso('');
         const r=await edDomanda('Non riesco a scaricare i dati',rifBloccato?'Dentro Claude i download da altri siti sono bloccati. La rifinitura funziona nella versione su GitHub: pelukessss.github.io/traversi. Esporta la pista o ricarica là gli stessi file .osm.':'Controlla la connessione e riprova. Dettaglio: '+e.message+'.',[...(rifBloccato?[]:[['ancora','Riprova']]),['senza','Crea senza rifinitura'],['via','Annulla']]);
         if(r==='via')return;ed.classList.add('occupato');if(r==='senza')break}}
-    edRapporto(t);edAvviso('');await fn(t);edRifPannello()}
+    edRapporto(t);const gv=await edVerificaGiro(t);edAvviso('');if(gv.fermi.length&&!gv.visto){ed.classList.remove('occupato');gv.visto=true;if(await edDomanda('Il giro virtuale si blocca',`L’auto di prova resta ferma in ${gv.fermi.length===1?'un punto':gv.fermi.length+' punti'}: ${gv.fermi.slice(0,4).map(f=>f.km.toFixed(1).replace('.',',')+' km').join(', ')}. Nei Controlli trovi il pulsante Mostra.`,[['no','Torno all’editor'],['si','Continua comunque']])==='no')return;ed.classList.add('occupato')}
+    await fn(t);edRifPannello()}
   catch(e){console.error(e);edAvviso('Non riesco a costruire la pista: '+e.message,true)}
   finally{ed.classList.remove('occupato')}}
+async function edVerificaGiro(t){
+  const k=JSON.stringify([t.p,t.largh,t.half]);if(ED.giro&&ED.giro.k===k){ED.giro.linea=ED.linea;edRigheGiro();return ED.giro}
+  const km=t.km.toFixed(1).replace('.',',');edAvviso('Giro virtuale: preparo la pista…');
+  const e=await edGiroVirtuale(t,(c,x)=>edAvviso(`Giro virtuale: ${x.toFixed(1).replace('.',',')} di ${km} km…`)),[a,b]=ED.M?[t.geo[2],t.geo[3]]:[0,0];
+  const m=f=>({km:f.km,p:[f.x/6+a,f.y/6+b]}),noti=ED.conflitti.filter(c=>c.tipo!=='vicini').map(c=>c.p);ED.giro={k,linea:ED.linea,tempi:e.tempi,fermi:e.fermi.map(m),sovrapposti:e.sovrapposti.map(m).filter(f=>!noti.some(p=>ED_dist(p,f.p)<60))};edRigheGiro();return ED.giro}
+function edRigheGiro(){const g=ED.giro,m=t=>Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');ED.rap=(ED.rap||[]).filter(r=>!/^Giro virtuale/.test(r));if(!g.fermi.length)ED.rap.unshift(`Giro virtuale completato in ${m(Math.min(...g.tempi))}, nessun blocco`);edPannello()}
 function edRapporto(t){
   const r=[],q=t.quota,c=ED.conti||{},uno=(n,a,b)=>n+' '+(n===1?a:b),k=x=>t.tratti.filter(z=>z[2]===x).length;
   if(q){const n=q.length,ds=(t.km*1000+(t.tipo==='sprint'?300:0))/n;let su=0,m=0;const R=Math.max(1,Math.round(50/ds));for(let i=1;i<n;i++)su+=Math.max(0,q[i]-q[i-1])/10;for(let i=0;i+R<n;i++)m=Math.max(m,Math.abs(q[i+R]-q[i])/10/(R*ds));
     r.push(`Quote da ${Math.round(Math.min(...q)/10)} a ${Math.round(Math.max(...q)/10)} m, ${Math.round(su)} m di salita in tutto, pendenza massima ${Math.round(m*100)}%`)}
   if(t.sat)r.push('Colori del terreno e boschi dal satellite');
   const P=[k('ponte')&&uno(k('ponte'),'ponte','ponti'),k('galleria')&&uno(k('galleria'),'galleria','gallerie'),t.cavalcavia.length&&uno(t.cavalcavia.length,'cavalcavia','cavalcavia'),k('sopra')&&uno(k('sopra'),'passaggio su due livelli','passaggi su due livelli')].filter(Boolean);
+  if(t.largh)r.push(`Carreggiata ristretta in ${uno(t.largh.length,'tratto','tratti')} con strade vicine, fino a ${Math.round((Math.min(...t.largh.map(l=>Math.min(...l[2])))-10)/3)} m`);
   r.push(P.length?P.join(', '):'Nessun ponte o galleria sul percorso');
   r.push(`${uno(t.osm.case.length,'edificio','edifici')}, nessuno sulla strada`+(c.tolte?`; ${c.tolte} tolti perché cadevano sulla strada`:''));
   ED.rap=r}
+async function edSoloGiro(){ // solo la verifica, senza scaricare né salvare nulla
+  const ed=edEl('editor');edAvviso('Costruisco la pista…');ed.classList.add('occupato');await new Promise(r=>setTimeout(r,60));
+  try{let t=edPacchetto();if(!t)throw Error('dati non validi');if(ED.rif&&ED.rif.k===edRifKey(t,ED.vuole))t=edValida({...t,...ED.rif.dati});edRapporto(t);const g=await edVerificaGiro(t);edAvviso(g.fermi.length?'Il giro virtuale ha trovato dei punti dove ci si blocca: vedi Controlli.':'Giro virtuale completato: la pista si può finire.',!!g.fermi.length)}
+  catch(e){console.error(e);edAvviso('Non riesco a fare il giro virtuale: '+e.message,true)}finally{ed.classList.remove('occupato')}}
 function edProva(){edCrea('Costruisco la pista…',t=>{edBozza=t;edAggiornaElenco();scelta.pista=PISTE.findIndex(p=>p.nome===t.nome);edChiudi(false);parti()})}
 function edSalva(){edCrea('Salvo…',t=>{const i=edMie.findIndex(x=>x.nome===t.nome);if(i<0)edMie.push(t);else edMie[i]=t;
   edBozza=null;const ok=edMemorizza();edAggiornaElenco();edEl('edNome').value=t.nome;
@@ -7397,7 +7488,7 @@ function edVicinoLinea(s,w,h){ // tratto del percorso sotto il puntatore
   edEl('edJson').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)edImporta(f)};
   for(const b of document.querySelectorAll('#edLargh button'))b.onclick=()=>{ED.larghezza=+b.dataset.v;edRicalcola()};
   edEl('edInverti').onclick=()=>{if(ED.punti.length<2)return;edSegna();ED.punti.reverse();edRicalcola()};
-  edEl('edProva').onclick=edProva;edEl('edSalva').onclick=edSalva;edEl('edEsporta').onclick=edEsporta;edEl('edMie').onclick=edElenco;
+  edEl('edProva').onclick=edProva;edEl('edGiroV').onclick=edSoloGiro;edEl('edSalva').onclick=edSalva;edEl('edEsporta').onclick=edEsporta;edEl('edMie').onclick=edElenco;
   edEl('edChiudi').onclick=()=>edChiudi();
   addEventListener('resize',edDisegna);
   addEventListener('keydown',e=>{if(!ED.aperto||e.target.tagName==='INPUT')return;if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();edAnnulla()}});
