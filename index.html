@@ -2611,6 +2611,14 @@ function saltino(c,q,lato,dt){
     if(colpo===1){c.vx*=1-.025*f*k;c.vy*=1-.025*f*k}}
   if(c.salto>0){c.salto-=dt;c.ad*=1-.4*k}
 }
+// punto della pista più vicino all'auto. Di norma si guarda solo poco avanti e poco indietro, così non si può tagliare;
+// fuori dal corridoio la ricerca si allarga in proporzione alla strada fatta davvero (px)
+function cercaPosto(c,N,px){
+  let best=c.idx,bd=1e18;for(let j=-8;j<=14;j++){const m=iS(c.idx+j,N),d=(S[m].x-c.x)**2+(S[m].y-c.y)**2;if(d<bd){bd=d;best=m}}
+  if(!pista.osm||pista.autodromo||bd<=(S[best].muro+4)**2){c.perso=0;return[best,bd]}
+  c.perso=(c.perso||0)+px;const da=S[c.idx].alt||0,av=Math.min(N>>1,Math.floor(30+c.perso/4));
+  for(let j=-40;j<=av;j++){const m=iS(c.idx+j,N),q=S[m],d=(q.x-c.x)**2+(q.y-c.y)**2;if(d<bd&&d<=(q.muro+4)**2&&Math.abs((q.alt||0)-da)<.5){bd=d;best=m}}
+  return[best,bd]}
 function passo(c,dt){
   let u=comandi(c);const N=S.length;if(c.castigo>0&&Math.hypot(c.vx,c.vy)>LIMITE)u={...u,gas:0};
   const q=S[c.idx],bo=daBordo(q,c.x,c.y),fuori=bo?bo.d>HALF+6:Math.hypot(c.x-q.x,c.y-q.y)>metaC(q)+6;
@@ -2622,8 +2630,7 @@ function passo(c,dt){
   dinamica(c,u,dt*TS/2,fuori);dinamica(c,u,dt*TS/2,fuori);if(pista.autodromo?.quota||pista.quota)pendenza(c,dt);spintaVento(c,dt*TS);
   c.drift=Math.abs(c.beta)>(arcade()?.42:fuori?.2:.13)||c.pattina>.25||(u.freno&&Math.abs(c.ax)>13)||(u.mano&&Math.hypot(c.vx,c.vy)>6);
   // avanzamento: ricerca locale, così non si può tagliare il circuito
-  let best=c.idx,bd=1e18;
-  for(let j=-8;j<=14;j++){const m=iS(c.idx+j,N),d=(S[m].x-c.x)**2+(S[m].y-c.y)**2;if(d<bd){bd=d;best=m}}
+  let [best,bd]=cercaPosto(c,N,Math.hypot(c.vx,c.vy)*PXM*dt*TS);
   let delta=best-c.idx;if(!SPRINT){if(delta>N/2)delta-=N;if(delta<-N/2)delta+=N}
   if(!pista.citta||Math.sqrt(bd)<S[best].muro+(S[best].ang?110:60)){c.idx=best;c.prog+=delta} // tagliando lontano dalla strada non si avanza
   else best=c.idx;
@@ -2929,7 +2936,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 32'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 33'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
