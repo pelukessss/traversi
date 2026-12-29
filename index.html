@@ -18,6 +18,28 @@ button:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
 .conPad button:focus{outline:3px solid #eef3f6;outline-offset:2px}
 #pausa{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#14202bc4;z-index:20}#pausa[hidden]{display:none}#pausa b{font:700 40px/1 var(--display);text-transform:uppercase}
 </style>
+<style>.sezG{margin-top:12px}.gomme{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+#box .gomme button{padding:7px 2px 6px;font-size:12.5px;font-weight:600;line-height:1.2;background:var(--notte);position:relative;min-width:0;color:var(--testo)}#box .gomme button canvas{margin-bottom:4px!important}
+#box .gomme button[aria-pressed=true]{background:var(--giallo);border-color:var(--giallo);color:#14202b}
+.gomme i{position:absolute;right:4px;top:4px;width:15px;height:15px;border-radius:50%;background:#63c76a;color:#0f1a22;font:900 11px/15px var(--body);font-style:normal}
+.rese{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:1px 10px;font-size:14px;color:var(--tenue)}.rese em{font-style:normal;color:var(--giallo);letter-spacing:1px}.rese u{text-decoration:none;color:var(--tenue);opacity:.35}
+.sezG .nota{color:var(--tenue);font-size:13px;margin:5px 0 0}.titG{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.titG b{font:700 22px var(--display);text-transform:uppercase;color:var(--giallo);white-space:nowrap}.titG span{font-size:13px;color:var(--tenue);text-align:right}
+@media (max-width:620px){.gomme{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#pGomme{position:fixed;pointer-events:none}#hud .hudG{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudG u{flex:1;min-width:26px;height:8px;background:#0b1218;border:1px solid #52677b;display:block}.hudG s{display:block;height:100%}
+@media (max-height:430px){.scheda{padding-bottom:0}.scheda span{line-height:17px}}
+</style>
+<style>.boxP{position:fixed;left:50%;transform:translateX(-50%);bottom:27px;width:min(640px,calc(100vw - 16px));background:#14202bf2;border:2px solid var(--linea);border-top:6px solid var(--giallo);padding:10px 16px 12px;font-variant-numeric:tabular-nums;pointer-events:auto;z-index:3}
+.boxP.due0,.boxP.due1{width:min(480px,48vw);transform:none;bottom:27%;left:8px}.boxP.due1{left:auto;right:8px}
+.boxP .t{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}.boxP .t b{font:900 34px/1 var(--display);color:var(--giallo);white-space:nowrap}.boxP .t span{color:var(--tenue);font-size:14px;flex:1}.boxP .t em{font:900 30px/1 var(--display);font-style:normal;white-space:nowrap}
+.boxP .bar{height:8px;background:#0b1218;margin:0 0 10px}.boxP .bar i{display:block;height:100%;width:0;background:var(--giallo)}
+.boxP .gomme{grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 10px}.boxP .gomme button{padding:6px 1px 5px;border-radius:4px;border:2px solid var(--linea);background:#14202b;color:var(--testo);font-size:12px;font-weight:600;line-height:1.2;position:relative;min-width:0}
+.boxP .gomme button[aria-pressed=true]{background:var(--giallo);border-color:var(--giallo);color:#14202b}.boxP .gomme canvas{margin-bottom:3px!important}.boxP .gomme .tieni{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}.tieni u{text-decoration:none;font:900 20px/1 var(--display)}
+.gomme small{display:block;font-size:11px;font-weight:500;opacity:.8;white-space:nowrap}
+.benz{display:flex;align-items:center;gap:10px;margin:8px 0 4px}.boxP .benz{margin:0}.benz>b{font:700 22px var(--display);text-transform:uppercase;color:var(--giallo);white-space:nowrap}.benz .lv{flex:1;height:16px;background:#0b1218;border:1px solid #52677b;position:relative;min-width:50px}.benz .lv i{position:absolute;inset:0 auto 0 0;background:#63c76a}.benz .lv u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,#ffc52e 0 5px,#d79f12 5px 10px)}.benz em{font-style:normal;font-weight:700;white-space:nowrap;min-width:52px;text-align:right}
+.benz button{padding:3px 13px;font-size:18px}.boxP .nb{color:var(--tenue);font-size:13px;margin:6px 0 0}
+@media (max-height:430px){.boxP{bottom:4px;padding:5px 12px 7px}.boxP .t{margin-bottom:4px}.boxP .t b{font-size:24px}.boxP .t em{font-size:22px}.boxP .bar{margin-bottom:5px;height:5px}.boxP .gomme{margin-bottom:5px}.boxP .gomme button{padding:2px 1px;font-size:11px}.boxP .gomme canvas{width:20px!important;height:32px!important;margin-bottom:1px!important}.boxP .nb{display:none}}
+@media (max-width:620px){.boxP{padding:8px 8px 10px}.boxP .gomme{gap:3px;grid-template-columns:repeat(7,minmax(0,1fr))}.boxP .gomme button{font-size:10px}.boxP .gomme small{font-size:9px}.boxP .nb{display:none}.boxP .benz{gap:6px}}
+.coppia .carb{grid-column:1}@media (min-width:901px){.coppia.conCarb{grid-template-rows:auto 1fr}.coppia.conCarb>:nth-child(2){grid-row:1/3;grid-column:2}}@media (max-width:900px){.coppia .carb{order:3}}</style>
 <style>.schedaTit{display:block;color:var(--giallo);margin:6px 0 2px}.schedaVera{display:grid;grid-template-columns:110px 1fr;margin-bottom:6px}</style>
 </head>
 <body>
@@ -26,7 +48,7 @@ button:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
 .strato{position:fixed;inset:0;display:block;width:100%;height:100%;pointer-events:none}#oNotte{mix-blend-mode:multiply}#oTono{mix-blend-mode:screen}
 #oMappa{position:fixed;pointer-events:none}#oCred{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);padding:0 13px;font:11px/16px sans-serif;white-space:nowrap;color:#fff;background:#14202bb0;pointer-events:none}
 #oFps{position:fixed;left:0;bottom:0;padding:5px 8px;font:15px/18px monospace;color:#fff;background:#14202bd0;pointer-events:none}.strato[hidden],#oMappa[hidden],#oCred[hidden],#oFps[hidden]{display:none}
-#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .scheda{background:#14202bdd;border-left:5px solid var(--giallo);padding:4px 12px;min-width:120px;font-variant-numeric:tabular-nums}
 .scheda b{font:900 28px/1 var(--display);display:block}
 .scheda span{color:var(--tenue);font-size:13px;display:block}
@@ -303,9 +325,9 @@ const MODELLI={
   citta:{nome:'Retrò Hot Hatch',rigido:0.6,dim:[3.65,1.64],telaio:875,passo:2.3,davanti:.52,posMotore:1,h:.52,cda:.66,gomme:2.0,motore:'aspirato',trazione:'FWD'},
   // compatte moderne: più potenti e piantate delle retrò, ma più pesanti da girare
   hotm:{nome:'Hot Hatch',rigido:.85,dim:[4.2,1.8],spintaArcade:.9,agile:1.03,telaio:1190,passo:2.6,davanti:.53,posMotore:1,h:.49,cda:.66,gomme:2.2,motore:'turbo2',trazione:'FWD'},
-  rally:{nome:'Rally retrò',rigido:0.15,dim:[4.15,1.8],spinta:.7,corta:.655,puntaArcade:1.13,agile:1.07,telaio:1045,passo:2.54,davanti:.50,posMotore:1,h:.50,cda:.74,gomme:2.15,terreni:{asfalto:.89,fango:1.3,sterrato:1.3,ghiaia:1.4,neve:1.45,ghiaccio:1.2,erba:1.2,sabbia:1.25},motore:'boxer',trazione:'4WD'},
+  rally:{nome:'Rally retrò',rigido:0.15,dim:[4.15,1.8],spinta:.7,corta:.655,puntaArcade:1.13,agile:1.07,telaio:1045,passo:2.54,davanti:.50,posMotore:1,h:.50,cda:.74,gomme:2.15,terreni:{asfalto:.89,fango:1.16,sterrato:1.16,ghiaia:1.25,neve:1.21,ghiaccio:1,erba:1.2,sabbia:1.25},motore:'boxer',trazione:'4WD'},
   // stesse doti delle Rally retrò sullo sterrato, più rigide e precise sull'asfalto
-  wrc:{nome:'WRC',rigido:.3,dim:[4.1,1.82],spinta:.7,corta:.655,puntaArcade:1.13,agile:1.09,telaio:1045,passo:2.54,davanti:.50,posMotore:1,h:.47,cda:.74,gomme:2.2,terreni:{asfalto:.91,fango:1.25,sterrato:1.3,ghiaia:1.38,neve:1.42,ghiaccio:1.2,erba:1.2,sabbia:1.22},motore:'wrc',trazione:'4WD'},
+  wrc:{nome:'WRC',rigido:.3,dim:[4.1,1.82],spinta:.7,corta:.655,puntaArcade:1.13,agile:1.09,telaio:1045,passo:2.54,davanti:.50,posMotore:1,h:.47,cda:.74,gomme:2.2,terreni:{asfalto:.91,fango:1.12,sterrato:1.16,ghiaia:1.23,neve:1.18,ghiaccio:1,erba:1.2,sabbia:1.22},motore:'wrc',trazione:'4WD'},
   coupe:{nome:'Retrò Coupé',rigido:1,dim:[4.18,1.8],spinta:1.2,spintaArcade:.81,telaio:944,passo:2.42,davanti:.455,posMotore:.3,h:.45,cda:.62,gomme:2.2,motore:'turbo',trazione:'RWD'},
   // più rigide e veloci delle retrò, un po' meno svelte a cambiare direzione
   coupem:{nome:'Coupé',rigido:1.15,dim:[4.45,1.88],spintaArcade:.68,agile:1.06,tenutaArcade:1.05,telaio:1170,passo:2.55,davanti:.47,posMotore:.5,h:.44,cda:.62,gomme:2.3,motore:'sei',trazione:'RWD'},
@@ -529,7 +551,7 @@ function coppia(M,rpm){
   return M.cv*735.5/(rpm*Math.PI/30)*(M.marce===1?1:lerp(1,.88,(rpm-M.giriP)/(M.limite-M.giriP)));
 }
 const TEMPI_OK=['sereno','pioggia','temporale','nebbia','neve','tormenta','caso'];
-let scelta={reali:false,meteo:'sereno',guida:'arcade',pista:0,giocatori:1,livello:'Medio',giri:3,officina:0,garage:[['coupe','turbo','RWD'],['rally','boxer','4WD']]};
+let scelta={reali:false,consumi:'no',gomme:[null,null],benza:[null,null],meteo:'sereno',guida:'arcade',pista:0,giocatori:1,livello:'Medio',giri:3,officina:0,garage:[['coupe','turbo','RWD'],['rally','boxer','4WD']]};
 try{Object.assign(scelta,JSON.parse(localStorage.getItem('sbandata-scelta')||'{}'))}catch(e){}
 if(scelta.parco!==22){const sposta={coupe:[['coupe',0],['coupe',1],['berl',0],['coupe',2]],rally:[['wrc',0],['wrc',1],['rally',0],['rally',1]]};scelta.garage=scelta.garage.map(g=>{const n=sposta[g[0]]?.[g[3]||0];return n?[n[0],MODELLI[n[0]].motore,MODELLI[n[0]].trazione,n[1]]:g});scelta.parco=22}
 scelta.garage=scelta.garage.map(g=>g[0]==='formula'?['f26','','RWD',[1,3,4,2][g[3]||0]]:g);if(scelta.categoria==='formula')scelta.categoria='f26';
@@ -629,7 +651,261 @@ function campiona_(p,soloForma){ // Catmull-Rom, punti equidistanti; chiusa, opp
   return out;
 }
 // aderenza e attrito di un fondo per una certa auto (la rally soffre meno lo sconnesso)
-const ader=(o,t)=>Math.min(1,TERRENI[t].g*(o.terreni?.[t]||1))*resta(o,t);
+/* ---------- gomme: sei tipi, uguali per tutte le auto ---------- */
+// presa: quanto rende la gomma rispetto alla migliore per quel fondo (1 = la Morbida sull'asfalto asciutto, il riferimento del gioco); vita: km con i consumi normali
+const GOMME={
+  morbida:{nome:'Morbida',tinta:'#ef4a40',presa:{asciutto:1,bagnato:.93,terra:.88,neve:.86,erba:1,sabbia:1},vita:17,rese:[10,3,3,1],durata:4,testo:'La più veloce sull’asciutto, ma dura la metà di una Media.'},
+  media:{nome:'Media',tinta:'#ffc52e',presa:{asciutto:.965,bagnato:.92,terra:.9,neve:.86,erba:1,sabbia:1},vita:35,rese:[9,3,3,1],durata:7,testo:'Il compromesso per l’asciutto.'},
+  dura:{nome:'Dura',tinta:'#f1f5f8',presa:{asciutto:.935,bagnato:.9,terra:.9,neve:.84,erba:1,sabbia:1},vita:70,rese:[8,2,3,1],durata:10,testo:'Tiene un po’ meno, ma dura il doppio di una Media.'},
+  pioggia:{nome:'Pioggia',tinta:'#3f86ff',presa:{asciutto:.9,bagnato:1.1,terra:.95,neve:.95,erba:1.03,sabbia:1},vita:30,rese:[6,9,5,3],durata:6,testo:'Per il bagnato e le pozzanghere. Sull’asciutto si rovina in fretta.'},
+  terra:{nome:'Terra',tinta:'#c8823c',presa:{asciutto:.88,bagnato:.96,terra:1.12,neve:1,erba:1.1,sabbia:1.1},vita:40,rese:[5,5,9,5],durata:7,testo:'Tasselli larghi per sterrato, ghiaia e fango.'},
+  neve:{nome:'Neve',tinta:'#a9ecff',presa:{asciutto:.82,bagnato:.93,terra:1,neve:1.2,erba:1.06,sabbia:1},vita:30,rese:[4,5,6,9],durata:6,testo:'Chiodata, per neve e ghiaccio. Si rovina sull’asfalto.'}};
+const TIPI_GOMME=Object.keys(GOMME),CONSUMI={no:0,normali:1,rapidi:2.5};
+const FAMIGLIA={asfalto:'asciutto',fuga:'asciutto',sterrato:'terra',ghiaia:'terra',fango:'terra',neve:'neve',ghiaccio:'neve',erba:'erba',sabbia:'sabbia'};
+const presaGomma=(tipo,t,acqua,neve)=>{const p=GOMME[tipo].presa,f=neve?'neve':FAMIGLIA[t];return f==='asciutto'?p.asciutto+(p.bagnato-p.asciutto)*Math.min(1,acqua):p[f]};
+// quanto in più si consuma una gomma fuori dal suo fondo
+const logoreG=(tipo,t,acqua,neve)=>{const f=neve?'neve':FAMIGLIA[t],k=Math.min(1,acqua);return f==='asciutto'?{pioggia:3,neve:4,terra:2}[tipo]*(1-k)+k||1-.3*k:f==='terra'?tipo==='terra'?1:1.4:f==='neve'?.6:1};
+// presa in base al battistrada rimasto: cala piano e crolla alla fine
+const resaUsura=u=>u>.25?1-.06*(1-u)/.75:.94-.3*(1-u/.25);
+function calzaGomme(c,tipo){c.sc.pneu=tipo;c.usura=[1,1,1,1];c.sc.presaG=null;aggiornaPresa(c)}
+function aggiornaPresa(c){ // tabella della presa per ogni fondo: si rifà solo quando cambia qualcosa
+  const o=c.sc;if(!o.pneu)return;const u=c.usura,k=Math.round(mq.g*50)+(mq.s?1e3:0)+Math.round((u[0]+u[1]+u[2]+u[3])*250)*1e4;if(o.presaG&&o.kG===k)return;o.kG=k;
+  const r=u.map(resaUsura),m=(r[0]+r[1]+r[2]+r[3])/4*(1-.25*(o.zavorra||0));{const n=(r[0]+r[1]+r[2]+r[3])/4;o.assi=[(r[0]+r[1])/2/n,(r[2]+r[3])/2/n]}o.presaG={};o.presaD={};
+  for(const t in TERRENI){o.presaG[t]=presaGomma(o.pneu,t,mq.g,mq.s>0)*m;o.presaD[t]=presaGomma(o.pneu,t,0,false)*m}}
+// usura ruota per ruota (davanti sinistra e destra, dietro sinistra e destra): appoggio in curva, traversi, pattinamento, frenate
+const LOGORIO=.9;
+function consumaGomme(c,u,dt){
+  const K=CONSUMI[scelta.consumi]||0,o=c.sc;if(!K||!o.pneu||c.fine!=null||c.salto>0)return;
+  const v=Math.hypot(c.vx,c.vy);if(v<.5)return;const fx=Math.cos(c.a),fy=Math.sin(c.a),lato=Math.abs(c.vy*fx-c.vx*fy),g=Math.min(1.6,Math.abs(v*c.r)/9.8),est=c.r>0?0:1,sc=Math.min(1.8,lato/8),pat=(c.pattina||0)*1.5+(u.gas&&v<30?.25*u.gas:0);
+  const coperto=S[c.idx]?.coperto,base=v*dt/1000/GOMME[o.pneu].vita*K*LOGORIO*logoreG(o.pneu,c.terreno,coperto?0:mq.g,mq.s>0&&!coperto);
+  for(let i=0;i<4;i++){const dietro=i>1,motrice=o.trazione==='4WD'?.6:(o.trazione==='RWD')===dietro?1:0;
+    c.usura[i]=Math.max(0,c.usura[i]-base*(.3+.55*g*(i%2===est?1.45:.55)+sc*(dietro?1.1:.5)+pat*motrice+(u.freno&&v>4?u.freno*(dietro?.25:.5):0)+(u.mano&&dietro?1.2:0)))}
+}
+// gomma consigliata: la più redditizia sui fondi della pista, contando la durata se i consumi sono accesi
+const fondiQuota=P=>{if(P.nome==='Valdiponte')return{asfalto:.6,sterrato:.4};const q={[P.base]:1};for(const [a,b,t] of P.zone||[]){q[P.base]-=b-a;q[t]=(q[t]||0)+b-a}return q};
+const gommaConsigliata=(P,m,giri,consumi,g)=>pianoGara(P,g||garaDi(0),pieno(m),giri,consumi).gomma;
+const garaDi=(j,f=scelta)=>{const x=f.garage[j]||f.garage[0],k=f.auto==='categoria'&&f.categoria!=='speciali'?f.categoria:null;return k&&x[0]!==k?[k,MODELLI[k].motore,trazioneVera(k,0),0]:[x[0],x[1],trazioneDi(x),x[3]||0]};
+const notaGomme=(P,m)=>P.nome+'|'+m,sceltaGomma=(dove,j,P,m)=>{const x=dove?.[j];return x&&x[1]===notaGomme(P,m)&&GOMME[x[0]]?x[0]:null}; // vale solo per la pista e il meteo per cui è stata fatta
+function montaGomme(){ // al via: chi non ha scelto parte con le consigliate; il computer sceglie da solo
+  BOX=trovaBox();togliSoste();const P=PISTE[scelta.pista],K=CONSUMI[scelta.consumi]||0,D=inCamp&&camp?camp:scelta,secche=['morbida','media','dura'],w=pieno(meteo),ben=conBenza();
+  for(const c of auto){const g=[c.sc.modello,c.sc.motore||MODELLI[c.sc.modello].motore,c.sc.trazione,c.versione||0],p=pianoGara(P,g,w,scelta.giri,scelta.consumi),i=secche.indexOf(p.gomma);let t=c.umano?sceltaGomma(D.gomme,c.i,P,meteo)||p.gomma:p.gomma,b=Math.ceil(p.benza-1e-6);
+    if(!c.umano&&K&&i>=0&&c.i===3)t=secche[i===2?1:i+1]; // con i consumi accesi un avversario tenta l'altra strada
+    if(c.umano)b=sceltaBenza(D.benza,c.i,P,scelta.giri,scelta.consumi)??b;else b=Math.max(p.benza+(p.soste?[0,0,.8,-.6][c.i]:0),ben?scelta.giri+.4-p.soste*giriPieno(P,scelta.consumi):0);
+    c.box=null;c.benza=null;c.sc.zavorra=0;calzaGomme(c,t);if(ben)riempi(c,b)}
+}
+// g: contesto; x,y: centro; w larghezza del battistrada, l diametro; tinta della spalla facoltativa
+function disegnaGomma(g,x,y,w,l,tipo,tinta){
+  const G=GOMME[tipo],r=w*.26,sp=Math.max(1.6,w*.13),ink='#0b1016';g.save();g.translate(x,y);
+  g.beginPath();g.roundRect(-w/2,-l/2,w,l,r);g.fillStyle='#2f363d';g.fill();g.save();g.clip();
+  // cel shading del cilindro: tre fasce nette
+  const base=tipo==='terra'?['#3b342d','#4d443a','#63584a']:tipo==='neve'?['#2c343c','#3b454f','#4b5762']:['#262c33','#363e46','#4a545e'];
+  g.fillStyle=base[0];g.fillRect(-w/2,-l/2,w,l);g.fillStyle=base[1];g.fillRect(-w/2,-l*.33,w,l*.62);g.fillStyle=base[2];g.fillRect(-w/2,-l*.2,w,l*.3);
+  const iw=w/2-sp,u=w/30;g.save();g.beginPath();g.rect(-iw,-l/2,iw*2,l);g.clip();g.strokeStyle=g.fillStyle='#12171c';g.lineCap='butt';
+  if(tipo==='pioggia'){g.lineWidth=2.6*u;g.beginPath();g.moveTo(0,-l/2);g.lineTo(0,l/2);for(let k=-6;k<=6;k++){const Y=k*9*u;g.moveTo(-2*u,Y);g.lineTo(-iw-1,Y-9*u);g.moveTo(2*u,Y);g.lineTo(iw+1,Y-9*u)}g.stroke()}
+  else if(tipo==='terra'){for(let k=-5;k<=5;k++){const Y=k*11*u;g.fillRect(-iw,Y+3.4*u,iw*2,3.4*u);const s=k%2?1:-1;g.fillRect(s*iw*.34-1.7*u,Y-5*u,3.4*u,10*u)}}
+  else if(tipo==='neve'){g.lineWidth=1.7*u;g.lineJoin='miter';for(let k=-6;k<=6;k++){const Y=k*8*u;g.beginPath();for(let i=0;i<=6;i++)g.lineTo(-iw+i*iw/3,Y+(i%2?-2.4:2.4)*u);g.stroke()}
+    g.fillStyle='#eaf6fb';for(let k=-4;k<=4;k++)for(const s of k%2?[-.62,.62]:[-.2,.75]){g.beginPath();g.arc(s*iw,k*8*u+4*u,1.5*u,0,7);g.fill()}}
+  else{g.fillStyle='#ffffff1c';g.fillRect(-iw*.55,-l*.44,2.2*u,l*.88)}
+  g.restore();g.fillStyle=tinta||G.tinta;g.fillRect(-w/2,-l*.5,sp,l);g.fillRect(w/2-sp,-l*.5,sp,l);g.fillStyle='#0006';g.fillRect(-w/2,l*.29,sp,l*.21);g.fillRect(w/2-sp,l*.29,sp,l*.21);g.fillRect(-w/2,-l*.5,sp,l*.13);g.fillRect(w/2-sp,-l*.5,sp,l*.13);
+  g.restore();g.beginPath();g.roundRect(-w/2,-l/2,w,l,r);g.lineWidth=Math.max(1.2,w*.07);g.strokeStyle=ink;g.stroke();g.restore()}
+function iconaGomma(tipo,w,l){const d=Math.max(2,devicePixelRatio||1),c=document.createElement('canvas');c.width=(w+4)*d;c.height=(l+4)*d;c.style.cssText=`width:${w+4}px;height:${l+4}px;display:block;margin:0 auto`;const g=c.getContext('2d');g.scale(d,d);disegnaGomma(g,w/2+2,l/2+2,w,l,tipo);return c}
+function sezGomme(q){ // q: giocatore j, pista P, meteo m, giri, consumi, dove si salva la scelta, titolo
+  const {j,P,m,dove}=q,dur=k=>durataGomma(P,q.g,k,pieno(m),q.consumi),vita=(d)=>P.sprint?forbice(d.km)+' km':forbice(d.giri)+' giri',cons=gommaConsigliata(P,m,q.giri,q.consumi,q.g),sel=sceltaGomma(dove,j,P,m)||cons,G=GOMME[sel];
+  const barra=n=>h('em',{},'▮'.repeat(n),h('u',{},'▮'.repeat(10-n)));let io;
+  const metti=t=>{dove[j]=t===cons?null:[t,notaGomme(P,m)];const n=sezGomme(q);io.replaceWith(n);n.querySelector(`[data-id="gomma-${t}"]`)?.focus({preventScroll:true})};
+  return io=h('div',{class:'sezG'},h('div',{class:'titG'},h('b',{},q.titolo||'Gomme'),h('span',{},'✓ consigliata per '+P.nome+', '+nomeMeteo(m).toLowerCase())),
+    h('div',{class:'gomme'},TIPI_GOMME.map(k=>h('button',{type:'button','aria-pressed':String(k===sel),'data-id':'gomma-'+k,onclick:()=>metti(k)},iconaGomma(k,28,48),GOMME[k].nome,dur(k)&&h('small',{},vita(dur(k))),k===cons&&h('i',{'aria-label':'consigliata'},'✓')))),
+    (q.caso||q.dina)&&nota(`Meteo ${q.caso?'casuale: si parte con ':'dinamico: si parte con '}${nomeMeteo(m).toLowerCase()}${q.dina?', poi può cambiare':''}.`),
+    h('div',{class:'rese'},['Asciutto','Bagnato','Terra','Neve'].map((n,i)=>[h('span',{},n),barra(G.rese[i])]),h('span',{},'Durata'),barra(G.durata)),nota(dur(sel)?`Durata stimata: ${P.sprint?'':forbice(dur(sel).giri)+' giri, '}${dur(sel).km.map(x=>Math.max(1,Math.round(x))).join('–')} km. Il minimo se guidi molto di traverso, il massimo se guidi pulito.`:G.testo+' Con i consumi spenti la durata non conta.'))}
+const sezGommeMenu=(j,c)=>{const o=c&&statoCamp().o,P=c?!o.caso&&PISTE.find(x=>x.nome===o.scelte[0]):!scelta.pistaCaso&&PISTE[scelta.pista];
+  if(!Array.isArray(scelta.gomme))scelta.gomme=[null,null];
+  return P?sezGomme({j,P,m:meteoPartenza(P),caso:scelta.meteo==='caso',dina:scelta.dinamico,giri:scelta.giri,consumi:scelta.consumi,dove:scelta.gomme,g:garaDi(j),titolo:c?'Gomme, prima gara':'Gomme'}):h('div',{class:'sezG'},h('div',{class:'titG'},h('b',{},'Gomme')),nota(c?'Alla prima gara monti le consigliate. Poi le scegli prima di ogni gara.':'Pista a sorpresa: al via monti le gomme consigliate.'))};
+const sezBenzaMenu=(j,c)=>{const o=c&&statoCamp().o,P=c?!o.caso&&PISTE.find(x=>x.nome===o.scelte[0]):!scelta.pistaCaso&&PISTE[scelta.pista];if(!CONSUMI[scelta.consumi]||!P||P.sprint)return null;if(!Array.isArray(scelta.benza))scelta.benza=[null,null];
+  return h('div',{class:'carb'},sezBenza({j,P,m:meteoPartenza(P),giri:scelta.giri,consumi:scelta.consumi,g:garaDi(j),dove:scelta.benza}))};
+const sezGommeCamp=()=>{const P=PISTE.find(x=>x.nome===camp.piste[camp.i]),f=camp.cfg;if(!P)return null;if(!Array.isArray(camp.gomme))camp.gomme=[null,null];if(!Array.isArray(camp.benza))camp.benza=[null,null];
+  return Array.from({length:f.giocatori},(_,j)=>[CONSUMI[f.consumi]&&!P.sprint&&sezBenza({j,P,m:meteoCamp(),giri:f.giri,consumi:f.consumi,g:garaDi(j,f),dove:camp.benza,due:f.giocatori>1}),sezGomme({g:garaDi(j,f),j,P,m:meteoCamp(),caso:f.meteo==='caso',dina:f.dinamico,giri:f.giri,consumi:f.consumi,dove:camp.gomme,titolo:f.giocatori>1?'Gomme G'+(j+1):'Gomme'})]).flat().filter(x=>x)};
+// meteo di partenza: quello casuale si estrae già nel menu, così si sa con che gomme partire
+let sorteggio=null;
+const tempiGara=(P,garage)=>{const v0=tempiPista(P),v1=garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='f26')?v0.filter(m=>VERE.includes(m)):v0;return v1.length?v1:v0},pescaM=v=>v[Math.random()*v.length|0];
+function meteoPartenza(P){if(scelta.meteo!=='caso')return meteoPer(P,scelta.meteo);const v=tempiGara(P,scelta.garage);
+  if(sorteggio?.P!==P.nome||!v.includes(sorteggio.m))sorteggio={P:P.nome,m:pescaM(v)};return sorteggio.m}
+function meteoCamp(){const f=camp.cfg,P=PISTE.find(x=>x.nome===camp.piste[camp.i]);if(f.meteo!=='caso')return meteoPer(P,f.meteo);camp.meteo=camp.meteo||[];
+  return camp.meteo[camp.i]=camp.meteo[camp.i]||(camp.i===0&&sorteggio?.P===P.nome&&sorteggio.m)||pescaM(tempiGara(P,f.garage))}
+/* indicatore in gara: riga nella scheda, oppure pannello con le quattro ruote accanto al cruscotto */
+const colUsura=k=>k>.55?'#63c76a':k>.25?'#ffc52e':'#ef4a40',iconeG={};
+const iconaHud=t=>iconeG[t]||(iconeG[t]=(()=>{const c=iconaGomma(t,9,17),i=document.createElement('img');i.src=c.toDataURL();return`<img src="${i.src}" width="13" height="21" alt="">`})());
+const POMPA='<svg width="13" height="17" viewBox="0 0 13 17"><path d="M1.5 16V2.5q0-1 1-1h5q1 0 1 1V16zM8.5 8h1.5v5q0 1 1 1t1-1V6L9.8 3.8" fill="none" stroke="#f1f5f8" stroke-width="1.5"/><path d="M3.2 3.4h3.6v3H3.2z" fill="#f1f5f8"/></svg>',PILA='<svg width="13" height="17" viewBox="0 0 13 17"><path d="M7.6 1 2 9.4h3.6L4.8 16 11 7.2H7z" fill="#f1f5f8"/></svg>';
+const colBenza=(c,r)=>c.benza<1?'#ef4a40':c.benza<Math.min(2,r)?'#ffc52e':'#63c76a';
+function rigaGomme(a){const t=a.sc.pneu;if(!t)return'';const min=Math.min(...a.usura),K=CONSUMI[scelta.consumi]&&!pannelloG.attivo;return`<span class="hudG">${iconaHud(t)}${GOMME[t].nome}${K?`<u><s style="width:${Math.round(min*100)}%;background:${colUsura(min)}"></s></u>`:''}</span>`+(K&&a.benza!=null?`<span class="hudG">${elettrica(a.sc.modello)?PILA:POMPA}${a.benza.toFixed(1).replace('.',',')} giri<u><s style="width:${Math.round(100*a.benza/a.pieno)}%;background:${colBenza(a,giriRestanti(a))}"></s></u></span>`:'')}
+const pannelloG={c:null,k:'',attivo:false};
+function pannelloGomme(a,W,H,sotto){ // larghezza occupata, 0 se non c'è
+  const si=a&&CONSUMI[scelta.consumi]&&a.sc.pneu&&$('touch').hidden&&innerWidth>900,z=H*.76/148,LG=a?.benza!=null?152:104,L=Math.round(LG*z),A=Math.round(148*z);pannelloG.attivo=!!si;
+  let c=pannelloG.c;if(!si){if(c)c.hidden=true;return 0}
+  if(!c){c=pannelloG.c=document.createElement('canvas');c.id='pGomme';c.setAttribute('aria-hidden','true');$('hud').appendChild(c)}c.hidden=false;
+  const d=devicePixelRatio||1,k=[a.sc.pneu,L,d,sotto,W,LG,a.benza!=null&&[a.benza.toFixed(1),colBenza(a,giriRestanti(a))],...a.usura.map(u=>Math.round(u*60))].join();if(pannelloG.k===k)return L+10;pannelloG.k=k;
+  c.width=L*d;c.height=A*d;c.style.cssText=`width:${L}px;height:${A}px;left:${8+W+4}px;bottom:${Math.round(sotto+H*.12)}px`;const g=c.getContext('2d');g.scale(d*z,d*z);
+  g.fillStyle='#0d1116';g.strokeStyle='#05080b';g.lineWidth=2.5;g.beginPath();g.roundRect(1.2,1.2,LG-2.4,145.6,9);g.fill();g.stroke();
+  g.fillStyle='#1d2731';g.strokeStyle='#3c4f61';g.lineWidth=2;g.beginPath();g.moveTo(41,17);g.quadraticCurveTo(52,10,63,17);g.lineTo(67,40);g.lineTo(67,96);g.quadraticCurveTo(66,108,60,110);g.lineTo(44,110);g.quadraticCurveTo(38,108,37,96);g.lineTo(37,40);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#31424f';g.beginPath();g.moveTo(41,50);g.quadraticCurveTo(52,43,63,50);g.lineTo(60,60);g.lineTo(44,60);g.closePath();g.fill();g.fillRect(44,82,16,8);
+  [[22,33],[82,33],[22,91],[82,91]].forEach(([x,y],i)=>{const u=a.usura[i],w=19,l=38,q=()=>{g.beginPath();g.roundRect(x-w/2,y-l/2,w,l,5)};g.fillStyle='#151b21';q();g.fill();g.save();g.clip();g.fillStyle=colUsura(u);g.fillRect(x-w/2,y+l/2-l*Math.max(.05,u),w,l*Math.max(.05,u));g.fillStyle='#0002';g.fillRect(x-w/2,y-l/2,w,l*.16);g.fillRect(x-w/2,y+l*.3,w,l*.2);g.strokeStyle='#0004';g.lineWidth=1.6;for(let n=-2;n<=2;n++){g.beginPath();g.moveTo(x-w/2,y+n*8-3);g.lineTo(x,y+n*8+1);g.lineTo(x+w/2,y+n*8-3);g.stroke()}g.restore();g.strokeStyle='#05080b';g.lineWidth=2.4;q();g.stroke()});
+  g.fillStyle=GOMME[a.sc.pneu].tinta;g.font='700 17px '+getComputedStyle(document.documentElement).getPropertyValue('--display');g.textAlign='center';g.fillText(GOMME[a.sc.pneu].nome.toUpperCase(),52,135);
+  if(a.benza!=null){const q=a.benza/a.pieno;g.fillStyle='#151b21';g.strokeStyle='#05080b';g.lineWidth=2.4;g.beginPath();g.roundRect(113,14,22,96,4);g.fill();g.stroke();g.fillStyle=colBenza(a,giriRestanti(a));g.fillRect(115,108-92*q,18,92*q);g.fillStyle='#0d1116';for(let k=1;k<4;k++)g.fillRect(113,14+24*k-1,22,2);
+    if(elettrica(a.sc.modello)){g.fillStyle='#f1f5f8';g.strokeStyle='#0d1116';g.lineWidth=2;g.beginPath();[[126,22],[118,38],[123.5,38],[121,50],[130,33],[124.5,33]].forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.stroke();g.fill()}
+    g.fillStyle='#f1f5f8';g.fillText(a.benza.toFixed(1).replace('.',','),124,135)}
+  return L+10}
+// motore vero del modello, per la scheda in gara
+const nomeMotore=a=>{const r=Object.fromEntries(VERSIONI[a.sc.modello]?.[a.versione||0]?.righe||[]),cc=parseInt(r.Cilindrata);return r.Motore?(cc?(cc/1000).toFixed(1).replace('.',',')+' ':'')+r.Motore:a.sc.M.nome};
+/* ---------- stima della durata: un giro ideale calcolato sulla traccia, senza simulare la gara ---------- */
+const stimeGiro=new Map();
+function giroIdeale(P,g){ // g: [tipo, motore, trazione, versione]. Rende il ritmo e quanto si consuma ogni metro davanti e dietro (1 = gomma nel suo fondo)
+  const chi=[P.nome,P.w,...g,!!scelta.reali].join();let R=stimeGiro.get(chi);if(R)return R;
+  const T=traccia(P).S,N=T.length,sp=P.sprint,im=i=>sp?Math.max(0,Math.min(N-1,i)):((i%N)+N)%N,o=scheda(...g),d=doti(o),V=new Float64Array(N),K=new Float64Array(N);
+  for(let i=0;i<N;i++){const k=Math.abs(norm(T[im(i+2)].a-T[im(i-2)].a))/(40/PXM);K[i]=k;V[i]=k>.004?Math.min(d.punta,d.gira/TS/k):d.punta}
+  const ds=10/PXM,fr=d.puntaF*.55*d.freno/TS,acc=v=>o.vera||o.reale?Math.max(.05,accReale(o,v)):Math.max(.05,.35/TS*allungo(d.spunto[Math.min(18,Math.round(v/d.punta*18))],v/d.punta)*(d.punta-v)),F=new Uint8Array(N);
+  if(sp)V[0]=1;for(let n=sp?1:2;n--;){for(let i=N-1;i>=0;i--){const j=im(i+1),l=Math.sqrt(V[j]*V[j]+2*fr*ds);if(l<V[i]){V[i]=l;F[i]=1}}for(let i=0;i<N;i++){const j=im(i-1),l=Math.sqrt(V[j]*V[j]+2*acc(V[j])*ds);if(l<V[i]&&j!==i){V[i]=l;F[i]=0}}}
+  const tr=o.trazione,ten=7*d.tenuta*(o.gomme/2.15)*({RWD:.8,FWD:1,'4WD':1.07}[tr])/TS;let a=0,b=0,t=0;
+  for(let i=0;i<N;i++){const v=V[i],r=v*K[i],gg=Math.min(1.6,v*r/9.8),sc=Math.min(1.8,v*r/ten/8),pa=v<30?.25:0;t+=ds/v/TS;
+    a+=.3+.55*gg+.5*sc+(F[i]?.5:0)+pa*(tr==='4WD'?.6:tr==='FWD'?1:0);b+=.3+.55*gg+1.1*sc+(F[i]?.25:0)+pa*(tr==='4WD'?.6:tr==='RWD'?1:0)}
+  R={tempo:t,logorio:Math.max(a,b)/N};stimeGiro.set(chi,R);return R}
+/* ---------- box: corsia, piazzole, sosta, carburante ---------- */
+let BOX=null;const boxDi=new WeakMap();
+// corsia lungo la pista: lato (+1 destra, -1 sinistra), campioni da i0 a i1, scostamento dal centro, larghezza, rampe d'entrata e d'uscita
+function trovaBox(){
+  if(SPRINT)return null;if(boxDi.has(S))return boxDi.get(S);const N=S.length,A=pista.autodromo;let B=null;
+  const vic=(x,y)=>{let b=0,d=1e18;S.forEach((q,i)=>{const e=(q.x-x)**2+(q.y-y)**2;if(e<d){d=e;b=i}});return b};
+  if(A){const [w,a]=pista.osm.strade.at(-1),m=a.length>>1,l=[];let i0=vic(a[0],a[1]),i1=vic(a[m*2-2],a[m*2-1]);if(i0>N/2)i0-=N;if(i1<i0)i1+=N;
+    for(let i=0;i<m;i++){const x=a[i*2],y=a[i*2+1],q=S[vic(x,y)];l.push(-(x-q.x)*Math.sin(q.a)+(y-q.y)*Math.cos(q.a))}
+    const s=Math.sign(l[m>>1]),d=Math.max(...l.map(Math.abs)),su=l.findIndex(v=>Math.abs(v)>d-3),giu=m-1-l.findLastIndex(v=>Math.abs(v)>d-3),k=(i1-i0)/m;
+    B={s,i0,i1,d,w,ra:Math.max(8,su*k|0),rg:Math.max(8,giu*k|0),vera:true,lim:80}}
+  else{ // le altre piste: il tratto dritto e libero più vicino al traguardo
+    const cand=[],M=Math.min(N>>1,500);for(const L of [124,100,76]){if(L>N*.5)continue;for(let c=-M;c<M;c+=2){let r=0,ok=true;for(let j=-L/2-4;j<=L/2+4&&ok;j++){const q=S[iS(c+j,N)];r=Math.max(r,Math.abs(q.k*PXM));if(q.ponte||q.ang||(q.alt||0)>.05||q.str||q.sospeso)ok=false}if(ok)cand.push([r*2500+Math.abs(c)*.05+(124-L)*.12,c,L])}}
+    cand.sort((a,b)=>a[0]-b[0]);
+    for(const [,c,L] of cand.slice(0,40)){for(const s of [1,-1]){const q=S[iS(c,N)],h=q.half||HALF,mu=q.muro||pista.muro||MURO,w=Math.max(26,Math.min(34,mu-h-5)),d=Math.min(mu-4-w/2,h+2+w/2+Math.max(0,Math.min(14,(mu-h-w-6)/2)));let ok=true;
+        for(let j=-L/2;j<=L/2&&ok;j+=6){const p=S[iS(c+j,N)],x=p.x-Math.sin(p.a)*s*d,y=p.y+Math.cos(p.a)*s*d;for(let k=0;k<N&&ok;k+=3){const e=Math.abs(k-iS(c+j,N));if(Math.min(e,N-e)>L/2+20&&(S[k].x-x)**2+(S[k].y-y)**2<(h+34)**2)ok=false}}
+        if(ok){B={s,i0:c-L/2,i1:c+L/2,d,w,ra:14,rg:14,vera:false,lim:60};break}}if(B)break}}
+  if(B)B.posti=piazzole(B);boxDi.set(S,B);return B}
+const latBox=(b,i)=>{const u=i-b.i0,v=b.i1-i,l=(t,r)=>{const x=Math.max(0,Math.min(1,t/r));return x*x*(3-2*x)},m=(S[iS(Math.floor(i),S.length)].half||HALF)-16;return m+(b.d-m)*Math.min(l(u,b.ra),l(v,b.rg))};
+const puntoBox=(b,i,o=0)=>{const N=S.length,f=Math.floor(i),t=i-f,P=S[iS(f,N)],Q=S[iS(f+1,N)],a=P.a+norm(Q.a-P.a)*t,l=b.s*(latBox(b,f)*(1-t)+latBox(b,f+1)*t+o);return[P.x+(Q.x-P.x)*t-Math.sin(a)*l,P.y+(Q.y-P.y)*t+Math.cos(a)*l,a]};
+const piazzole=b=>{const m=(b.i0+b.ra+b.i1-b.rg)/2+(b.vera?0:2);return[0,1,2,3].map(k=>m+(k-1.5)*(b.vera?7:6.2))};
+const BOX_ESTERNO=b=>b.w/2-(b.w>30?9:7),BOX_PASSO=b=>-(b.w/2-7); // piazzola verso i garage, corsia di scorrimento verso la pista
+function segnaBox(b,tinte){ // vernice: corsia (dove manca), limite di velocità, piazzole
+  const via=(da,a,o)=>{cx.beginPath();for(let i=da;i<=a;i+=.5){const p=puntoBox(b,i,o);i===da?cx.moveTo(p[0],p[1]):cx.lineTo(p[0],p[1])}};
+  cx.save();cx.lineCap='butt';cx.lineJoin='round';
+  if(!b.vera){ // asfalto solo fuori dalla strada: l'imbocco si apre dal bordo
+    const N=S.length,ex=[],in_=[];for(let i=b.i0;i<=b.i1;i+=.5){const q=S[iS(Math.floor(i),N)],l=latBox(b,i),h=(q.half||HALF)-1;if(l+b.w/2<=h)continue;ex.push(puntoBox(b,i,b.w/2));in_.push(puntoBox(b,i,Math.max(-b.w/2,h-l)))}
+    const linea=(p,da,a)=>{cx.beginPath();for(let k=da;k<a;k++)k===da?cx.moveTo(p[k][0],p[k][1]):cx.lineTo(p[k][0],p[k][1])};
+    cx.fillStyle='#474c53';cx.beginPath();ex.forEach((p,k)=>k?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));in_.reverse().forEach(p=>cx.lineTo(p[0],p[1]));cx.closePath();cx.fill();
+    cx.strokeStyle='#eef3f6';cx.lineWidth=2;linea(ex,0,ex.length);cx.stroke();cx.lineWidth=3;via(b.i0+b.ra,b.i1-b.rg,-b.w/2+1.5);cx.stroke();
+    cx.setLineDash([10,8]);cx.lineWidth=2;for(const [da,a] of [[b.i0+3,b.i0+b.ra],[b.i1-b.rg,b.i1-3]]){cx.beginPath();for(let i=da;i<=a;i+=.5){const q=S[iS(Math.floor(i),N)],p=puntoBox(b,i,(q.half||HALF)-1-latBox(b,i));i===da?cx.moveTo(p[0],p[1]):cx.lineTo(p[0],p[1])}cx.stroke()}cx.setLineDash([])}
+  // linee del limite e scritte
+  for(const [i,t] of [[b.i0+b.ra+1,'x'],[b.i1-b.rg-1,'']]){const [x,y,a]=puntoBox(b,i);cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#eef3f6';for(let k=-3;k<3;k++)if(k%2)cx.fillRect(-2,k*b.w/6,4,b.w/6);if(t){cx.rotate(Math.PI/2);cx.font='900 17px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('BOX',0,-20)}cx.restore()}
+  piazzole(b).forEach((i,k)=>{const [x,y,a]=puntoBox(b,i,BOX_ESTERNO(b));cx.save();cx.translate(x,y);cx.rotate(a);cx.globalAlpha=.32;cx.fillStyle=tinte[k];cx.fillRect(-20,-9.5,40,19);cx.globalAlpha=1;cx.strokeStyle='#eef3f6';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(-20,-b.s*9.5);cx.lineTo(-20,b.s*9.5);cx.moveTo(20,-b.s*9.5);cx.lineTo(20,b.s*9.5);cx.stroke();cx.fillStyle=tinte[k];cx.fillRect(-20,b.s*9.5-(b.s>0?0:3),40,3);cx.restore()});
+  cx.restore()}
+
+function disegnaBox(vx0,vy0,vx1,vy1){if(stato==='menu'||!BOX||!auto.length)return;const m=puntoBox(BOX,(BOX.i0+BOX.i1)/2),r=(BOX.i1-BOX.i0)*5+150;if(m[0]<vx0-r||m[0]>vx1+r||m[1]<vy0-r||m[1]>vy1+r)return;segnaBox(BOX,auto.map(c=>c.tinta))}
+/* carburante: si conta in giri di questa pista; le elettriche hanno la batteria, che non pesa di più ma si ricarica più piano */
+const SERBATOIO={normali:60,rapidi:24},PIENO_KG=75,T_PIENO=6,T_GOMME=3;
+// secondi per un pieno; la batteria ne chiede di più, tanti quanti ne fa perdere in pista il peso del carburante alle altre (misurato: 4-6 s ogni 60 km)
+const tempoPieno=c=>T_PIENO+(elettrica(c.sc.modello)?SERBATOIO[scelta.consumi]/10:0);
+const elettrica=t=>t==='gt',giriPieno=(P,consumi)=>Math.max(2,Math.floor((SERBATOIO[consumi]||0)/traccia(P).km)),conBenza=()=>!!(CONSUMI[scelta.consumi]&&BOX&&!SPRINT);
+function pesaBenza(c){const z=elettrica(c.sc.modello)?0:PIENO_KG*c.benza/c.pieno/c.sc.massa;if(Math.abs(z-(c.sc.zavorra||0))>5e-4||!z!==!c.sc.zavorra){c.sc.zavorra=z;c.sc.presaG=null}}
+function consumaBenza(c,u,dt){if(c.benza==null||c.fine!=null)return;const v=Math.hypot(c.vx,c.vy);c.benza=Math.max(0,c.benza-v*dt/(S.length*10/PXM)*(.63+.38*(u.gas||0)));pesaBenza(c)}
+/* durata delle gomme: km e giri finché la tenuta non comincia a crollare. Il minimo è per chi guida di traverso, il massimo per chi guida pulito */
+function durataGomma(P,g,tipo,w,consumi){const K=CONSUMI[consumi];if(!K)return null;const q=fondiQuota(P),l=Object.keys(q).reduce((s,x)=>s+q[x]*logoreG(tipo,x,w.p,w.s>0),0),km=.75*GOMME[tipo].vita/(LOGORIO*K*giroIdeale(P,g).logorio*l),L=traccia(P).km;return{km:[km*.65,km*1.1],giri:[km*.65/L,km*1.1/L]}}
+const cifra=(x,d=x<4)=>d?x.toFixed(1).replace('.',',').replace(',0',''):String(Math.round(x)),forbice=([a,b])=>cifra(a,b<4)===cifra(b,b<4)?cifra(a,b<4):cifra(a,b<4)+'–'+cifra(b,b<4);
+/* piano: gomma, carburante e soste più convenienti per i giri che restano */
+function pianoGara(P,g,w,giri,consumi){
+  const q=fondiQuota(P),K=CONSUMI[consumi]||0,somma=(t,f)=>Object.keys(q).reduce((s,x)=>s+q[x]*f(t,x,w.p,w.s>0),0),t0=TIPI_GOMME.reduce((a,t)=>somma(t,presaGomma)>somma(a,presaGomma)+1e-6?t:a);
+  if(!K)return{gomma:t0,benza:0,soste:0};
+  const km=traccia(P).km,G=giroIdeale(P,g),T=G.tempo*1.25,mescole=t0==='morbida'?['morbida','media','dura']:[t0],M=P.sprint?1e9:giriPieno(P,consumi),perso=P.autodromo?21:9;let best=null;if(P.sprint)giri=1;
+  const n0=Math.max(0,Math.ceil((giri+.3)/M)-1);
+  for(let n=n0;n<=n0+(P.sprint||giri<2?0:3);n++)for(const t of mescole){const l=giri/(n+1)*km*K*LOGORIO*G.logorio*somma(t,logoreG)/GOMME[t].vita;let m=0;for(let i=1;i<20;i+=2)m+=resaUsura(Math.max(0,1-i/20*l))/10;
+    const tot=giri*T*(.18*(1-m*somma(t,presaGomma))+.005*Math.min(1,giri/(n+1)/M))+n*perso;if(!best||tot<best.tot-1e-6)best={tot,gomma:t,soste:n,benza:Math.min(M,giri/(n+1)+.5)}}
+  return best}
+const notaBenza=(P,giri,consumi)=>P.nome+'|'+giri+'|'+consumi,sceltaBenza=(dove,j,P,giri,consumi)=>{const x=dove?.[j];return x&&x[1]===notaBenza(P,giri,consumi)?x[0]:null};
+function riempi(c,laps){c.pieno=giriPieno(PISTE[scelta.pista],scelta.consumi);c.benza=Math.min(c.pieno,laps);pesaBenza(c)}
+/* corsia box: dall'imbocco all'uscita guida il computer, per tutti */
+const LIM_BOX=()=>BOX.lim/3.6;
+function posBox(c){const N=S.length;let i=c.idx;if(i>BOX.i1+4)i-=N;if(i<BOX.i0-4-N/2)i+=N;return i}
+const latAuto=c=>{const q=S[c.idx];return-(c.x-q.x)*Math.sin(q.a)+(c.y-q.y)*Math.cos(q.a)};
+function provaBox(c,dt){ // vero quando l'auto entra in corsia
+  if(!BOX||c.fine!=null||conto>0||c.prog<S.length*.4)return false;const i=posBox(c);if(i<BOX.i0||i>BOX.posti[c.i]-4.5)return false;if(c.dopoBox>0){c.dopoBox-=dt;return false}
+  const q=S[c.idx];if(Math.cos(c.a-q.a)<.5)return false;const l=latAuto(c)*BOX.s;
+  if(c.umano){const v=Math.hypot(c.vx,c.vy),fuori=v>2&&l>(q.half||HALF)-(!BOX.vera&&Math.sin(c.a-q.a)*BOX.s>.04?13:3)&&(!BOX.vera||l>latBox(BOX,i)-BOX.w/2-8)&&l<latBox(BOX,i)+BOX.w/2+(BOX.vera?8:24)&&comandi(c).st*BOX.s>-.3;c.imbocco=fuori?(c.imbocco||0)+dt:0;if(c.imbocco<(BOX.vera?.12:.06))return false}
+  else if(!c.vuoleBox||i>BOX.i0+8)return false;
+  c.imbocco=0;c.vuoleBox=false;const p=puntoBox(BOX,i,0);c.box={i,base:c.prog-i,v:Math.max(3,c.vx*Math.cos(q.a)+c.vy*Math.sin(q.a)),fase:'entra',ex:c.x-p[0],ey:c.y-p[1],strada:0,via:0};
+  consigliaSosta(c);if(c.umano)apriSosta(c);return true}
+const giriRestanti=c=>Math.max(0,scelta.giri-Math.max(0,c.prog)/S.length);
+function consigliaSosta(c){const B=c.box,P=PISTE[scelta.pista],R=giriRestanti(c),g=[c.sc.modello,c.sc.motore||MODELLI[c.sc.modello].motore,c.sc.trazione,c.versione||0],p=pianoGara(P,g,{p:mq.g,s:mq.s},Math.max(1,Math.ceil(R-.35)),scelta.consumi),media=c.usura.reduce((a,x)=>a+x)/4;
+  const buona=c.sc.pneu===p.gomma||['morbida','media','dura'].includes(p.gomma)&&['morbida','media','dura'].includes(c.sc.pneu);B.cons=p.gomma;B.g=buona&&Math.min(...c.usura)>.7?null:p.gomma;B.b=c.benza==null?null:Math.max(c.benza,Math.min(c.pieno,p.soste?p.benza:R+.4))}
+function corsiaLibera(c){ // per ripartire nessuno deve stare passando
+  const i=c.box.i;return!auto.some(o=>o!==c&&o.box&&(o.box.fase==='esce'||o.box.fase==='entra'&&!(BOX.posti[o.i]<BOX.posti[c.i]))&&o.box.i>i-(9+o.box.v*2.1)&&o.box.i<i+8)}
+function guidaBox(c,dt){
+  const B=c.box,b=BOX,N=S.length,g=dt*TS,ib=b.posti[c.i],iL=b.i0+b.ra,iF=b.i1-b.rg,VL=LIM_BOX(),m=x=>x*10/PXM,l01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};let vt=VL,frena=9;
+  if(B.fase==='sosta'){vt=0;B.v=0;servi(c,dt);if(B.pronta&&corsiaLibera(c))B.fase='esce';B.attende=B.pronta&&B.fase==='sosta'}
+  else{
+    if(B.fase==='entra'){const d=m(ib-B.i),f=B.v*B.v/2/Math.max(.5,d);frena=Math.max(9,Math.min(60,f*1.05));vt=B.i<iL?Math.sqrt(VL*VL+2*28*m(iL-B.i)):VL;if(B.i<iL)frena=Math.max(frena,40);vt=Math.min(vt,Math.sqrt(2*8*Math.max(0,d-.05))+.4)}
+    else if(B.i>iF){vt=99}
+    for(const o of auto)if(o!==c&&o.box&&o.box.fase!=='sosta'&&o.box.i>B.i){const d=m(o.box.i-B.i)-6.5;if(d<60)vt=Math.min(vt,Math.sqrt(Math.max(0,2*8*d))+(d>0?o.box.v*.5:0)),frena=Math.max(frena,14)}
+    B.v=B.v>vt?Math.max(vt,B.v-frena*g):Math.min(vt,B.v+(B.i>iF?9:6)*g);const x=B.v*g*PXM/10;B.i+=x;B.strada+=x*10;
+    if(B.fase==='entra'&&B.i>=ib-.03){B.i=ib;B.v=0;B.fase='sosta';B.t=0}
+  }
+  if(c.umano)leggiSosta(c,dt);if(!c.box)return;
+  const scorre=BOX_PASSO(b)*l01((B.i-iL)/8)*l01((iF-B.i)/8),dentro=B.fase==='esce'?1-l01((B.i-ib-.5)/4.2):l01((B.i-ib+4.8)/4.2),o=scorre+(BOX_ESTERNO(b)-scorre)*dentro,p=puntoBox(b,B.i,o),k=(1-l01(B.strada/90)),x=p[0]+B.ex*k,y=p[1]+B.ey*k,dx=x-c.x,dy=y-c.y,a0=c.a;
+  if(B.v>1&&Math.hypot(dx,dy)>.02){const a=p[2]+Math.max(-.5,Math.min(.5,norm(Math.atan2(dy,dx)-p[2])));c.a+=norm(a-c.a)*Math.min(1,dt*14)}else c.a+=norm(p[2]-c.a)*Math.min(1,dt*6);
+  c.x=x;c.y=y;c.vx=Math.cos(c.a)*B.v;c.vy=Math.sin(c.a)*B.v;c.r=0;c.beta=0;c.pattina=0;c.drift=false;c.ax=0;c.scia=0;c.salto=0;c.bloccato=0;c.comando=Math.max(-1,Math.min(1,norm(c.a-a0)/dt/TS*.6));c.terreno='asfalto';c.ad=1;c.attr=1;
+  c.idx=iS(Math.floor(B.i),N);c.prog=Math.floor(B.base+B.i);cambioVirtuale(c,c.sc,B.v,doti(c.sc).punta,vt>B.v?1:0,0,g);
+  if(B.i>=b.i1){c.box=null;c.dopoBox=1.5;if(c.umano){chiudiSosta(c);c.vaiBox=tempo+1.2}}}
+function servi(c,dt){ // gomme e carburante insieme: conta il più lento dei due
+  const B=c.box;B.t+=dt;
+  if(B.g&&B.montata!==B.g){if(B.inizio!==B.g){B.inizio=B.g;B.tG=T_GOMME}B.tG-=dt;if(B.tG<=1e-3){calzaGomme(c,B.g);if(c.benza!=null)pesaBenza(c);B.montata=B.g}}
+  const v=c.benza==null?0:c.pieno/tempoPieno(c);if(v&&c.benza<B.b){c.benza=Math.min(B.b,c.benza+v*dt);pesaBenza(c)}
+  B.manca=Math.max(B.g&&B.montata!==B.g?B.tG:0,v?Math.max(0,B.b-c.benza)/v:0,1-B.t,c.umano?.7-(B.fermoDa||9):0);B.fermoDa=(B.fermoDa??9)+dt;B.pronta=B.manca<=1e-3}
+const tempoSosta=c=>{const B=c.box,v=c.benza==null?0:c.pieno/tempoPieno(c);return Math.max(1,B.g?T_GOMME:0,v?Math.max(0,B.b-c.benza)/v:0)};
+/* scelte del giocatore: frecce, joypad o tocco */
+function cambiaSosta(c,quale,x){const B=c.box;if(!B)return;const v=[null,...TIPI_GOMME];
+  if(quale==='g')B.g=x;else if(quale==='dg')B.g=v[(v.indexOf(B.g)+x+v.length)%v.length];else if(c.benza!=null){const p=passoBenza(c.pieno);B.b=Math.max(c.benza,Math.min(c.pieno,Math.round((B.b+x*p)/p)*p))}
+  B.fermoDa=0;aggiornaSosta(c,true)}
+const passoBenza=m=>m>40?5:m>20?2:1;
+function leggiSosta(c,dt){const B=c.box,u=comandi(c);
+  if(B.fase==='entra'&&B.i<BOX.i0+BOX.ra){B.via=u.st*BOX.s<-.5?B.via+dt:0;if(B.via>.25){c.box=null;c.dopoBox=2;chiudiSosta(c)}return} // prima della linea si può ancora cambiare idea
+  if(B.fase==='esce')return;B.att=B.att||{};
+  for(const [k,x] of [['st',Math.abs(u.st)>.5?Math.sign(u.st):0],['ga',(u.gas>.5?1:0)-(u.freno>.5?1:0)]]){const s=B.att[k]||(B.att[k]={v:9,t:0});if(!x){s.v=0;s.t=0;continue}if(s.v===9)continue;s.t-=dt;if(x!==s.v||s.t<=0){s.t=x!==s.v?.4:.16;s.v=x;k==='st'?cambiaSosta(c,'dg',x):cambiaSosta(c,'b',x)}}}
+const sosteUI=[];
+function apriSosta(c){chiudiSosta(c);const due=umani>1,k=c.i,P=PISTE[scelta.pista],g=[c.sc.modello,c.sc.motore||MODELLI[c.sc.modello].motore,c.sc.trazione,c.versione||0],w={p:mq.g,s:mq.s},e={};
+  const bot=(t,fn,att={},...f)=>h('button',{type:'button',tabindex:-1,...att,onpointerdown:ev=>{ev.preventDefault();ev.stopPropagation();fn()}},t,...f);
+  e.g=[null,...TIPI_GOMME].map(t=>{const d=t&&durataGomma(P,g,t,w,scelta.consumi);return bot(t?iconaGomma(t,24,40):h('u',{},'='),()=>cambiaSosta(c,'g',t),{class:t?null:'tieni'},t?GOMME[t].nome:'Tieni',d&&h('small',{},forbice(d.giri)+' giri'),t===c.box.cons&&h('i',{},'✓'))});
+  const nomi=e.g;e.txt=h('span',{});e.s=h('em',{});e.bar=h('i',{});e.pr=h('i',{});e.ag=h('u',{});e.q=h('em',{});
+  e.box=h('div',{class:'boxP'+(due?' due'+k:'')},h('div',{class:'t'},h('b',{},due?'BOX G'+(k+1):'BOX'),e.txt,e.s),h('div',{class:'bar'},e.bar),h('div',{class:'gomme'},nomi),
+    c.benza!=null&&h('div',{class:'benz'},h('b',{},elettrica(c.sc.modello)?'Batteria':'Carburante'),bot('−',()=>cambiaSosta(c,'b',-1)),h('div',{class:'lv'},e.pr,e.ag),bot('+',()=>cambiaSosta(c,'b',1)),e.q),
+    h('p',{class:'nb'},'Sinistra e destra: gomme.'+(c.benza!=null?' Gas e freno: '+(elettrica(c.sc.modello)?'batteria.':'carburante.'):'')));
+  $('hud').append(e.box);if(!due&&matchMedia('(pointer:coarse)').matches)$('touch').hidden=true;if(!due&&innerWidth<=900&&$('cru1'))$('cru1').style.visibility='hidden';
+  if(!due&&innerWidth>900){const p=pannelloG.attivo?pannelloG.c.getBoundingClientRect().right+18:(document.getElementById('cru1')?.getBoundingClientRect().right||0)+18,L=Math.min(640,innerWidth-p-270);if(L>430){e.box.style.cssText=`left:${p}px;transform:none;width:${L}px`}}
+  sosteUI[k]=e;aggiornaSosta(c,true)}
+function chiudiSosta(c){const e=sosteUI[c.i];if(e){e.box.remove();sosteUI[c.i]=null;if($('cru1'))$('cru1').style.visibility='';if(umani===1&&matchMedia('(pointer:coarse)').matches)$('touch').hidden=false}}
+const togliSoste=()=>{if($('cru1'))$('cru1').style.visibility='';for(const e of sosteUI)e?.box.remove();sosteUI.length=0};
+function aggiornaSosta(c,tutto){const e=sosteUI[c.i],B=c.box;if(!e||!B)return;
+  if(tutto)[null,...TIPI_GOMME].forEach((t,i)=>e.g[i].setAttribute('aria-pressed',String(t===B.g)));
+  const tot=tempoSosta(c),m=B.fase==='sosta'?B.manca:tot,cosa=[B.g&&'gomme '+GOMME[B.g].nome,c.benza!=null&&B.b-c.benza>.05&&(elettrica(c.sc.modello)?'ricarica di ':'')+cifra(B.b-c.benza)+' giri'+(elettrica(c.sc.modello)?'':' di carburante')].filter(x=>x).join(' e ');
+  e.txt.textContent=B.fase==='esce'?'Si riparte':B.attende?'Pronta: aspetta che la corsia sia libera':B.i<BOX.i0+BOX.ra?'Per rinunciare sterza verso la pista':cosa?cosa[0].toUpperCase()+cosa.slice(1):'Solo passaggio';
+  e.s.textContent=B.fase==='esce'||B.attende?'':(m||0).toFixed(1).replace('.',',')+' s';B.tot=Math.max(B.tot||0,B.fase==='sosta'?B.t+m:0);e.bar.style.width=(B.fase==='esce'?100:B.fase==='sosta'?100*B.t/Math.max(.1,B.t+m):0)+'%';
+  if(c.benza!=null){e.pr.style.width=100*c.benza/c.pieno+'%';e.ag.style.left=100*c.benza/c.pieno+'%';e.ag.style.width=100*Math.max(0,B.b-c.benza)/c.pieno+'%';e.q.textContent=cifra(B.b)+' giri'}}
+/* avversari: decidono poco prima dell'entrata, una volta a giro */
+function decideBox(c){if(!BOX||c.umano||c.fine!=null||c.box)return;const N=S.length,d=((BOX.i0-c.idx)%N+N)%N;if(d>75||d<30||c.deciso===c.giro)return;c.deciso=c.giro;const R=giriRestanti(c);if(R<1.1||c.prog<N*.3)return;
+  const giu=c.benza!=null&&c.benza<Math.min(R*1.01,1.2),lise=CONSUMI[scelta.consumi]&&Math.min(...c.usura)<.2&&R>1.5,sbagliate=R>=1.5&&!cambia()&&scarsa(c)<.93;c.vuoleBox=giu||lise||sbagliate}
+function scarsa(c){const q=fondiQuota(PISTE[scelta.pista]),f=t=>Object.keys(q).reduce((s,x)=>s+q[x]*presaGomma(t,x,mq.g,mq.s>0),0);return f(c.sc.pneu)/Math.max(...TIPI_GOMME.map(f))}
+function versoBox(c){if(!c.vuoleBox||!BOX)return null;const N=S.length,d=((BOX.i0-c.idx)%N+N)%N;return d<80?d:null}
+function avvisoBox(a){if(a.vaiBox>tempo)return'Tocca a te!';if(!BOX||a.box||a.fine!=null||!a.sc.pneu)return'';const R=giriRestanti(a),K=CONSUMI[scelta.consumi];
+  if(a.benza===0)return(elettrica(a.sc.modello)?'Batteria scarica':'A secco')+': vai piano ai box';
+  if(!(a.benza!=null&&a.benza<Math.min(R,1.6)||K&&Math.min(...a.usura)<.2&&R>1||R>1&&scarsa(a)<.93))return'';
+  const N=S.length,d=((BOX.i0-a.idx)%N+N)%N*10/PXM;return d<700?`Entrata box fra ${Math.ceil(d/20)*20} m, a ${BOX.s>0?'destra':'sinistra'}`:''}
+/* menu: carburante alla partenza */
+function sezBenza(q){const {j,P,g,dove}=q,M=giriPieno(P,q.consumi),pg=pianoGara(P,g,pieno(q.m),q.giri,q.consumi),cons=Math.min(M,Math.ceil(pg.benza-1e-6)),sel=Math.min(M,sceltaBenza(dove,j,P,q.giri,q.consumi)??cons),ev=elettrica(g[0]);let io;
+  const metti=x=>{dove[j]=x===cons?null:[x,notaBenza(P,q.giri,q.consumi)];const n=sezBenza(q);io.replaceWith(n)},p=passoBenza(M),su=()=>metti(Math.min(M,(Math.floor(sel/p)+1)*p)),giu=()=>metti(Math.max(1,(Math.ceil(sel/p)-1)*p));
+  return io=h('div',{class:'sezG'},h('div',{class:'titG'},h('b',{},(ev?'Batteria':'Carburante')+(q.due?' G'+(j+1):'')),h('span',{},`✓ consigliato: ${cons} giri, ${pg.soste?pg.soste===1?'una sosta':pg.soste+' soste':'senza soste'}`)),
+    h('div',{class:'benz'},bott('−',null,giu,{id:'benza-meno'+j,'aria-label':'Meno'}),h('div',{class:'lv'},h('i',{style:`width:${100*sel/M}%`})),bott('+',null,su,{id:'benza-piu'+j,'aria-label':'Più'}),h('em',{},sel+(sel===1?' giro':' giri'))),
+    nota(ev?`Batteria: fino a ${M} giri. Non pesa di più da carica, ma ai box si ricarica più lentamente.`:`Serbatoio: fino a ${M} giri. Più carburante imbarchi, più l’auto pesa all’inizio.`))}
+const ader=(o,t)=>Math.min(1,TERRENI[t].g*(o.terreni?.[t]||1))*resta(o,t)*((asciutto?o.presaD:o.presaG)?.[t]??1);
 const attrito=(o,t)=>1+(TERRENI[t].attr-1)*(o.terreni?.[t]>1?.45:o.terreni?.[t]<1?1.4:1);
 const aero=(o,v)=>1+(o.carico||0)*(1-.5*(o.ali||0))*Math.min(1,(v/70)**2); // ali: 0 chiuse, 1 aperte
 const aeroChiusa=(o,v)=>1+(o.carico||0)*Math.min(1,(v/70)**2);
@@ -693,7 +969,7 @@ function scacchi(g,x,y,l){g.fillStyle='#14202b';g.fillRect(x-l*2-1,y-l*2-1,l*4+2
 // minimappa in coordinate dello schermo
 const mappaFissa={c:document.createElement('canvas'),chiave:''};
 function minimappa(d){
-  const tocco=matchMedia('(pointer:coarse)').matches,L=Math.min(230,innerWidth*.3),k=L/W,x=innerWidth-L-12,y=tocco?64:innerHeight-H*k-12;
+  const tocco=matchMedia('(pointer:coarse)').matches,alta=tocco||umani>1,cima=alta?Math.round($('s2').getBoundingClientRect().bottom)+14:0,L=alta?Math.round(Math.min(230,innerWidth*.3,Math.max(60,innerHeight-cima-(tocco?$('touch').hidden?20:112:220))*W/H)):Math.min(230,innerWidth*.3),k=L/W,x=innerWidth-L-12,y=alta?cima:innerHeight-H*k-12;
   const tm=$('oMappa'),mw=Math.ceil((L+12)*d),mh=Math.ceil((H*k+12)*d);if(tm.width!==mw||tm.height!==mh){tm.width=mw;tm.height=mh;tm.style.width=L+12+'px';tm.style.height=H*k+12+'px'}tm.style.left=x-6+'px';tm.style.top=y-6+'px';
   const cx=tm.getContext('2d');cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,mw,mh);cx.setTransform(d,0,0,d,6*d,6*d);
   const chiaveMappa=pista.nome+L+'@'+d;
@@ -2349,10 +2625,10 @@ let ali={zone:[],resto:null,cartelli:[]};
 const APRE=.3,CHIUDE=.5,aliAsciutte=()=>mq.s<=0&&mq.g<.15&&mq.p<.15; // secondi; con pioggia e neve restano chiuse
 const aliInGara=()=>auto.some(c=>c.sc.modello==='f26');
 function preparaAli(cose){ // zone dai rettilinei più lunghi, chiuse prima dei cartelli di frenata
-  const N=S.length,me=10/PXM,A=pista.autodromo,veri=!!pista.osm,Z=[];ali={zone:Z,resto:new Float32Array(N),cartelli:[]};
+  const N=S.length,me=10/PXM,A=pista.autodromo,veri=!!pista.osm,Z=[];ali={zone:Z,resto:new Float32Array(N),cartelli:[],box:null};
   const frenate=A?A.frenate.map(([m,l,da=150])=>({i:Math.round(m*PXM/10),l,da})):[];
   for(const lim of veri?[.0046,.009]:[.006]){ // se di rettilinei veri non ce n'è, valgono i curvoni da fare in pieno
-  if(Z.length)break;const curva=S.map((q,i)=>q.k*PXM>lim||q.t!=='asfalto'||SPRINT&&(i<S.via||i>S.arrivo));let i0=curva.indexOf(true);if(i0<0)return;
+  if(Z.length)break;const curva=S.map((q,i)=>q.k*PXM>lim||q.t!=='asfalto'||SPRINT&&(i<S.via||i>S.arrivo));let i0=curva.indexOf(true);if(i0<0)continue;
   for(let j=0;j<N;){if(curva[(i0+j)%N]){j++;continue}let n=0;while(j+n<N&&!curva[(i0+j+n)%N])n++;
     const a=i0+j,b=a+n,L=n*me;let fine=b-Math.min(110,40+L*.16)/me,lato=0;
     const dopo=frenate.map(f=>({...f,k:((f.i-a)%N+N)%N})).filter(f=>f.k>L*.3/me&&f.k<n+12).sort((x,y)=>x.k-y.k)[0];
@@ -2376,7 +2652,37 @@ function preparaAli(cose){ // zone dai rettilinei più lunghi, chiuse prima dei 
     const n0=ali.cartelli.length;z.a+=cerca(z.a,z.l,giro(24,1),0);if(ali.cartelli.length===n0){Z.splice(Z.indexOf(z),1);continue} // senza cartello non è una zona (Monaco)
     z.b+=cerca(z.b,z.l,giro(16,-1),1);
     for(let i=z.a;i<z.b;i++)ali.resto[(i%N+N)%N]=(z.b-i)*me}
+  piazzaBox(cose,tocca,cosa,case_,strade,pali,acqua);
 }
+// cartello dei box: circa 50 metri prima dell'imbocco, dalla parte dei box. Se il posto è occupato si anticipa un po', si rimpicciolisce o si passa all'altro lato: vince la posizione migliore fra quelle libere
+function piazzaBox(cose,tocca,cosa,case_,strade,pali,acqua){
+  const b=trovaBox();if(!b)return;const N=S.length,me=10/PXM,da=Math.round((b.vera?55:40)/me),prove=[];
+  const alti=[...(pista.mc?pista.mc.case.map(c=>[c[2],Math.min(30,6+c[0]*2.6)]):[]),...(pista.f1?pista.f1.case.map(c=>[c[2],c[1]===1?15:Math.min(52,8+c[0]*2.7)]):[])].map(([a,z])=>[a,z,svScat(a,24)]);
+  for(let d=0;d<=Math.round(170/me);d+=2)for(const s of [b.s,-b.s])for(const sc of [1,.85,.72]){const n=((b.i0-da-d)%N+N)%N,q=S[n],h=q.half||HALF,mu=q.muro||pista.muro||MURO,c=d*me+(1-sc)*110+(s!==b.s?55:0),m=20*sc;
+    if(mu-h>=2*m+(pista.osm||pista.citta?8:16)&&q.sabbia!==s)prove.push([c,n,s,sc,(h+5+mu-4)/2,0,d]);for(const e of q.sabbia===s?[24,34,46,60]:[13,18,26,36,48,60])prove.push([c+18+e*.5+(cose?0:60),n,s,sc,mu+e+m,1,d])}
+  prove.sort((x,y)=>x[0]-y[0]);const boschi=[...(pista.f1?.bosco||[]).map(r=>[r,svScat(r[0],30)]),...(pista.osm?.aree||[]).filter(a=>a[0]==='bosco').map(a=>[[a[1]],svScat(a[1],30)])];
+  // strade di servizio, vie e parcheggi nei dintorni dell'imbocco
+  const zona=[1e9,1e9,-1e9,-1e9];for(const p of prove){const q=S[p[1]];zona[0]=Math.min(zona[0],q.x-160);zona[1]=Math.min(zona[1],q.y-160);zona[2]=Math.max(zona[2],q.x+160);zona[3]=Math.max(zona[3],q.y+160)}
+  const vie=[];for(const [k,l] of [[strade,0],[pista.f1?.vie||[],1],[pista.mc?.vie||[],1],[(pista.mc?.sbocchi||[]).map(([w,a])=>[w+18,a]),1],[(pista.sv?.giardini||[]).map(([,a])=>[14,[...a,a[0],a[1]]]),1],[(pista.sv?.fossi||[]).map(a=>[20,a]),1],[(pista.osm?.canali||[]).map(([w,a])=>[w+12,a]),1]])for(const [w,a] of k)for(let i=0;i<a.length-2;i+=2)if(Math.max(a[i],a[i+2])>zona[0]&&Math.min(a[i],a[i+2])<zona[2]&&Math.max(a[i+1],a[i+3])>zona[1]&&Math.min(a[i+1],a[i+3])<zona[3])vie.push([a[i],a[i+1],a[i+2],a[i+3],w,l]);
+  const parcheggi=[...(pista.f1?.park||[]).map(p=>p[1]),...(pista.osm?.aree||[]).filter(a=>a[0]==='parcheggio').map(a=>a[1]),...(pista.sv?.giardini||[]).map(a=>a[1])],piscine=pista.sv?.piscine||[];
+  const vicinoSeg=(x,y,u,v,z,w)=>{const dx=z-u,dy=w-v,h=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-u-h*dx,y-v-h*dy)};
+  for(const [,n,s,sc,t,dietro,d] of prove){const q=S[n];if(q.sospeso||q.coperto||q.alt>.05||!dietro&&[-9,-6,-3,0,3,6,9].some(j=>S[iS(n+j,N)].cordolo?.[s>0?1:0])||[-6,-3,0,3,6].some(j=>S[iS(n+j,N)].ponte))continue;
+    const x=q.x-Math.sin(q.a)*t*s,y=q.y+Math.cos(q.a)*t*s,R=22*sc,ux=-Math.sin(q.a),uy=Math.cos(q.a),pti=[-19,-9.5,0,9.5,19].flatMap(l=>[-17,0,17].map(w=>[x+ux*l*sc+uy*w*sc,y+uy*l*sc-ux*w*sc]));if(x<30||y<30||x>W-30||y>H-30)continue;
+    if(S.some((u,k)=>{let g=Math.abs(k-n);g=Math.min(g,N-g);return g>12&&Math.hypot(u.x-x,u.y-y)<(dietro?(u.muro||MURO)+(g>30?R:R*.7):(g>30?(u.half||HALF)+6+R:0))}))continue;
+    if(acqua(x,y,R)||folla.some(([u,v])=>Math.abs((u-x)*ux+(v-y)*uy)<19*sc+6&&Math.abs((u-x)*uy-(v-y)*ux)<17*sc+6))continue;
+    if(cosa.some(e=>tocca(e,x,y,R))||boschi.some(([r,k])=>x>k[0]&&x<k[2]&&y>k[1]&&y<k[3]&&[[0,0],...[0,1,2,3,4,5,6,7].map(j=>[Math.cos(j*.785)*(R+14),Math.sin(j*.785)*(R+14)])].some(p=>r.reduce((v,a)=>v!==dentroPoli(a,x+p[0],y+p[1]),false))))continue;
+    if(case_.some(c=>dentroPoli(c,x,y)||pti.some(p=>dentroPoli(c,p[0],p[1])))||alti.some(([a,z,r])=>x>r[0]-z&&x<r[2]+z&&y>r[1]-z-24&&y<r[3]+24&&pti.some(p=>{for(let h=0;h<=z+6;h+=6)if(dentroPoli(a,p[0],p[1]+h))return true;return false})))continue;
+    if(vie.some(([u,v,z,w,l])=>(dietro||l<=40)&&vicinoSeg(x,y,u,v,z,w)<l/2+R*.95)||parcheggi.some(a=>pti.some(p=>dentroPoli(a,p[0],p[1])))||piscine.some(([u,v])=>Math.hypot(u-x,v-y)<40+R))continue; // sulla strada passa la pista: fra le protezioni non conta
+    if(!dietro&&pti.some(p=>{for(let k=-16;k<=16;k++){const u=S[iS(n+k,N)];if(Math.hypot(u.x-p[0],u.y-p[1])<(u.half||HALF)+(pista.osm||pista.citta?6:9))return true}return false}))continue; // non tocca il cordolo, nemmeno in curva
+    if(pali.some(o=>o.palo&&vicinoSeg(x,y,o.x,o.y,o.x+Math.cos(o.a)*((o.b||0)+8),o.y+Math.sin(o.a)*((o.b||0)+8))<R+5)||ali.cartelli.some(o=>Math.hypot(o.x-x,o.y-y)<60)||volanti.some(v=>Math.hypot(v.x0-x,v.y0-y)<R+(v.tipo===2?19:9)))continue;
+    if(!cose&&solidi.some(([u,v,z,w,r])=>vicinoSeg(x,y,u,v,z,w)<r+R*.8))continue;
+    ali.box={x,y,a:q.a+Math.PI/2,s:sc,dietro,prima:d*me,opposto:s!==b.s};return}
+}
+function disegnaCartelloBox(x0,y0,x1,y1){const k=ali.box;if(stato==='menu'||!k||!BOX||k.x<x0-40||k.y<y0-40||k.x>x1+40||k.y>y1+40)return;
+  cx.save();cx.translate(k.x,k.y);cx.save();cx.translate(4*k.s,5*k.s);cx.rotate(k.a);cx.scale(k.s,k.s);cRect(cx,-18.5,-16.5,37,33,OMBRA,2.5);cx.restore();cx.rotate(k.a);cx.scale(k.s,k.s);celBox(cx,BOX.s);cx.restore()}
+function celBox(g,s){cRect(g,-18.5,-16.5,37,33,'#22262b',2.5);cRect(g,-17,-15,34,30,'#f4f3ee',1.8);cRect(g,-15.6,-13.6,31.2,27.2,'#1d5fb4',1.2);
+  g.fillStyle='#fff';g.font='900 14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BOX',0,-5.4);
+  g.beginPath();[[-10,3.6],[2,3.6],[2,.2],[11,6],[2,11.8],[2,8.4],[-10,8.4]].forEach(([x,y],i)=>i?g.lineTo(x*s,y):g.moveTo(x*s,y));g.closePath();g.fill()}
 function muoviAli(c,u,dt,fuori){
   if(c.sc.modello!=='f26')return;
   const resto=ali.resto?ali.resto[c.idx]:0,puo=resto>0&&!fuori&&aliAsciutte()&&conto<=0,via=u.gas<.15||u.freno>.1||!puo;
@@ -2407,6 +2713,7 @@ function creaGara(){
   }
   vesti(auto);accodaSprite();
   if(!(inCamp&&camp.griglia))for(const c of auto)if(!c.umano)c.sc=scheda(c.sc.modello,MODELLI[c.sc.modello].motore,trazioneVera(c.sc.modello,c.versione),c.versione);
+  montaGomme();
   if(inCamp&&camp.rinomina){for(const i of camp.rinomina)camp.nomi[i]=[auto[i].nome,auto[i].tinta];delete camp.rinomina}
   if(inCamp&&!camp.griglia){camp.griglia=auto.map(c=>[c.sc.modello,c.sc.motore||MODELLI[c.sc.modello].motore,c.sc.trazione,c.versione]);
     camp.nomi=auto.map((c,i)=>[c.nome+(i<umani?(umani>1?' (G'+(i+1)+')':' (tu)'):''),c.tinta])}
@@ -2476,8 +2783,8 @@ function dinamicaArcade(c,u,dt,fuori){
   const punta=d.punta*(1+.055*(o.ali||0))*(1+.25*c.scia)*(c.umano?1:c.passo)/(1+(attr-1)*.5),base=.35*(.6+.4*sup)/TS;
   const q=Math.max(0,Math.min(.9,lungo/punta))*20,i=Math.floor(q),spunto=d.spunto[i]+((d.spunto[i+1]??d.spunto[i])-d.spunto[i])*(q-i);
   const sc_=viscido(o,c.terreno,sup,S[c.idx]?.coperto),presa=Math.min(o.slitta?.[c.terreno]??1,1-PATTINA[o.trazione]*(SCARPE.has(o.modello)?.7:1)*sc_),slitta=u.gas&&lungo>=0?u.gas*(1-presa)*Math.max(.35,1-lungo/70):0; // ruote che pattinano
-  if((o.reale||o.vera)&&u.gas&&lungo>=-.5)lungo+=(u.gas*(1-(1-presa)*.8)*(.6+.4*sup)*(c.umano||o.reale?1:c.passo)*accReale(o,lungo,c.scia)-(1-u.gas)*base*attr*Math.max(0,lungo)-(attr-1)*.12*Math.max(0,lungo))*dt;
-  else if(u.gas&&lungo<punta)lungo+=(u.gas*(1-(1-presa)*.8)*base*allungo(spunto,lungo/punta)*(punta-lungo)-(1-u.gas)*base*attr*Math.max(0,lungo))*dt;
+  if((o.reale||o.vera)&&u.gas&&lungo>=-.5)lungo+=(u.gas*(1-(1-presa)*.8)*(.6+.4*sup)*(c.umano||o.reale?1:c.passo)/(1+(o.zavorra||0))*accReale(o,lungo,c.scia)-(1-u.gas)*base*attr*Math.max(0,lungo)-(attr-1)*.12*Math.max(0,lungo))*dt;
+  else if(u.gas&&lungo<punta)lungo+=(u.gas*(1-(1-presa)*.8)*base/(1+(o.zavorra||0))*allungo(spunto,lungo/punta)*(punta-lungo)-(1-u.gas)*base*attr*Math.max(0,lungo))*dt;
   else lungo-=base*attr*(u.gas?lungo-punta:lungo)*dt;
   if(u.freno){
     if(lungo>0)lungo=Math.max(0,lungo-u.freno*punta*d.puntaF/d.punta*.55*d.freno*aero(o,lungo)*(.25+.75*sup)*(1-.4*sc_)/TS*dt);
@@ -2485,11 +2792,11 @@ function dinamicaArcade(c,u,dt,fuori){
   }
   // sterzata: rotazione quasi indipendente dalla velocità
   const tr=1+u.gas*({FWD:.9,RWD:1.1,'4WD':1}[o.trazione]-1);
-  const meta=c.comando*d.gira*tr*(u.mano?1.25:1)*(1+.3*(1-sup))*(fuori?.8:1)*aero(o,v)**GIRO_ALI*stretto(o,v)*dolce(v)*(o.trazione==='FWD'&&sc_?1-.5*slitta:1+.45*slitta)/TS*Math.min(1,v/7)*(lungo<-1?-1:1)
+  const meta=c.comando*d.gira*(o.assi?o.assi[0]:1)*tr*(u.mano?1.25:1)*(1+.3*(1-sup))*(fuori?.8:1)*aero(o,v)**GIRO_ALI*stretto(o,v)*dolce(v)*(o.trazione==='FWD'&&sc_?1-.5*slitta:1+.45*slitta)/TS*Math.min(1,v/7)*(lungo<-1?-1:1)
     -(sc_&&lungo>4?sc_*(o.trazione==='FWD'?0:slitta*(o.trazione==='RWD'?5.2:1.6)+(u.freno?.5:0))*Math.max(-1,Math.min(1,Math.atan2(lato,lungo)*1.2))/TS*Math.min(1,v/9):0); // con il gas aperto la coda continua a scappare: si riprende alleggerendo e controsterzando
   c.r+=(meta-c.r)*Math.min(1,dt*d.risposta);
   // tenuta laterale: quanto in fretta la velocità segue il muso
-  let tenuta=7*d.tenuta*(o.gomme/2.15)*Math.pow(sup,1.05)*aero(o,v)/TS;
+  let tenuta=7*d.tenuta*(o.assi?o.assi[1]:1)*(o.gomme/2.15)*Math.pow(sup,1.05)*aero(o,v)/TS;
   tenuta*=1+u.gas*({FWD:1,RWD:.62,'4WD':1.15}[o.trazione]-1);
   tenuta*=1-.75*slitta;
   if(u.mano){tenuta*=.25;lungo*=Math.exp(-.35*gdt)}
@@ -2516,10 +2823,10 @@ function cambioVirtuale(c,o,lungo,punta,gas,freno,dt){
 const CAUTO_NEVE=.05;
 function pilotaArcade(c){
   const N=S.length,d=doti(c.sc),v=Math.hypot(c.vx,c.vy);
-  const look=S[iS(c.idx+4+Math.floor(v/7),N)],corsia=c.corsia*(c.scia>.08?.3:1)*(look.half?Math.max(.3,look.half/HALF*1.4-.4):1);
+  const vb=versoBox(c),look=S[iS(c.idx+4+Math.floor(v/7),N)],corsia=vb!=null?BOX.s*((look.half||HALF)-18):c.corsia*(c.scia>.08?.3:1)*(look.half?Math.max(.3,look.half/HALF*1.4-.4):1);
   const err=norm(Math.atan2(look.y+Math.cos(look.a)*corsia-c.y,look.x-Math.sin(look.a)*corsia-c.x)-c.a);
   const vis=(t,a)=>viscido(c.sc,t,a,false),frena=(a,s_=0)=>d.puntaF*.55*d.freno*(.25+.75*a)*(1-.4*s_)/TS,sv=viscido(c.sc,c.terreno,c.ad??1,S[c.idx]?.coperto);
-  let lim=200;
+  let lim=vb!=null?Math.sqrt((BOX.lim/3.6)**2+2*16*(vb+BOX.ra*.8)*10/PXM):200;
   for(let j=2;j<130;j++){const k=S[iS(c.idx+j,N)].k*PXM;if(k>.004){
     const a=ader(c.sc,S[iS(c.idx+j,N)].t),s_=vis(S[iS(c.idx+j,N)].t,a),vc=d.gira/TS*(.55+.45*a)*(1-CAUTO_NEVE*s_)*aeroChiusa(c.sc,v)**GIRO_ALI*stretto(c.sc,v*.7)*dolce(Math.max(v,60))/k*c.passo;lim=Math.min(lim,Math.sqrt(vc*vc+2*frena(Math.min(a,c.ad??1),Math.max(s_,sv))*Math.max(0,j-5)*10/PXM))}}
   const dosa=sv?1-sv*({RWD:.25,FWD:.15,'4WD':.05}[c.sc.trazione]):1,coda=Math.abs(c.beta||0);
@@ -2662,14 +2969,15 @@ function cercaPosto(c,N,px){
   for(let j=-40;j<=av;j++){const m=iS(c.idx+j,N),q=S[m],d=(q.x-c.x)**2+(q.y-c.y)**2;if(d<bd&&d<=(q.muro+4)**2&&Math.abs((q.alt||0)-da)<.5){bd=d;best=m}}
   return[best,bd]}
 function passo(c,dt){
-  let u=comandi(c);const N=S.length;if(c.castigo>0&&Math.hypot(c.vx,c.vy)>LIMITE)u={...u,gas:0};
+  if(c.box||BOX&&provaBox(c,dt)){guidaBox(c,dt);contaGiro(c,S.length);return}
+  decideBox(c);let u=comandi(c);const N=S.length;if(c.benza===0&&Math.hypot(c.vx,c.vy)>15)u={...u,gas:0};if(c.castigo>0&&Math.hypot(c.vx,c.vy)>LIMITE)u={...u,gas:0};
   const q=S[c.idx],bo=daBordo(q,c.x,c.y),fuori=bo?bo.d>HALF+6:Math.hypot(c.x-q.x,c.y-q.y)>metaC(q)+6;
   const lato=bo?bo.l:-(c.x-q.x)*Math.sin(q.a)+(c.y-q.y)*Math.cos(q.a);
   if(pista.autodromo)c.terreno=terrenoAutodromo(c,q,lato);else{c.terreno=fuori?(pista.citta?(pista.osm?q.t:q.paese?'asfalto':Math.abs(lato)>HALF+20?'fango':'erba'):q.sabbia&&lato*q.sabbia>HALF+14?'sabbia':pista.fuoriT):q.t;if(pista.osm&&(bo?bo.d:Math.hypot(c.x-q.x,c.y-q.y))>q.muro+6&&!inRotonda(c.x,c.y,160)&&!suStrada(c.x,c.y))c.terreno='erba'}
   if(pista.autodromo)controllaVariante(c,lato,dt);
-  asciutto=!!S[c.idx].coperto;c.ad=ader(c.sc,c.terreno);asciutto=false;c.attr=attrito(c.sc,c.terreno);effettoMeteo(c,lato);if(pista.autodromo?.quota||pista.quota)c.ad*=caricoDosso(c);
+  aggiornaPresa(c);asciutto=!!S[c.idx].coperto;c.ad=ader(c.sc,c.terreno);asciutto=false;c.attr=attrito(c.sc,c.terreno);effettoMeteo(c,lato);if(pista.autodromo?.quota||pista.quota)c.ad*=caricoDosso(c);
   muoviAli(c,u,dt,fuori);saltino(c,q,lato,dt);
-  dinamica(c,u,dt*TS/2,fuori);dinamica(c,u,dt*TS/2,fuori);if(pista.autodromo?.quota||pista.quota)pendenza(c,dt);spintaVento(c,dt*TS);
+  dinamica(c,u,dt*TS/2,fuori);dinamica(c,u,dt*TS/2,fuori);if(pista.autodromo?.quota||pista.quota)pendenza(c,dt);spintaVento(c,dt*TS);consumaGomme(c,u,dt*TS);consumaBenza(c,u,dt*TS);
   c.drift=Math.abs(c.beta)>(arcade()?.42:fuori?.2:.13)||c.pattina>.25||(u.freno&&Math.abs(c.ax)>13)||(u.mano&&Math.hypot(c.vx,c.vy)>6);
   // avanzamento: ricerca locale, così non si può tagliare il circuito
   let [best,bd]=cercaPosto(c,N,Math.hypot(c.vx,c.vy)*PXM*dt*TS);
@@ -2687,6 +2995,9 @@ function passo(c,dt){
   if(!c.umano&&!(SPRINT&&c.fine!=null)){c.bloccato=Math.hypot(c.vx,c.vy)<3?c.bloccato+dt:0;
     if(c.bloccato>2.5){c.x=s.x;c.y=s.y;c.a=s.a;c.vx=c.vy=c.r=0;c.bloccato=0}}
   if(SPRINT){if(c.fine==null&&c.prog>=S.arrivo-S.via){c.fine=c.migliore=tempo;arrivati.push(c);if(c.umano)salvaRecord(tempo)}return}
+  contaGiro(c,N);
+}
+function contaGiro(c,N){
   const giro=Math.floor(c.prog/N);
   if(giro>c.giro){
     if(c.giro>0||giro>1){const t=tempo-c.inizio;if(c.migliore==null||t<c.migliore)c.migliore=t;if(c.umano&&c.fine==null)salvaRecord(t)}
@@ -2698,7 +3009,7 @@ function passo(c,dt){
 const misure=c=>{const [L,W]=MODELLI[c.sc.modello].dim;return[L*PXM,W*PXM]};
 function urti(){
   for(let i=0;i<auto.length;i++)for(let j=i+1;j<auto.length;j++){
-    const a=auto[i],b=auto[j];if(Math.abs(quota(a)-quota(b))>.5)continue;const ma=a.sc.massa,mb=b.sc.massa,tot=ma+mb;
+    const a=auto[i],b=auto[j];if(Math.abs(quota(a)-quota(b))>.5)continue;if(a.box||b.box)continue;const ma=a.sc.massa,mb=b.sc.massa,tot=ma+mb;
     const [La,Wa]=misure(a),[Lb,Wb]=misure(b),pa=(La-Wa)/2,pb=(Lb-Wb)/2,minimo=(Wa+Wb)/2;
     for(const p of [-pa,0,pa])for(const q of [-pb,0,pb]){ // muso, centro e coda di ciascuna auto
       const ax=Math.cos(a.a)*p,ay=Math.sin(a.a)*p,bx=Math.cos(b.a)*q,by=Math.sin(b.a)*q;
@@ -2773,8 +3084,9 @@ function fineGara(){
     if(ultima){const corona=ALLORO(180);corona.style.cssText+=';display:block;margin:4px auto';box.append(h('h2',{style:'text-align:center'},'Campione: '+camp.nomi[primo][0]),corona)}
     else box.append(h('p',{class:'sotto'},'Prossima gara: '+camp.piste[camp.i+1]));
     box.append(tabellaPunti());
-    if(ultima){camp=null}else camp.i++;
+    if(ultima){camp=null}else{camp.i++;box.append(...(sezGommeCamp()||[]))}
   }
+  if(!gara){sorteggio=null;if(scelta.meteo==='caso'){const P=PISTE[scelta.pista];if(!Array.isArray(scelta.gomme))scelta.gomme=[null,null];box.append(h('p',{class:'sotto'},'Meteo della rivincita: '+nomeMeteo(meteoPartenza(P)).toLowerCase()),...Array.from({length:umani},(_,j)=>sezGomme({j,P,m:meteoPartenza(P),dina:scelta.dinamico,giri:scelta.giri,consumi:scelta.consumi,dove:scelta.gomme,g:garaDi(j),titolo:umani>1?'Gomme G'+(j+1):'Gomme'})))}}
   const via=(t,fn,id)=>h('button',{type:'button',id,onclick:fn},t);
   box.append(h('div',{class:'riga'},gara?(ultima?null:via('Prossima gara (Invio)',corri,'rivincita')):via('Rivincita (Invio)',parti,'rivincita'),via('Menu',vaiMenu,'alMenu')));
   if(gara&&camp){const j=PISTE.findIndex(P=>P.nome===camp.piste[camp.i]);if(j>=0&&j!==preparata)setTimeout(()=>{if(stato==='fine'&&!caricando&&j!==preparata)prepara(j,()=>{auto=[]})},1500)}
@@ -2978,7 +3290,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 35'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 38'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -3004,11 +3316,12 @@ function aggiornaPista(){ // nella gara singola la pista scelta resta tra quelle
 }
 function rigaMeteo(){ // con la pista già scelta si mostrano solo i tempi possibili lì
   const P=schermo==='gara'&&!scelta.pistaCaso&&PISTE[scelta.pista],v=P?tempiPista(P):TEMPI.map(t=>t[0]),m=scelta.meteo==='caso'?'caso':P?meteoPer(P,scelta.meteo):scelta.meteo;
-  return[fitta(riga('Meteo',...TEMPI.filter(t=>v.includes(t[0])).map(([k,n])=>bott(n,m===k,()=>{scelta.meteo=k;disegnaMenu()},{id:'meteo-'+k})),bott('Casuale',m==='caso',()=>{scelta.meteo='caso';disegnaMenu()},{id:'meteo-caso'}))),
+  return[fitta(riga('Meteo',...TEMPI.filter(t=>v.includes(t[0])).map(([k,n])=>bott(n,m===k,()=>{scelta.meteo=k;disegnaMenu()},{id:'meteo-'+k})),bott('Casuale',m==='caso',()=>{scelta.meteo='caso';sorteggio=null;disegnaMenu()},{id:'meteo-caso'}))),
     riga('Dinamico',...[[false,'No'],[true,'Sì']].map(([k,n])=>bott(n,!!scelta.dinamico===k,()=>{scelta.dinamico=k;disegnaMenu()},{id:'dina'+(k?1:0)}))),
+    m==='caso'&&!scelta.dinamico&&nota(P?`Si parte con: ${nomeMeteo(meteoPartenza(P)).toLowerCase()}. Tocca di nuovo Casuale per cambiarlo.`:schermo==='gara'?'Con la pista a sorpresa anche il meteo si scopre al via.':'Il meteo di ogni gara si vede prima di partire, con la scelta delle gomme.'),
     m==='caso'&&inMonoposto()&&nota('Con le Monoposto: sereno, pioggia o temporale.'),
     scelta.garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='f26')&&(scelta.dinamico||m!=='sereno'&&m!=='nebbia')&&nota('Monoposto 2026: con pioggia, neve o pista bagnata le ali restano bloccate.'),
-    scelta.dinamico&&nota(m==='caso'?'Si parte con un tempo a caso, poi cambia durante la gara.':`Si parte con: ${nomeMeteo(m).toLowerCase()}. Poi può cambiare in ${(l=>[l.slice(0,-1).join(', '),l.at(-1)].filter(x=>x).join(' o '))(gruppoDi(m).filter(x=>x!==m&&(!P||P.base!=='ghiaccio'||x!=='pioggia'&&x!=='temporale')&&(x!=='nebbia'||!inMonoposto())).map(x=>nomeMeteo(x).toLowerCase()))}.`)];
+    scelta.dinamico&&nota(m==='caso'?P?`Si parte con: ${nomeMeteo(meteoPartenza(P)).toLowerCase()}, poi può cambiare durante la gara.`:'Si parte con un tempo a caso, poi cambia durante la gara.':`Si parte con: ${nomeMeteo(m).toLowerCase()}. Poi può cambiare in ${(l=>[l.slice(0,-1).join(', '),l.at(-1)].filter(x=>x).join(' o '))(gruppoDi(m).filter(x=>x!==m&&(!P||P.base!=='ghiaccio'||x!=='pioggia'&&x!=='temporale')&&(x!=='nebbia'||!inMonoposto())).map(x=>nomeMeteo(x).toLowerCase()))}.`)];
 }
 function rigaOra(){
   const o=scelta.ora||'giorno';return[fitta(riga('Ora',...[...NOMI_ORE,['caso','Casuale']].map(([k,n])=>bott(n,o===k,()=>{scelta.ora=k;disegnaMenu()},{id:'ora-'+k})))),
@@ -3024,7 +3337,7 @@ const vaiSezione=n=>{sezione=n;chiAuto=0;cambiaPunti=false;$('velo').scrollTop=0
 const riepilogo={
   piste(c){if(!c)return scelta.pistaCaso?'Casuale':nomePista(PISTE[scelta.pista]);const {o,n}=statoCamp();return o.caso?`${n} ${n===1?'gara':'gare'} a caso`:`${o.scelte.length} di ${n} scelte`},
   auto(){return scelta.garage.slice(0,scelta.giocatori).map(g=>VERSIONI[g[0]][g[3]||0].nome).join(' + ')},
-  gara(){const P=schermo==='gara'&&!scelta.pistaCaso&&PISTE[scelta.pista],m=scelta.meteo==='caso'?'Meteo casuale':nomeMeteo(P?meteoPer(P,scelta.meteo):scelta.meteo),o=scelta.ora||'giorno';
+  gara(){const P=schermo==='gara'&&!scelta.pistaCaso&&PISTE[scelta.pista],m=scelta.meteo==='caso'?P?'Casuale: '+nomeMeteo(meteoPartenza(P)).toLowerCase():'Meteo casuale':nomeMeteo(P?meteoPer(P,scelta.meteo):scelta.meteo),o=scelta.ora||'giorno';
     return`${m}, ${o==='caso'?'ora casuale':NOMI_ORE.find(x=>x[0]===o)[1].toLowerCase()}, ${P&&P.sprint?'da un punto all’altro':scelta.giri+(scelta.giri===1?' giro':' giri')}`}};
 function schede(c){
   if(scelta.auto==='categoria'){ // tutti con lo stesso tipo di auto
@@ -3065,16 +3378,17 @@ function sezAuto(c){
       riga('Avversari',bott('Auto libera',!fisso,()=>{scelta.auto='libera';disegnaMenu()}),bott('Stessa categoria',fisso,()=>{if(g[0]!=='speciali')scelta.categoria=g[0];scelta.auto='categoria';disegnaMenu()})),
       due&&riga('Scegli per',...[0,1].map(i=>bott('Giocatore '+(i+1),j===i,()=>{chiAuto=i;disegnaMenu()},{id:'chi'+i})))),
     carosello(fisso?TIPI_AUTO.filter(k=>k!=='speciali'):TIPI_AUTO,k=>MODELLI[k].nome,g[0],(k,d)=>conScorrimento(d,()=>metti(k,0))),
-    h('div',{class:'coppia'},h('div',{},palco_,nome_,punti_),
-      h('div',{},dati_,impost.trazioneLibera&&g[0]!=='speciali'&&riga('In gara',...Object.entries(TRAZIONI).map(([k,x])=>bott(x[0],trazioneDi(g)===k,()=>{g[2]=k;disegnaMenu()}))),prestazioniAuto([g[0],g[1],trazioneDi(g),g[3]]),
-        fisso&&nota(`Tutti corrono con una ${MODELLI[scelta.categoria].nome}.`)))];
+    h('div',{class:'coppia conCarb'},h('div',{},palco_,nome_,punti_),
+      h('div',{},dati_,impost.trazioneLibera&&g[0]!=='speciali'&&riga('In gara',...Object.entries(TRAZIONI).map(([k,x])=>bott(x[0],trazioneDi(g)===k,()=>{g[2]=k;disegnaMenu()}))),prestazioniAuto([g[0],g[1],trazioneDi(g),g[3]]),sezGommeMenu(j,c),
+        fisso&&nota(`Tutti corrono con una ${MODELLI[scelta.categoria].nome}.`)),sezBenzaMenu(j,c))];
 }
 function sezGara(c){
   const punti=puntiCamp||impost.punti,tit=t=>h('h3',{},t);
   return[h('div',{class:'coppia pari'},
     h('div',{class:'blocco'},tit('Gara'),      riga('Difficoltà',...Object.keys(LIV).map(k=>bott(k,scelta.livello===k,()=>{scelta.livello=k;disegnaMenu()}))),
+      riga('Consumi',...[['no','No'],['normali','Normali'],['rapidi','Rapidi']].map(([v,t])=>bott(t,(scelta.consumi||'no')===v,()=>{scelta.consumi=v;disegnaMenu()},{id:'cons-'+v}))),nota(scelta.consumi==='rapidi'?'Gomme e carburante finiscono in fretta: un pieno basta per circa 24 km. Per gare brevi con soste.':scelta.consumi==='normali'?'Gomme e carburante si consumano: un pieno basta per circa 60 km. Per gare lunghe.':'Gomme e carburante non finiscono. Ai box puoi comunque cambiare gomme.'),
       riga('Prestazioni',...[[false,'Arcade'],[true,'Reali']].map(([v,t])=>bott(t,!!scelta.reali===v,()=>{scelta.reali=v;disegnaMenu()}))),nota(scelta.reali?'Ogni auto accelera e raggiunge la velocità massima come quella vera: fra un modello e l’altro i distacchi possono essere grandi.':'Ogni modello ha il suo scatto e la sua punta, con differenze addolcite e gare più combattute.'),
-      !c&&!scelta.pistaCaso&&PISTE[scelta.pista].sprint?nota('Sprint: niente giri, vince chi arriva prima al traguardo.'):[riga('Giri',...numero(scelta.giri,1,99,v=>{scelta.giri=v;disegnaMenu()},'giri')),(c?statoCamp().o.caso?statoCamp().pool.some(P=>P.sprint):PISTE.some(P=>P.sprint&&scelta.camp.scelte.includes(P.nome)):PISTE.some(P=>P.sprint&&nelTipo(scelta.tipi,P)))&&nota('Sulle sprint i giri non contano: si va dalla partenza all’arrivo.')],
+      !c&&!scelta.pistaCaso&&PISTE[scelta.pista].sprint?nota('Sprint: niente giri, vince chi arriva prima al traguardo. Niente box: né cambio gomme né rifornimento.'):[riga('Giri',...numero(scelta.giri,1,99,v=>{scelta.giri=v;disegnaMenu()},'giri')),(c?statoCamp().o.caso?statoCamp().pool.some(P=>P.sprint):PISTE.some(P=>P.sprint&&scelta.camp.scelte.includes(P.nome)):PISTE.some(P=>P.sprint&&nelTipo(scelta.tipi,P)))&&nota('Sulle sprint i giri non contano: si va dalla partenza all’arrivo.')],
       c&&riga('Punti',...(cambiaPunti?[...punti.map((p,i)=>h('label',{class:'nota'},`${i+1}° `,h('input',{class:'num',type:'number',min:0,max:999,value:p,'data-id':'pt'+i,onchange:e=>{puntiCamp=[...(puntiCamp||impost.punti)];puntiCamp[i]=Math.max(0,Math.min(999,Math.round(+e.target.value)||0));disegnaMenu()}}))),bott('Fatto',null,()=>{cambiaPunti=false;disegnaMenu()})]
         :[h('em',{class:'testo'},punti.map((p,i)=>`${i+1}° ${p}`).join(' · ')),bott('Personalizza',null,()=>{cambiaPunti=true;disegnaMenu()})])),
       c&&nota('Auto e impostazioni restano le stesse per tutto il campionato.')),
@@ -3094,7 +3408,7 @@ function statoCamp(){ // quante gare e quali piste, secondo le scelte fatte
   return{o,pool,max,n,pronto:o.caso?pool.length>0:o.scelte.length===n};
 }
 function sCamp(){
-  if(camp)return[testa('Campionato',()=>vai('home')),h('p',{class:'sotto'},`Campionato in corso: gara ${camp.i+1} di ${camp.piste.length}, ${camp.piste[camp.i]}.`),camp.tot.some(x=>x>0)&&tabellaPunti(),
+  if(camp)return[testa('Campionato',()=>vai('home')),h('p',{class:'sotto'},`Campionato in corso: gara ${camp.i+1} di ${camp.piste.length}, ${camp.piste[camp.i]}.`),camp.tot.some(x=>x>0)&&tabellaPunti(),sezGommeCamp(),
     bott('Riprendi (Invio)',null,corri,{class:'via','data-via':true}),
     riga('',bott('Abbandona il campionato',null,e=>{if(e.target.textContent!=='Sicuro? Clicca di nuovo'){e.target.textContent='Sicuro? Clicca di nuovo';return}camp=null;disegnaMenu()}))];
   perCamp=true;return[testa('Campionato',()=>vai('home')),schede(true),h('div',{class:'corpo'},[sezPisteCamp,sezAuto,sezGara][sezione](true)),piede('Inizia (Invio)',iniziaCamp,statoCamp().pronto)];
@@ -3103,13 +3417,13 @@ function iniziaCamp(){
   const {o,pool,n}=statoCamp();
   let piste=o.scelte.slice(0,n);
   if(o.caso){const m=pool.map(P=>P.nome);for(let i=m.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[m[i],m[j]]=[m[j],m[i]]}piste=m.slice(0,n)}
-  camp={piste,i:0,tot:[0,0,0,0],piazzamenti:[[],[],[],[]],punti:[...(puntiCamp||impost.punti)],griglia:null,nomi:null,
-    cfg:copia({meteo:scelta.meteo,dinamico:!!scelta.dinamico,ora:scelta.ora||'giorno',ciclo:!!scelta.ciclo,giocatori:scelta.giocatori,livello:scelta.livello,reali:!!scelta.reali,giri:scelta.giri,guida:'arcade',auto:scelta.auto,categoria:scelta.categoria,garage:scelta.garage})};
+  camp={piste,i:0,tot:[0,0,0,0],piazzamenti:[[],[],[],[]],punti:[...(puntiCamp||impost.punti)],griglia:null,nomi:null,gomme:copia(scelta.gomme||[null,null]),benza:copia(scelta.benza||[null,null]),
+    cfg:copia({meteo:scelta.meteo,dinamico:!!scelta.dinamico,ora:scelta.ora||'giorno',ciclo:!!scelta.ciclo,giocatori:scelta.giocatori,livello:scelta.livello,reali:!!scelta.reali,consumi:scelta.consumi||'no',giri:scelta.giri,guida:'arcade',auto:scelta.auto,categoria:scelta.categoria,garage:scelta.garage})};
   puntiCamp=null;corri();
 }
 function corri(){ // la gara del campionato usa le sue regole; quelle della gara singola tornano all'uscita
   if(!inCamp){salvata=JSON.stringify(scelta);inCamp=true}
-  Object.assign(scelta,{reali:false},copia(camp.cfg));
+  Object.assign(scelta,{reali:false,consumi:'no'},copia(camp.cfg));
   scelta.pista=Math.max(0,PISTE.findIndex(P=>P.nome===camp.piste[camp.i]));
   parti();
 }
@@ -4649,10 +4963,7 @@ const meteoPer=(P,m)=>tempiPista(P).includes(m)?m:'neve';
 // le vere gare delle Monoposto non si corrono con neve o nebbia
 const inMonoposto=()=>scelta.garage.slice(0,scelta.giocatori||1).some(g=>g[0]==='f26'),VERE=['sereno','pioggia','temporale'];
 function scegliMeteo(){ // al via; in campionato la gara tiene il suo tempo anche se la si ricomincia
-  const P=PISTE[scelta.pista],v0=tempiPista(P),v1=inMonoposto()?v0.filter(m=>VERE.includes(m)):v0,v=v1.length?v1:v0,caso=()=>v[Math.random()*v.length|0];
-  if(scelta.meteo!=='caso')meteo=meteoPer(P,scelta.meteo);
-  else if(inCamp&&camp){camp.meteo=camp.meteo||[];meteo=camp.meteo[camp.i]=camp.meteo[camp.i]||caso()}
-  else meteo=caso();
+  meteo=inCamp&&camp?meteoCamp():meteoPartenza(PISTE[scelta.pista]);
   mT=0;spruzzi=[];avviaMeteo();avviaOra();
 }
 /* il tempo è fatto di intensità: p pioggia (1 pioggia, 2 temporale), n nebbia, s neve a terra, f fiocchi, b bufera, l fari; g è l'acqua a terra, che arriva e se ne va in ritardo */
@@ -4686,7 +4997,7 @@ function resta(o,t){if(t==='fuga')t='asfalto'; // 4WD e Rally soffrono meno, Sup
   if(asciutto)return 1;
   const R=RESTA,q=mq;let m=q.s?mescola(R.neve[t]??1,R.tormenta[t]??1,q.b):q.g<=1?mescola(1,R.pioggia[t]??1,q.g):mescola(R.pioggia[t]??1,R.temporale[t]??1,q.g-1);
   if(q.n&&!q.s)m*=mescola(1,R.nebbia[t]??1,q.n);
-  return m===1?1:Math.pow(m,(o.trazione==='4WD'?.82:1)*(SCARPE.has(o.modello)?.75:1)*(o.slitta?1.15:1));
+  return m===1?1:Math.pow(m,(o.trazione==='4WD'?.82:1)*(SCARPE.has(o.modello)?.85:1)*(o.slitta?1.15:1));
 }
 // tracce riusate a ogni fotogramma: segmenti o cerchi raccolti in un vettore, poi disegnati insieme
 const traccia_=()=>({n:0,d:new Float32Array(4096),seg(a,b,c,e){this.posto();const d=this.d;d[this.n++]=a;d[this.n++]=b;d[this.n++]=c;d[this.n++]=e},cer(x,y,r){this.seg(x,y,r,0)},posto(){if(this.n+4>this.d.length){const v=new Float32Array(this.d.length*2);v.set(this.d);this.d=v}},
@@ -4729,7 +5040,7 @@ function spintaVento(c,dt){ // raffiche della tormenta: l'auto scarroccia di lat
 function effettoMeteo(c,lato){ // acquaplaning sulle pozzanghere, solchi puliti nella neve
   if(S[c.idx].coperto)return;
   if(diNeve()){if(c.terreno==='asfalto')c.ad*=Math.abs(lato-2)<HALF*.7?1.08:.88;return}
-  if(pozzaSotto(c)&&Math.hypot(c.vx,c.vy)>12){c.ad*=.58;c.attr+=.9}
+  if(pozzaSotto(c)&&Math.hypot(c.vx,c.vy)>12){c.ad*={pioggia:.8,terra:.66,neve:.66}[c.sc.pneu]||.55;c.attr+=c.sc.pneu==='pioggia'?.5:.9}
 }
 function strati(g,x0,y0,x1,y1,vie,extra){for(const v of vie)if(v.b[0]<x1&&v.b[2]>x0&&v.b[1]<y1&&v.b[3]>y0){g.lineWidth=v.w+extra;g.stroke(v.p)}}
 // il velo a terra (asfalto bagnato o neve) copre un po' più dello schermo e si rifà solo quando ci si allontana
@@ -5238,7 +5549,7 @@ function scena(){
   cx.imageSmoothingEnabled=true;if(stato!=='menu')meteoSuolo(z,cotto);
   if(volanti.length)disegnaVolanti(vx0,vy0,vx1,vy1);
   cx.setTransform(z,0,0,z,cw/2-camx*z,ch/2-camy*z); // auto ed effetti in posizione esatta, senza arrotondamento
-  disegnaCartelliAli(vx0,vy0,vx1,vy1);cx.lineCap='round';
+  disegnaBox(vx0,vy0,vx1,vy1);disegnaCartelloBox(vx0,vy0,vx1,vy1);disegnaCartelliAli(vx0,vy0,vx1,vy1);cx.lineCap='round';
   disegnaAuto(z,false);
   if(inPixel())disegnaFumo();
   if(stato!=='menu')disegnaPali(z,0);
@@ -5264,7 +5575,8 @@ function hud(){
   if(stato!=='gara'){return}
   tAli.hidden=umani>1||impost.aliAuto||auto[0].sc.modello!=='f26'||!ali.zone.length;
   $('grande').textContent=conto>0?Math.ceil(Math.min(3,conto)):conto>-.8?'VIA!':'';
-  const c=classifica(),sch=(a)=>`<b style="color:${a.tinta}">${c.indexOf(a)+1}º di 4</b><span>${SPRINT?a.fine!=null?'Arrivato':`Mancano ${mancano(a)}`:`Giro ${Math.min(scelta.giri,Math.max(1,a.giro+1))} di ${scelta.giri}${a.fine!=null?', arrivato':''}`}</span><span>${SPRINT?`Tempo ${ftm(conto>0?0:a.fine??tempo)}`:`Ora ${ftm(conto>0?0:tempo-a.inizio)}`}</span>${SPRINT?'':`<span>Migliore ${ftm(a.migliore)}</span>`}<span>${a.sc.M.nome}</span><span>Fondo: ${TERRENI[a.terreno||pista.base].nome}</span><span style="color:var(--giallo)">${a.castigo>0?'<span style="color:#ff7a6e">Taglio: motore limitato</span>':a.scia>.05?'In scia: -'+Math.round(a.scia*100)+'% aria':'&nbsp;'}</span>`;
+  const c=classifica(),sch=(a)=>`<b style="color:${a.tinta}">${c.indexOf(a)+1}º di 4</b><span>${SPRINT?a.fine!=null?'Arrivato':`Mancano ${mancano(a)}`:`Giro ${Math.min(scelta.giri,Math.max(1,a.giro+1))} di ${scelta.giri}${a.fine!=null?', arrivato':''}`}</span><span>${SPRINT?`Tempo ${ftm(conto>0?0:a.fine??tempo)}`:`Ora ${ftm(conto>0?0:tempo-a.inizio)}`}</span>${SPRINT?'':`<span>Migliore ${ftm(a.migliore)}</span>`}<span>${nomeMotore(a)}</span><span>Fondo: ${TERRENI[a.terreno||pista.base].nome}</span>${rigaGomme(a)}<span style="color:var(--giallo)">${avvisoBox(a)||(a.castigo>0?'<span style="color:#ff7a6e">Taglio: motore limitato</span>':a.scia>.05?'In scia: -'+Math.round(a.scia*100)+'% aria':'&nbsp;')}</span>`;
+  for(const a of auto)if(a.umano&&a.box)aggiornaSosta(a);
   $('s1').innerHTML=sch(auto[0]);
   $('s2').innerHTML=umani>1?sch(auto[1]):`<b>${ftm(tempo)}</b><span>${pista.nome}</span>${dina?`<span>${scritta()}</span>`:meteo==='sereno'?'':`<span>Meteo: ${nomeMeteo(meteo)}</span>`}<span>Record ${ftm(records[chiave()])}</span>`;
 }
@@ -5470,14 +5782,14 @@ function frontale(g,t){const L=['#0b2a6b','#7fd0ff','#ff5fa8'],on=radio.accesa;
   g.fillStyle=on?L[1]:'#8b939c';for(const[x,d]of[[227.5,-1],[244.5,1]]){g.beginPath();g.moveTo(x+d*3.5,43.5);g.lineTo(x-d*2.5,39.5);g.lineTo(x-d*2.5,47.5);g.fill()}
   tx('PIONERRO',236,61,7.4,'#cfd5db')}
 
-function disegnaRadio(dt,W,H,k,sotto){
+function disegnaRadio(dt,W,H,k,sotto,pg=0){
   const n=autoRadio();if(n<0)radio.accesa=false;suonoRadio();radio.alto+=((radio.accesa&&n>=0?1:0)-radio.alto)*Math.min(1,dt*9);
   let c=radio.tela;if(radio.alto<.01){if(c)c.hidden=true;return}
   if(!c){c=radio.tela=document.createElement('canvas');c.style.cssText='position:fixed;pointer-events:none';$('hud').appendChild(c)}c.hidden=false;
   const p=radio.spettro,su=radioSuona()&&radio.an;if(su)radio.an.getByteFrequencyData(p);const h=su?ac.sampleRate/2048:1;
   for(let i=0;i<16;i++){let m=0;if(su){const a=Math.max(1,Math.floor(35*Math.pow(1.45,i)/h)),b=Math.max(a+1,Math.ceil(35*Math.pow(1.45,i+1)/h));for(let q=a;q<b&&q<1024;q++)m=Math.max(m,p[q])}const v=Math.max(0,Math.min(1,(m/255-.38+i*.012)/.56));radio.barre[i]=v;radio.picchi[i]=Math.max(v,radio.picchi[i]-dt*.7)}
   const d=devicePixelRatio||1,z=k*1.45,w=Math.round(266*z),a=Math.round(80*z),pw=Math.round(w*d),ph=Math.round(a*d);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;c.style.width=w+'px';c.style.height=a+'px'}
-  const accanto=8+W+6+w<innerWidth*(auto.filter(x=>x.umano).length>1?.5:.72),lato=n?'right':'left';c.style.left=c.style.right='auto';c.style[lato]=Math.round(accanto?8+W+4:8+(W-w)/2)+'px';c.style.bottom=Math.round((accanto?sotto+H*.496-a/2:sotto+H*.835+6)-(1-radio.alto)*(a+30))+'px'; // al centro del cruscotto: di fianco in altezza, sopra in larghezza
+  const accanto=8+W+pg+6+w<innerWidth*(auto.filter(x=>x.umano).length>1?.5:.72),lato=n?'right':'left';c.style.left=c.style.right='auto';c.style[lato]=Math.round(accanto?8+W+pg+4:8+(W-w)/2)+'px';c.style.bottom=Math.round((accanto?sotto+H*.496-a/2:sotto+H*.835+6)-(1-radio.alto)*(a+30))+'px'; // al centro del cruscotto: di fianco in altezza, sopra in larghezza
   c.style.opacity=Math.min(1,radio.alto*1.4);
   const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pw,ph);g.setTransform(z*d,0,0,z*d,3*z*d,3*z*d);frontale(g,performance.now()/1000)}
 
@@ -6676,7 +6988,7 @@ function dati(c,dt){
   const giri=via?c.folleC:c.rpm||900;c.giriC=c.giriC==null?giri:c.giriC+(giri-c.giriC)*Math.min(1,dt*30);
   const nuovo=PER_MODELLO[t]?.[c.versione||0],LIM=GIRI_MAX[nuovo]||VERO[t];
   return{kmh:v*3.6,rpm:c.giriC*LIM/M.limite,lim:LIM,q:Math.min(1,c.giriC/M.limite),gas:u.gas?1:0,freno:!!u.freno,
-    fuel:1, // il consumo non c'e' ancora: serbatoio e batteria sempre pieni
+    fuel:c.benza==null?1:c.benza/c.pieno,
     ali:c.aperte?2:c.puo?1:0,power:!via&&!!u.gas&&!u.freno,charge:!via&&(!!u.freno||!u.gas)&&v>1,m:c.retro?'R':via?'N':t==='gt'?'D':(c.marcia||0)+1,
     giro:SPRINT?(GIRI_MAX[nuovo]?'':'GIRO ')+Math.floor(Math.max(0,Math.min(1,c.prog/(S.arrivo-S.via)))*100)+'%':`${GIRI_MAX[nuovo]?'':'GIRO '}${Math.min(scelta.giri,Math.max(1,c.giro+1))}/${scelta.giri}`,pos:'P'+(classifica().indexOf(c)+1),best:ftm(SPRINT?records[chiave()]:c.migliore)};
 }
@@ -6707,7 +7019,7 @@ function aggiorna(dt){
     (MOD[PER_MODELLO[um[i].sc.modello]?.[um[i].versione||0]]||CRU[um[i].sc.modello])(214,128,dati(um[i],dt));
     if(!t.onpointerdown)t.onpointerdown=e=>{e.preventDefault();premiRadio()};t.style.pointerEvents=haRadio(um[i])?'auto':'none';
   }
-  disegnaRadio(dt,Math.round(428*k),Math.round(256*k),k,sotto);
+  const pg=pannelloGomme(due?null:um[0],Math.round(428*k),Math.round(256*k),sotto);disegnaRadio(dt,Math.round(428*k),Math.round(256*k),k,sotto,pg);
 }
 return{aggiorna}})();
 
