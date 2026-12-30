@@ -3649,7 +3649,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 48'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 49'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -8449,6 +8449,7 @@ const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478'
 let erroreRete='',codiceRete='';
 const pulisciNome=t=>String(t??'').replace(/[\u0000-\u001f\u007f<>&"'`\u200b-\u200f\u202a-\u202e]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
 const nick=i=>pulisciNome(impost.nick?.[i]);
+const datiSaluto=(pc,id)=>({sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},type:'data',connectionId:id,label:id,reliable:true,serialization:'json',browser:'chrome'}),sdpDi=p=>typeof p?.sdp==='string'?p.sdp:typeof p?.sdp?.sdp==='string'?p.sdp.sdp:null,candDi=p=>p?.candidate&&typeof p.candidate==='object'?p.candidate:null;
 const conNick=(c,i)=>c.giocatore||nick(i)?(c.giocatore||nick(i))+' · '+c.nome:c.nome+(umani>1?' (G'+(i+1)+')':' (tu)');
 const campoNick=(i,fine)=>h('input',{class:'nickI',type:'text',maxlength:14,value:nick(i),placeholder:i?'Giocatore 2':'Il tuo nickname','aria-label':'Nickname'+(i?' del Giocatore 2':''),autocomplete:'off',spellcheck:'false','data-id':'nick'+i,onchange:e=>{impost.nick=[nick(0),nick(1)];e.target.value=impost.nick[i]=pulisciNome(e.target.value);salvaImpost();fine&&fine()}});
 const oraRete=()=>performance.now()+(rete?.scarto||0),capo=()=>!!rete?.host;
@@ -8463,7 +8464,7 @@ function apriSegnale(id,su){
   const bat=setInterval(()=>{if(ws?.readyState===1)ws.send('{"type":"HEARTBEAT"}')},5000);
   const s={id,invia(type,dst,payload){if(ws?.readyState===1)ws.send(JSON.stringify({type,dst,payload}))},chiudi(){chiuso=true;clearInterval(bat);try{ws.close()}catch(e){}}};
   const apri=()=>{if(chiuso)return;try{ws=new WebSocket(`${SEGNALE}?key=peerjs&id=${id}&token=${tok}&version=1.5.5`)}catch(e){s.chiudi();su.errore();return}
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(chiuso||!m)return;if(m.type==='OPEN'){prove=0;if(!aperto){aperto=true;su.aperto()}}else if(m.type==='ID-TAKEN'){if(aperto){prove++;return}s.chiudi();su.preso()}else if(m.type!=='HEARTBEAT')su.msg(m)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(chiuso||!m)return;if(m.type==='OPEN'){prove=0;if(!aperto){aperto=true;su.aperto()}}else if(m.type==='ID-TAKEN'){if(aperto){prove++;return}s.chiudi();su.preso()}else if(m.type==='ERROR'){s.nota='errore '+pulisciTesto(m.payload?.msg,60);if(!aperto){s.chiudi();su.errore()}}else if(m.type!=='HEARTBEAT')su.msg(m)};
     ws.onclose=()=>{if(chiuso)return;if(!aperto&&++prove>2){s.chiudi();su.errore();return}setTimeout(apri,Math.min(15000,1000*++prove))}};
   apri();return s}
 /* --- un collegamento: un canale sicuro per i messaggi, uno veloce per le posizioni --- */
@@ -8491,19 +8492,19 @@ function creaStanza(){apriRete(true);nuovoCodice();vai('rete')}
 function nuovoCodice(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6)),k=[...r].map(x=>A[x%A.length]).join(''),R=rete;R.codice=k;
   R.segnale=apriSegnale('traversi-'+k,{aperto(){if(rete!==R)return;R.fase='stanza';R.giocatori=[{id:'0',nome:R.nome,auto:garaDi(0),pronto:true}];ridisegnaRete();sincronizza()},preso(){if(rete===R)nuovoCodice()},errore(){if(rete===R)chiudiRete('Il server d’incontro non risponde. Riprova fra poco.')},
     msg(m){if(rete!==R||!m.src)return;let c=R.ospiti.get(m.src);const p=m.payload;
-      if(m.type==='OFFER'&&p?.sdp){if(c)return;if(R.ospiti.size>24)return;c=apriConn(m.src,{aperta(){},persa:ospitePerso,msg:daOspite});R.ospiti.set(m.src,c);
-        c.pc.onicecandidate=e=>{if(e.candidate)R.segnale.invia('CANDIDATE',m.src,{c:e.candidate.toJSON()})};
-        c.pc.setRemoteDescription({type:'offer',sdp:String(p.sdp)}).then(()=>{c.pronti();return c.pc.setLocalDescription()}).then(()=>R.segnale.invia('ANSWER',m.src,{sdp:c.pc.localDescription.sdp})).catch(()=>c.perso())}
-      else if(m.type==='CANDIDATE'&&c&&p?.c)c.candidato(p.c)}})}
+      if(m.type==='OFFER'&&sdpDi(p)){if(c){if(c.pc.localDescription)R.segnale.invia('ANSWER',m.src,datiSaluto(c.pc,c.cid));return}if(R.ospiti.size>24)return;c=apriConn(m.src,{aperta(){},persa:ospitePerso,msg:daOspite});R.ospiti.set(m.src,c);c.cid=String(p.connectionId||'dc_x').slice(0,40);clearTimeout(R.bussa);R.bussano=true;ridisegnaRete();R.bussa=setTimeout(()=>{if(rete===R){R.bussano=false;ridisegnaRete()}},20000);
+        c.pc.onicecandidate=e=>{if(e.candidate)R.segnale.invia('CANDIDATE',m.src,{candidate:e.candidate.toJSON(),type:'data',connectionId:c.cid})};
+        c.pc.setRemoteDescription({type:'offer',sdp:sdpDi(p)}).then(()=>{c.pronti();return c.pc.setLocalDescription()}).then(()=>R.segnale.invia('ANSWER',m.src,datiSaluto(c.pc,c.cid))).catch(()=>c.perso())}
+      else if(m.type==='CANDIDATE'&&c&&candDi(p))c.candidato(candDi(p))}})}
 function entraStanza(cod){cod=String(cod||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);codiceRete=cod;if(cod.length!==6){erroreRete='Il codice ha 6 caratteri.';vai('rete');return}
-  apriRete(false);const R=rete;R.codice=cod;R.fase='entra';vai('rete');const basta=t=>{if(rete===R&&R.fase==='entra')chiudiRete(t)};
+  apriRete(false);const R=rete;R.codice=cod;R.fase='entra';vai('rete');const D=R.dia={incontro:0,saluto:0,risposta:0,ind:new Set(),suoi:0},basta=(t,b)=>{if(rete===R&&R.fase==='entra')chiudiRete(t+(b?'':` [incontro ${D.incontro?'sì':'no'}, saluto ${D.saluto||'no'}, risposta ${D.risposta?'sì':'no'}, indirizzi miei ${[...D.ind].join('+')||'nessuno'}, suoi ${D.suoi}, stato ${R.conn?.pc.connectionState||'–'}${R.segnale?.nota?', '+R.segnale.nota:''}]`))};
   const id='traversi-o-'+[...crypto.getRandomValues(new Uint8Array(9))].map(x=>(x%36).toString(36)).join('');
-  setTimeout(()=>basta(R.risposto?'Collegamento diretto non riuscito: una delle due reti lo blocca. Prova con il Wi-Fi di casa invece della rete mobile, o fai creare la partita a un altro.':'Nessuna partita aperta con il codice '+cod+'.'),20000);
-  R.segnale=apriSegnale(id,{preso(){basta('Riprova.')},errore(){basta('Il server d’incontro non risponde. Riprova fra poco.')},aperto(){
-      const c=R.conn=apriConn('host',{aperta(){R.segnale.chiudi();c.invia({t:'ciao',ver:VERSIONE,nome:R.nome,auto:garaDi(0)})},persa(){if(rete===R)chiudiRete(R.fase==='entra'?'Collegamento non riuscito.':`Il collegamento con ${R.giocatori[0]?.nome||'il server'} si è interrotto.`)},msg:daHost});
-      c.pc.onicecandidate=e=>{if(e.candidate)R.segnale.invia('CANDIDATE','traversi-'+cod,{c:e.candidate.toJSON()})};
-      c.pc.setLocalDescription().then(()=>R.segnale.invia('OFFER','traversi-'+cod,{sdp:c.pc.localDescription.sdp})).catch(()=>basta('Questo browser non permette il multiplayer.'))},
-    msg(m){const c=R.conn,p=m.payload;if(rete!==R||!c)return;if(m.type==='EXPIRE')basta('Nessuna partita aperta con il codice '+cod+'.');else if(m.type==='ANSWER'&&p?.sdp){R.risposto=true;c.pc.setRemoteDescription({type:'answer',sdp:String(p.sdp)}).then(c.pronti).catch(()=>{})}else if(m.type==='CANDIDATE'&&p?.c)c.candidato(p.c)}})}
+  setTimeout(()=>basta(!D.incontro?'Il server d’incontro non risponde. Riprova fra poco.':!D.risposta?'La partita '+cod+' non risponde. Chi l’ha creata deve tenere il gioco aperto.':!D.ind.size||!D.suoi?'Una delle due reti, o un’estensione del browser, blocca i collegamenti diretti.':'Collegamento diretto non riuscito: una delle due reti lo blocca. Prova con il Wi-Fi di casa invece della rete mobile, o fai creare la partita a un altro.'),25000);
+  R.segnale=apriSegnale(id,{preso(){basta('Riprova.')},errore(){basta('Il server d’incontro non risponde. Riprova fra poco.')},aperto(){D.incontro=1;if(R.conn)return;
+      const cid='dc_'+id.slice(-9),c=R.conn=apriConn('host',{aperta(){R.segnale.chiudi();c.invia({t:'ciao',ver:VERSIONE,nome:R.nome,auto:garaDi(0)})},persa(){if(rete===R&&R.fase==='entra'){basta('Collegamento diretto non riuscito: una delle due reti lo blocca. Prova con il Wi-Fi di casa invece della rete mobile, o fai creare la partita a un altro.');return}if(rete===R)chiudiRete(`Il collegamento con ${R.giocatori[0]?.nome||'il server'} si è interrotto.`)},msg:daHost});
+      c.pc.onicecandidate=e=>{if(e.candidate){D.ind.add(e.candidate.type||'?');R.segnale.invia('CANDIDATE','traversi-'+cod,{candidate:e.candidate.toJSON(),type:'data',connectionId:cid})}};
+      const saluta=()=>{if(rete!==R||D.risposta||R.fase!=='entra')return;D.saluto++;R.segnale.invia('OFFER','traversi-'+cod,datiSaluto(c.pc,cid));setTimeout(saluta,7000)};c.pc.setLocalDescription().then(saluta).catch(()=>basta('Questo browser non permette il multiplayer.'))},
+    msg(m){const c=R.conn,p=m.payload;if(rete!==R||!c)return;if(m.type==='EXPIRE'){if(!D.risposta)basta('Nessuna partita aperta con il codice '+cod+'.',1)}else if(m.type==='ANSWER'&&sdpDi(p)){if(D.risposta)return;D.risposta=1;c.pc.setRemoteDescription({type:'answer',sdp:sdpDi(p)}).then(c.pronti).catch(e=>{R.segnale.nota='risposta non valida'})}else if(m.type==='CANDIDATE'&&candDi(p)){D.suoi++;c.candidato(candDi(p))}}})}
 function rimettiScelta(){const p=JSON.parse(rete.salvata),g=copia(scelta.garage[0]);if(capo()){scelta.giocatori=p.giocatori;return}for(const k in scelta)if(!(k in p))delete scelta[k];Object.assign(scelta,p);if(scelta.auto!=='categoria')scelta.garage[0]=g}
 function chiudiRete(perche){const R=rete;if(!R)return;const via=inRete;if(R.prima)Object.assign(scelta,R.prima);rimettiScelta();
   if(R.host)for(const c of R.ospiti.values()){c.invia({t:'chiusa'});c.chiudi()}else if(R.conn){R.conn.invia({t:'esce'});R.conn.chiudi()}
@@ -8538,7 +8539,7 @@ async function daOspite(c,m){const R=rete;if(!R?.host)return;
   if(m.t==='ciao'){if(c.dentro)return;if(m.ver!==VERSIONE){c.invia({t:'no',p:`${R.nome} usa la ${VERSIONE}, tu la ${pulisciNome(m.ver)}: ricaricate la pagina tutti e due.`});return}
     if(R.giocatori.length>=MAX_RETE){c.invia({t:'no',p:'La partita è piena: 8 giocatori.'});return}
     c.id=String(++R.n);let n=pulisciNome(m.nome)||'Pilota',k=2;const base=n;while(R.giocatori.some(g=>g.nome===n))n=base.slice(0,11)+' '+k++;
-    R.giocatori.push({id:c.id,nome:n,auto:autoSana(m.auto),pronto:false});c.dentro=true;if(R.pacco&&!scelta.pistaCaso&&PISTE[scelta.pista].custom)c.invia({t:'pista',...await R.pacco});c.invia({t:'nomi',a:nomiMiei.a});c.invia({t:'dentro',id:c.id});
+    R.giocatori.push({id:c.id,nome:n,auto:autoSana(m.auto),pronto:false});c.dentro=true;R.bussano=false;clearTimeout(R.bussa);if(R.pacco&&!scelta.pistaCaso&&PISTE[scelta.pista].custom)c.invia({t:'pista',...await R.pacco});c.invia({t:'nomi',a:nomiMiei.a});c.invia({t:'dentro',id:c.id});
     if(inRete)aTutti(stanza());else R.firma='';ridisegnaRete();sincronizza();return}
   if(!c.dentro)return;const g=R.giocatori.find(g=>g.id===c.id);if(!g)return;
   if(m.t==='auto'){g.auto=autoSana(m.auto);ridisegnaRete();sincronizza()}
@@ -8665,6 +8666,7 @@ function sRete(){const R=rete;
     h('div',{class:'mpL'},righe),
     host&&riga('Computer',...[[0,'Nessuno'],[4,'Fino a 4 auto'],[8,'Fino a 8 auto']].map(([v,t])=>bott(t,R.cpu===v,()=>{R.cpu=v;disegnaMenu()},{id:'cpu'+v}))),
     h('div',{class:'mpS'},voce('Pista',scelta.pistaCaso?'Casuale':P),voce('Giri',sprint?'Sprint':scelta.giri),voce('Meteo',scelta.meteo==='caso'?'Casuale':nomeMeteo(meteoPer(PISTE[scelta.pista],scelta.meteo))),voce('Danni',{no:'No',estetici:'Estetici',completi:'Completi'}[scelta.danni||'completi']),voce('Consumi',{no:'No',normali:'Normali',rapidi:'Rapidi'}[scelta.consumi||'no']),bott(host?'Cambia':'La tua auto',null,()=>{vai('gara');if(!host)sezione=2;disegnaMenu()},{id:'cambia'})),
+    host&&R.bussano?nota('Qualcuno si sta collegando…'):null,
     R.giocano&&!host?nota('Gara in corso: entri alla prossima.'):null,
     host?bott(tutti?'Inizia gara':'Inizia senza aspettare',null,iniziaRete,{class:'via'+(tutti?'':' mezza'),'data-via':true,id:'via'}):bott(R.pronto?'Non sono pronto':'Pronto',null,()=>{R.pronto=!R.pronto;R.conn.invia({t:'pronto',si:R.pronto});const io=R.giocatori.find(g=>g.id===R.id);if(io)io.pronto=R.pronto;disegnaMenu()},{class:'via'+(R.pronto?' mezza':''),'data-via':true,id:'via'}),
     !host&&nota('La gara parte quando lo decide '+(R.giocatori[0]?.nome||'il server')+'.')]}
