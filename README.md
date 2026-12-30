@@ -1,6 +1,6 @@
 # Traversi, corse in derapata
 
-**Versione: beta 38**
+**Versione: beta 41**
 
 Gioco di corse visto dall'alto, tutto in una pagina: si apre nel browser, senza installare niente.
 
