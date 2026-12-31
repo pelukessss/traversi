@@ -196,7 +196,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 
 <style>
 #touch{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#touch div{display:flex;gap:8px;pointer-events:auto;position:relative}#tAli{position:absolute;right:0;bottom:76px}#tAli[hidden]{display:none}.spiaAli{position:fixed;box-sizing:border-box;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid #3a5064;background:#14202be0;color:#7f93a4;font:700 17px var(--body);letter-spacing:.04em;pointer-events:none;white-space:nowrap}.spiaAli[hidden]{display:none}.spiaAli svg{flex:none}.spiaAli[data-st='1']{border-color:#ffc52e;color:#ffc52e}.spiaAli[data-st='2']{border-color:#2bff72;background:#0f7a35f0;color:#fff}.spiaAli[data-st='3']{border-color:#4f86b8;color:#a9d2f5}.spiaAli kbd{font:700 14px var(--body);background:#ffc52e;color:#14202b;border-radius:4px;padding:2px 7px}
+#touch div{display:flex;gap:8px;pointer-events:auto;position:relative}#tAli,#tSfanala{position:absolute;right:0;bottom:76px}#tSfanala[hidden]{display:none}.col{align-content:start}#tAli[hidden]{display:none}.spiaAli{position:fixed;box-sizing:border-box;height:38px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid #3a5064;background:#14202be0;color:#7f93a4;font:700 17px var(--body);letter-spacing:.04em;pointer-events:none;white-space:nowrap}.spiaAli[hidden]{display:none}.spiaAli svg{flex:none}.spiaAli[data-st='1']{border-color:#ffc52e;color:#ffc52e}.spiaAli[data-st='2']{border-color:#2bff72;background:#0f7a35f0;color:#fff}.spiaAli[data-st='3']{border-color:#4f86b8;color:#a9d2f5}.spiaAli kbd{font:700 14px var(--body);background:#ffc52e;color:#14202b;border-radius:4px;padding:2px 7px}
 #touch button{width:68px;height:68px;border-radius:50%;background:#14202bcc;touch-action:none;user-select:none;-webkit-user-select:none;padding:0}
 </style>
 <div id="carica" hidden role="status">
@@ -262,7 +262,7 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--linea)}
 </div>
 <div id="touch" hidden>
   <div><button data-t="sx" aria-label="Sterza a sinistra">◀</button><button data-t="dx" aria-label="Sterza a destra">▶</button></div>
-  <div><button data-t="freno">Freno</button><button data-t="mano">Drift</button><button data-t="gas">Gas</button><button data-t="ali" id="tAli" hidden>Ali</button></div>
+  <div><button data-t="freno">Freno</button><button data-t="mano">Drift</button><button data-t="gas">Gas</button><button data-t="ali" id="tAli" hidden>Ali</button><button data-t="sfanala" id="tSfanala">Fari</button></div>
 </div>
 
 <script>
@@ -2457,7 +2457,7 @@ function disegnaAlte(z){ // chi sta sul cavalcavia si disegna dopo la campata, c
   if(!auto.some(alta)&&!fumo.some(p=>p.alto)&&!spruzzi.some(p=>p.alto))return;
   cx.save();cx.setTransform(z,0,0,z,cv.width/2-camx*z,cv.height/2-camy*z);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.lineCap='round';
   disegnaAuto(z,true);disegnaFumo(true);
-  if(stato!=='menu'){if(ora==null&&accesi())fariMeteo(true);disegnaSpruzzi(true)}
+  if(stato!=='menu'){if(ora==null&&accesi())fariMeteo(true);else if(sfanalano())fariMeteo(true,false,true);disegnaSpruzzi(true)}
   cx.restore();
 }
 function segniSulPonte(c,r){ // i segni delle gomme restano sulla campata, non sulla strada di sotto
@@ -3060,10 +3060,10 @@ function comandi(c){
   if(!c.umano||c.fine!=null&&!SPRINT)return pilota(c);
   if(inRete&&pausa)return{gas:0,freno:0,st:0,mano:0,ali:0}; // online il mondo non si ferma
   const k=n=>tasti[n]?1:0;
-  const leggi=t=>({gas:k(t[0]),freno:k(t[1]),st:k(t[3])-k(t[2]),mano:k(t[4]),ali:k(t[5])}),uno=leggi(impost.tasti.g1);
+  const leggi=t=>({gas:k(t[0]),freno:k(t[1]),st:k(t[3])-k(t[2]),mano:k(t[4]),ali:k(t[5]),sfanala:k(t[6])}),uno=leggi(impost.tasti.g1);
   if(umani===2)return unisciPad(c.i===0?uno:leggi(impost.tasti.g2),c.i);
   const t=n=>touch[n]?1:0;
-  return unisciPad({gas:uno.gas||t('gas'),freno:uno.freno||t('freno'),st:Math.max(-1,Math.min(1,uno.st+t('dx')-t('sx'))),mano:uno.mano||t('mano'),ali:uno.ali||t('ali')},0);
+  return unisciPad({gas:uno.gas||t('gas'),freno:uno.freno||t('freno'),st:Math.max(-1,Math.min(1,uno.st+t('dx')-t('sx'))),mano:uno.mano||t('mano'),ali:uno.ali||t('ali'),sfanala:uno.sfanala||t('sfanala')},0);
 }
 /* ---------- guida arcade: risposta immediata, stile corse dall'alto classiche ---------- */
 const arcade=()=>true; // la guida simulativa per ora non si sceglie
@@ -3537,16 +3537,17 @@ if(!TEMPI_OK.includes(scelta.meteo))scelta.meteo='sereno';
 const TIPI_PISTA=[['circuito','Circuito'],['neve','Neve e sterrato'],['citta','Cittadino'],['sprint','Sprint']];
 const TIPO_DI={'Melbourne':'circuito','Shanghai':'circuito','Miami':'circuito','Montréal':'circuito','Barcellona':'circuito','Spielberg':'circuito','Silverstone':'circuito','Spa':'circuito','Budapest':'circuito','Zandvoort':'circuito','Madrid':'circuito','Sepang':'circuito','Austin':'circuito','Città del Messico':'circuito','San Paolo':'circuito','Lusail':'circuito','Yas Marina':'circuito','Sakhir':'circuito','Laguna Seca':'circuito','Suzuka':'circuito','Monza':'circuito','Il Borgo':'circuito','Autodromo':'circuito','Serpentina':'circuito','Gran Circuito':'circuito','Tornanti':'neve','Lago gelato':'neve'};
 const tipoPista=P=>P.sprint?'sprint':P.custom?P.tipo||'citta':TIPO_DI[P.nome]||'citta';
-const TASTI_BASE={g1:['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftRight','KeyE'],g2:['KeyW','KeyS','KeyA','KeyD','Space','KeyQ']};
+const TASTI_BASE={g1:['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftRight','KeyE','KeyL'],g2:['KeyW','KeyS','KeyA','KeyD','Space','KeyQ','KeyX']};
 const TASTI_FISSI=['Escape','KeyC','KeyR','KeyF','KeyP','Tab','MetaLeft','MetaRight','F5','F11','F12'];
 const copia=x=>JSON.parse(JSON.stringify(x));
 const PUNTI_BASE=[25,18,15,12,10,8,6,4,2,1];
-let impost={audio:false,vista:'vicina',fps:false,risol:'auto',punti:[...PUNTI_BASE],aliAuto:matchMedia('(pointer:coarse)').matches,trazioneLibera:false,vibra:true,nick:['',''],pad:{gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8},tasti:copia(TASTI_BASE)};
+let impost={audio:false,vista:'vicina',fps:false,risol:'auto',punti:[...PUNTI_BASE],aliAuto:matchMedia('(pointer:coarse)').matches,trazioneLibera:false,vibra:true,nick:['',''],pad:{gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8,sfanala:4},tasti:copia(TASTI_BASE)};
 try{const s=JSON.parse(localStorage.getItem('traversi-impostazioni')||'{}');Object.assign(impost,s);
   if(!Array.isArray(impost.punti)||impost.punti.length<MAX_AUTO)impost.punti=!Array.isArray(impost.punti)||impost.punti.join()==='10,6,4,2'?[...PUNTI_BASE]:[...impost.punti,...Array(MAX_AUTO).fill(0)].slice(0,MAX_AUTO);
   for(const g of['g1','g2'])if(Array.isArray(impost.tasti?.[g])&&impost.tasti[g].length===5){const usati=[...impost.tasti.g1||[],...impost.tasti.g2||[]];impost.tasti[g].push([TASTI_BASE[g][5],'KeyX','KeyZ','KeyV','KeyB'].find(k=>!usati.includes(k)))} // il tasto delle ali è arrivato dopo
-  for(const g of['g1','g2'])if(!(impost.tasti&&Array.isArray(impost.tasti[g])&&impost.tasti[g].length===6))impost.tasti={...impost.tasti,[g]:[...TASTI_BASE[g]]}}catch(e){}
-{const P=impost.pad;if(!P||['gas','freno','mano','ali','vista','ricomincia'].some(k=>!(P[k]>=0)))impost.pad={gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8}}
+  for(const g of['g1','g2'])if(Array.isArray(impost.tasti?.[g])&&impost.tasti[g].length===6){const usati=[...impost.tasti.g1||[],...impost.tasti.g2||[]];impost.tasti[g].push([TASTI_BASE[g][6],'KeyL','KeyX','KeyG','KeyH','KeyV','KeyB','KeyN','KeyZ'].find(k=>!usati.includes(k)))} // e poi quello per sfanalare
+  for(const g of['g1','g2'])if(!(impost.tasti&&Array.isArray(impost.tasti[g])&&impost.tasti[g].length===7))impost.tasti={...impost.tasti,[g]:[...TASTI_BASE[g]]}}catch(e){}
+{const P=impost.pad;if(!P||['gas','freno','mano','ali','vista','ricomincia'].some(k=>!(P[k]>=0)))impost.pad={gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8,sfanala:4};else if(!(P.sfanala>=0)){const usati=Object.values(P);P.sfanala=[4,5,10,11,1].find(i=>!usati.includes(i))}}
 const salvaImpost=()=>{try{localStorage.setItem('traversi-impostazioni',JSON.stringify(impost))}catch(e){}};
 // scelte di gara, con valori validi anche se arrivano da una versione precedente
 scelta.giri=Math.max(1,Math.min(99,Math.round(scelta.giri)||3));
@@ -3672,7 +3673,7 @@ let pennello_=null;
 function pennello(){if(pennello_)return pennello_;
   const prova=n=>{const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=1024;b.width=b.height=300;const g=a.getContext('2d'),h=b.getContext('2d');h.fillStyle='#8adc';h.fillRect(0,0,300,300);g.globalAlpha=.3;const t=performance.now();for(let i=0;i<n;i++)g.drawImage(b,-i,-i,1100,1100);g.getImageData(0,0,1,1);return performance.now()-t};
   prova(1);const t=Math.max(0,prova(12)-prova(1));return pennello_={ms:Math.round(t*10)/10}}
-const VERSIONE='beta 54'; // versione del gioco: si vede nel menu e nel log
+const VERSIONE='beta 55'; // versione del gioco: si vede nel menu e nel log
 function sHome(){
   const tile=(nome,sotto,img,fn,extra)=>h('button',{type:'button',class:'tile','data-id':nome,onclick:fn},h('b',{},nome),h('span',{},sotto),h('div',{},img),extra&&h('i',{},extra));
   const fila=(...c)=>h('div',{class:'fila'},...c);
@@ -4013,7 +4014,7 @@ function sTracciati(){
 const NOMI_TASTI={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Spazio',ShiftLeft:'Maiusc sinistro',ShiftRight:'Maiusc destro',ControlLeft:'Ctrl sinistro',ControlRight:'Ctrl destro',AltLeft:'Alt',AltRight:'Alt Gr',Enter:'Invio',NumpadEnter:'Invio (tastierino)',Backspace:'Cancella',CapsLock:'Blocco maiuscole',Period:'Punto',Comma:'Virgola',Minus:'Trattino',Slash:'Barra'};
 const nomeTasto=c=>NOMI_TASTI[c]||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Tn ');
 function sImpost(){
-  const col=(g,titolo)=>h('div',{class:'col'},h('h3',{},titolo),['Accelera','Frena / retro','Sterza a sinistra','Sterza a destra','Freno a mano','Ali (Monoposto 2026)'].map((a,i)=>{
+  const col=(g,titolo)=>h('div',{class:'col'},h('h3',{},titolo),['Accelera','Frena / retro','Sterza a sinistra','Sterza a destra','Freno a mano','Ali (Monoposto 2026)','Sfanala'].map((a,i)=>{
     const qui=ascolto&&ascolto[0]===g&&ascolto[1]===i;
     return[h('span',{},a),bott(qui?'Premi un tasto…':nomeTasto(impost.tasti[g][i]),null,()=>{ascolto=qui?null:[g,i];disegnaMenu()},{id:g+i,class:qui?'att':null})]}));
   const sw=(testo,on,fn)=>bott(testo,on,()=>{fn();salvaImpost();disegnaMenu()});
@@ -4030,7 +4031,7 @@ function sImpost(){
       h('div',{class:'due'},col('g1','Giocatore 1'),col('g2','Giocatore 2')),
       nota('Clicca un tasto e premi quello nuovo. Da solo guidi con i tasti del Giocatore 1. Fissi: C vista, R ricomincia, F fotogrammi, Esc o P pausa.')),
     h('div',{class:'sez'},riga('Joypad',...(padNo?[h('span',{class:'pad'},'Qui il browser non permette di usarlo')]:pads.length?pads.slice(0,2).map((p,i)=>h('span',{class:'pad ok'},`Giocatore ${i+1}: ${nomePad(p)}`)):[h('span',{class:'pad'},'Nessuno: collegalo e premi un tasto')])),
-      pads.length?h('div',{class:'due'},[0,4].map(k=>h('div',{class:'col'},PAD_VOCI.slice(k,k+4).map(([nome,v])=>{const qui=ascolto&&ascolto[0]==='pad'&&ascolto[1]===v;
+      pads.length?h('div',{class:'due'},[0,5].map(k=>h('div',{class:'col'},PAD_VOCI.slice(k,k+5).map(([nome,v])=>{const qui=ascolto&&ascolto[0]==='pad'&&ascolto[1]===v;
         return[h('span',{},nome),typeof v==='number'?h('span',{class:'fisso'},v?nomeTastoPad(pads[0],v):'Levetta sinistra'):bott(qui?'Premi un tasto…':nomeTastoPad(pads[0],impost.pad[v]),null,()=>{ascolto=qui?null:['pad',v];disegnaMenu()},{id:'pad'+v,class:qui?'att':null})]})))):null,
       pads.length?riga('Vibrazione',sw('Sì',impost.vibra,()=>{impost.vibra=true}),sw('No',!impost.vibra,()=>{impost.vibra=false})):null,
       nota(pads.length?'Grilletti e levetta sono progressivi. Il joypad guida il Giocatore 1, un secondo joypad il Giocatore 2. La tastiera resta sempre attiva.':'Funziona con i joypad Xbox, PlayStation e compatibili, via cavo o Bluetooth.')),
@@ -5672,7 +5673,7 @@ const fariAccesi=()=>ora==null?0:(l=>Math.max(0,Math.min(1,(175-l)/70)))(ambient
 // i fari sono uguali per tutti i tempi e tutte le ore: o accesi (maltempo o buio) o spenti
 const morbido=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},FARI=.9,accesi=()=>mq.l>=.2||fariAccesi()>.2;
 // anabbaglianti dove la strada è illuminata da qui a 50 m più avanti, abbaglianti al buio
-const abbaglianti=c=>{if(!accesi()||!luci||luci.S!==S||luci.lume[c.idx]||S[c.idx]?.coperto)c.abb=false;else if(fariAccesi()>.5)c.abb=true;return!!c.abb}; // una volta accesi restano fino ai lampioni, o finché i fari non servono più
+const abbaglianti=c=>{if(!accesi()||!luci||luci.S!==S||luci.lume[c.idx]||S[c.idx]?.coperto)c.abb=false;else if(fariAccesi()>.5)c.abb=true;return c.sfanala?2:c.abb?1:0}; // una volta accesi restano fino ai lampioni, o finché i fari non servono più
 function fariSopra(){sopra(()=>{notturna=true;cx.save();for(const B of pista.ponti||[])if(B.alfa>.7){const p=new Path2D();p.rect(-1e4,-1e4,W+2e4,H+2e4);p.addPath(B.sagoma);cx.clip(p,'evenodd')}fariMeteo(false);cx.restore();fariMeteo(true);notturna=false;for(const c of auto)siglaAuto(c)})}
 let telaLuce=null,fascioS={},pozzaS=null;
 function spFascio(col){ // un faro: forte al centro del cono, sfuma ai lati e con la distanza
@@ -5868,7 +5869,7 @@ function luceDelGiorno(z){
     for(const n of L_.finestre){if(!n.r||Math.abs(n.x-camx)>w/2/z+110||Math.abs(n.y-camy)>h/2/z+110)continue;g.setTransform(...T);g.translate(n.x,n.y);g.rotate(n.a);g.globalAlpha=.85*n.f*f*smorza;g.drawImage(spVentaglio(),0,-60*Math.max(.55,n.r/96),n.r,120*Math.max(.55,n.r/96))}
     for(const c of auto){const t=c.sc.modello,L=lungaPx(t,c.versione||0),l=LUCI[t]?.[c.versione||0];g.setTransform(...T);g.translate(c.x,c.y);g.rotate(c.a);
       if(!l||!su)continue;
-      const [col,,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),R=(ab?640:390)*port;g.globalAlpha=(ab?1:.8)*scuro*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
+      const [col,,f0,port]=LAMPADE[l[0]],ab=abbaglianti(c),R=[390,640,760][ab]*port;g.globalAlpha=(ab?1:.8)*scuro*Math.min(1.1,f0)*(1-.5*mq.n);for(const s of [-1,1]){g.save();g.translate(L*l[1],s*L*l[2]);g.rotate(s*.04);g.drawImage(spFascio(col),-70*R/390,-150*R/390,460*R/390,300*R/390);g.restore()}
       g.globalAlpha=.55*scuro;g.drawImage(spAlone('255,60,45'),-L*.5-26,-26,52,52)}
     if(L_.tetti?.length){g.setTransform(...T);g.globalCompositeOperation='source-over';g.globalAlpha=.86*(1-.75*Math.max(mq.n,mq.b));g.fillStyle=`rgb(${am})`;const a=w/2/z,b=h/2/z;for(const t of L_.tetti)if(t.b[0]<camx+a&&t.b[2]>camx-a&&t.b[1]<camy+b&&t.b[3]>camy-b)g.fill(t.p)}}
   {const c=Math.max(0,1-Math.abs(ora-19)/1.5)+.6*Math.max(0,1-Math.abs(ora-6.4)/1.2);if(c>0)strato.tono=strato.tono.map((v,i)=>v+[58,20,22][i]*c)}
@@ -5898,21 +5899,22 @@ function neveRadente(T,x0,y0,x1,y1){ // neve che corre rasoterra, spinta dal ven
   const D=soffiato(mT),R=raffica(mT),z=T.a,F=tramaNeve(z);cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.globalCompositeOperation='source-over';
   for(const [v,a,k] of [[215,.6,0],[320,.75,.43]]){cx.globalAlpha=mq.b*a*Math.min(1,.25+.75*R);piastrella(F.c,F.P,T.e-D*v*z+k*F.P,T.f+(D*v*.32+Math.sin(mT*1.3+k*5)*6)*z+k*F.P,cv.width,cv.height)}cx.imageSmoothingEnabled=true;
   cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1}
-function fariMeteo(alte,coperti=false){const forza=FARI;for(const c of auto){if(alta(c)!==alte||(coperti?!S[c.idx]?.coperto:notturna&&S[c.idx]?.coperto)||!LUCI[c.sc.modello]&&mq.l<.2)continue;const t=c.sc.modello,L=lungaPx(t,c.versione||0),l=LUCI[t]?.[c.versione||0];cx.save();cx.translate(c.x,c.y);cx.rotate(c.a);
+const sfanalano=()=>stato==='gara'&&!accesi()&&auto.some(c=>c.sfanala);
+function fariMeteo(alte,coperti=false,solo=false){const forza=FARI;for(const c of auto){if(solo&&(!c.sfanala||!LUCI[c.sc.modello]))continue;if(alta(c)!==alte||(coperti?!S[c.idx]?.coperto:notturna&&S[c.idx]?.coperto)||!LUCI[c.sc.modello]&&mq.l<.2)continue;const t=c.sc.modello,L=lungaPx(t,c.versione||0),l=LUCI[t]?.[c.versione||0];cx.save();cx.translate(c.x,c.y);cx.rotate(c.a);
   const rotto=(s,e)=>c.danni&&c.danni.tot&&settore(c.danni.u,e>0?s*.62:Math.PI-s*.62)>.5; // faro spaccato: niente luce da quel lato
-  luciAuto(t,L,l,l&&abbaglianti(c),forza,rotto,SCARPE.has(t)&&fanaliera(c),mT);cx.restore()}}
-function luciAuto(t,L,l,ab,forza,rotto,quattro,tempo,vicino){ // vicino: nello showroom, fasci dal bordo sfumato e lampade più piccole
+  luciAuto(t,L,l,l&&abbaglianti(c),forza,rotto,SCARPE.has(t)&&fanaliera(c),mT,false,solo);cx.restore()}}
+function luciAuto(t,L,l,ab,forza,rotto,quattro,tempo,vicino,davanti){ // vicino: nello showroom, fasci dal bordo sfumato e lampade più piccole
   const alone=(x,y,r,col,a)=>{cx.fillStyle=sfumatura('a'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.45})`);g.addColorStop(1,`rgba(${col},0)`);return g});cx.fillRect(x-r,y-r,r*2,r*2)};
   if(!l){cx.globalCompositeOperation='lighter';if(tempo*4%1<.6)alone(-L*.405,0,9,'255,45,40',.95*forza);return} // Monoposto: niente fari, solo la luce rossa da pioggia, a intermittenza
-  const [col,lente,f0,port]=LAMPADE[l[0]],f=forza*f0,X=L*l[1],Y=L*l[2],fascio=(x,y,r,ang,sp,a)=>{cx.fillStyle=sfumatura('f'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.42})`);g.addColorStop(1,`rgba(${col},0)`);return g});for(let k=0,n=vicino?14:1;k<n;k++){const q=vicino?sp*(.3+.075*k):sp;cx.globalAlpha=vicino?.085:1;cx.beginPath();cx.moveTo(x,y);cx.arc(x,y,r,ang-q,ang+q);cx.closePath();cx.fill()}cx.globalAlpha=1};
+  const [col,lente,f0,port]=LAMPADE[l[0]],f=forza*f0,X=L*l[1],Y=L*l[2],fascio=(x,y,r,ang,sp,a)=>{cx.fillStyle=sfumatura('f'+x+','+y+','+r+col+a,()=>{const g=cx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.35,`rgba(${col},${a*.42})`);g.addColorStop(1,`rgba(${col},0)`);return g});for(let k=0,n=vicino?14:ab>1?5:1;k<n;k++){const q=vicino?sp*(.3+.075*k):ab>1?sp*(.5+.15*k):sp;cx.globalAlpha=vicino?.085:ab>1?.24:1;cx.beginPath();cx.moveTo(x,y);cx.arc(x,y,r,ang-q,ang+q);cx.closePath();cx.fill()}cx.globalAlpha=1};
   if(l[5]){cx.fillStyle='#15171c';for(const s of [-1,1])cx.fillRect(X-1.9,s*Y-1.7,3.6,3.4)} // fari a scomparsa alzati
   cx.globalCompositeOperation='lighter';
-  for(const s of [-1,1]){if(!rotto(s,1))fascio(X,s*Y,(ab?205:120)*port,s*.05,ab?.33:.27,(ab?.56:.42)*f);if(!rotto(s,-1))alone(-L*-l[3],s*L*l[4],8,'255,50,40',.7*forza)}
-  if(SCARPE.has(t))for(const [x,y] of FARETTI)fascio(L*x,L*y,ab?260:175,y*.5,.13,(ab?.2:.15)*f);
+  for(const s of [-1,1]){if(!rotto(s,1))fascio(X,s*Y,(ab>1?davanti?190:250:ab?205:120)*port,s*.05,ab?.33:.27,(ab>1?davanti?.52:.78:ab?.56:.42)*f);if(!davanti&&!rotto(s,-1))alone(-L*-l[3],s*L*l[4],8,'255,50,40',.7*forza)}
+  if(SCARPE.has(t))for(const [x,y] of FARETTI)fascio(L*x,L*y,ab>1?300:ab?260:175,y*.5,.13,(ab>1?.3:ab?.2:.15)*f);
   cx.globalCompositeOperation='source-over';cx.fillStyle=`rgb(${lente})`;
   const lampada=(x,y,r)=>{cx.beginPath();cx.ellipse(x,y,r*(vicino?.5:.8),r*(vicino?.72:1),0,0,7);cx.fill()};
   for(const s of [-1,1])if(!rotto(s,1))lampada(X,s*Y,1.15);if(quattro)for(const [x,y] of FARETTI)lampada(L*x,L*y,1.05);
-  cx.globalCompositeOperation='lighter';for(const s of [-1,1])if(!rotto(s,1))alone(X+1,s*Y,(SCARPE.has(t)?4:5.5)*(ab?1.7:1),col,(ab?.8:.6)*f);if(quattro)for(const [x,y] of FARETTI)alone(L*x+1.5,L*y,4,col,.38*f)}
+  cx.globalCompositeOperation='lighter';for(const s of [-1,1])if(!rotto(s,1))alone(X+1,s*Y,(SCARPE.has(t)?4:5.5)*(ab>1?2.4:ab?1.7:1),col,(ab>1?1:ab?.8:.6)*f);if(quattro)for(const [x,y] of FARETTI)alone(L*x+1.5,L*y,4,col,.38*f)}
 /* spruzzi: si staccano dalle ruote, frenano nell'aria e restano sulla strada mentre l'auto va via */
 let spruzzi=[],sbuffiM=null;
 function emettiSpruzzi(c,dt){
@@ -5976,7 +5978,7 @@ function zonaVista(z,col,fitto,largo,forza=1){ // zona visibile irregolare e sfu
     const N_=telaNebbia();N_.globalAlpha=forza;N_.drawImage(lay,0,0,lw*q,lh*q)
 }
 function meteoAria(z){ // sopra le auto
-  const q=mq;mT+=dtFoto;if(accesi())fariMeteo(false,ora!=null);if(!q.p&&!q.n&&!q.f&&!q.b&&!q.l&&!q.g&&!spruzzi.length){disegnaPonti(z);return}
+  const q=mq;mT+=dtFoto;if(accesi())fariMeteo(false,ora!=null);else if(sfanalano())fariMeteo(false,false,true);if(!q.p&&!q.n&&!q.f&&!q.b&&!q.l&&!q.g&&!spruzzi.length){disegnaPonti(z);return}
   const T=cx.getTransform(),w=cv.width,h=cv.height,u0=Math.min(w,h)/700,gara=stato==='gara';cx.save();
   disegnaSpruzzi();disegnaPonti(z);cx.setTransform(T);
   if(q.n>.01&&gara){if(!ban)banchi();const N_=telaNebbia();N_.transform(T.a,0,0,T.d,T.e,T.f);
@@ -6137,6 +6139,7 @@ let ultimoHud=0;const tAli=$('tAli');
 function hud(){
   if(stato!=='gara'){return}
   {const a=attesa(),b=$('bPausa'),t=a?'Vai ai risultati (Esc)':'Pausa (Esc)';if(b.textContent!==t){b.textContent=t;b.classList.toggle('arrivo',a)}}
+  $('tSfanala').hidden=umani>1||auto[0].sc.modello==='f26'; // le Monoposto non hanno fari
   tAli.hidden=umani>1||impost.aliAuto||auto[0].sc.modello!=='f26'||!ali.zone.length;
   muoviPaesi();$('grande').textContent=conto>0?Math.ceil(Math.min(3,conto)):conto>-.8?'VIA!':'';
   const c=classifica(),sch=(a)=>`<b style="color:${a.tinta}">${c.indexOf(a)+1}º di ${auto.length}</b><span>${SPRINT?a.fine!=null?'Arrivato':`Mancano ${mancano(a)}`:`Giro ${Math.min(scelta.giri,Math.max(1,a.giro+1))} di ${scelta.giri}${a.fine!=null?', arrivato':''}`}</span><span>${SPRINT?`Tempo ${ftm(conto>0?0:a.fine??tempo)}`:`Ora ${ftm(conto>0?0:tempo-a.inizio)}`}</span>${SPRINT?'':`<span>Migliore ${ftm(a.migliore)}</span>`}<span class="mot">${nomeMotore(a)}</span><span class="fon">Fondo: ${TERRENI[a.terreno||pista.base].nome}</span>${rigaGomme(a)}<span style="color:var(--giallo)">${avvisoBox(a)||(a.castigo>0?'<span style="color:#ff7a6e">Taglio: motore limitato</span>':a.scia>.05?'In scia: -'+Math.round(a.scia*100)+'% aria':'&nbsp;')}</span>`;
@@ -7671,8 +7674,8 @@ document.querySelectorAll('#touch button').forEach(b=>{
   b.oncontextmenu=e=>e.preventDefault();
 });
 /* ---------- joypad: guida progressiva, menu, vibrazione ---------- */
-const PAD_BASE={gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8};
-const PAD_VOCI=[['Accelera','gas'],['Frena / retro','freno'],['Sterza',0],['Freno a mano','mano'],['Ali (Monoposto 2026)','ali'],['Vista','vista'],['Ricomincia','ricomincia'],['Pausa',9]];
+const PAD_BASE={gas:7,freno:6,mano:0,ali:2,vista:3,ricomincia:8,sfanala:4};
+const PAD_VOCI=[['Accelera','gas'],['Frena / retro','freno'],['Sterza',0],['Freno a mano','mano'],['Sfanala','sfanala'],['Ali (Monoposto 2026)','ali'],['Vista','vista'],['Ricomincia','ricomincia'],['Pausa',9]];
 const PAD_NOMI={xbox:['A','B','X','Y','LB','RB','LT','RT','Indietro','Start','Levetta sinistra','Levetta destra','Croce su','Croce giù','Croce sinistra','Croce destra','Xbox'],
   ps:['✕','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','Croce su','Croce giù','Croce sinistra','Croce destra','PS']};
 let pads=[],padNo=false,padPrima=new Map(),padMostrati='',padUsato=[false,false],pausa=false,padRipete=0;
@@ -7682,9 +7685,9 @@ const nomeTastoPad=(p,i)=>(PAD_NOMI[p?tipoPad(p):'xbox']||[])[i]||'Tasto '+(i+1)
 const tastoPad=(p,i)=>{const b=p.buttons[i];return b?b.value||(b.pressed?1:0):0};
 const grilletto=x=>x<.05?0:Math.min(1,(x-.05)/.9),levetta=x=>{const a=Math.abs(x||0);return a<.13?0:Math.sign(x)*Math.min(1,(a-.13)/.82)**1.35};
 function unisciPad(u,i){ // tastiera e joypad insieme; da soli guida qualunque joypad collegato
-  const v=umani===2?[pads[i]]:pads;let gas=+u.gas||0,freno=+u.freno||0,st=+u.st||0,mano=u.mano,al=u.ali;const B=impost.pad;
-  for(const p of v){if(!p)continue;gas=Math.max(gas,grilletto(tastoPad(p,B.gas)));freno=Math.max(freno,grilletto(tastoPad(p,B.freno)));st+=levetta(p.axes[0])+(tastoPad(p,15)>.5?1:0)-(tastoPad(p,14)>.5?1:0);mano=mano||tastoPad(p,B.mano)>.5?1:0;al=al||tastoPad(p,B.ali)>.5?1:0}
-  return{gas,freno,st:Math.max(-1,Math.min(1,st)),mano,ali:al}}
+  const v=umani===2?[pads[i]]:pads;let gas=+u.gas||0,freno=+u.freno||0,st=+u.st||0,mano=u.mano,al=u.ali,sf=u.sfanala;const B=impost.pad;
+  for(const p of v){if(!p)continue;gas=Math.max(gas,grilletto(tastoPad(p,B.gas)));freno=Math.max(freno,grilletto(tastoPad(p,B.freno)));st+=levetta(p.axes[0])+(tastoPad(p,15)>.5?1:0)-(tastoPad(p,14)>.5?1:0);mano=mano||tastoPad(p,B.mano)>.5?1:0;al=al||tastoPad(p,B.ali)>.5?1:0;sf=sf||tastoPad(p,B.sfanala)>.5?1:0}
+  return{gas,freno,st:Math.max(-1,Math.min(1,st)),mano,ali:al,sfanala:sf}}
 function leggiPad(ora){
   try{pads=[...navigator.getGamepads()].filter(p=>p&&p.connected!==false&&p.buttons.length>3)}catch(e){pads=[];padNo=true}
   const chi=padNo+pads.map(p=>p.index+p.id).join('|');
@@ -7751,6 +7754,7 @@ function ciclo(ora){
   if(stato==='gara'&&grezzo>=0&&grezzo<200)regola(grezzo);
   const inizio=performance.now();
   if(inRete)acc=tempoRete(acc);else if(pausa)acc=0;let passi=0;while(acc>=DT){aggiorna(DT);acc-=DT;passi++}
+  if(stato==='gara')for(const c of auto)if(!c.remoto)c.sfanala=c.umano&&!pausa&&c.fine==null&&!!comandi(c).sfanala;
   if(inRete)invioRete();
   vibra(ora);
   if(stato!=='menu'||schermo!=='garage')disegna();if(ora-ultimoHud>80){hud();ultimoHud=ora}
@@ -8772,7 +8776,7 @@ function battito(){const R=rete;if(!R)return;const o=performance.now();
       R.mia=[Math.round(m),Math.round(persi*10)/10,Math.round(r[Math.min(r.length-1,Math.floor(r.length*.9))]-r[0])]}
     c.invia({t:'q',q:R.mia});aggiornaTacche()}}
 const BYTE_AUTO=28,NOMI_T=Object.keys(TERRENI);
-function scriviAuto(d,o,c,eta){const f=(c.drift?1:0)|(c.box?8:0)|(c.salto>0?32:0),L=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)))||0;
+function scriviAuto(d,o,c,eta){const f=(c.drift?1:0)|(c.box?8:0)|(c.salto>0?32:0)|(c.sfanala?64:0),L=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)))||0;
   d.setUint8(o,c.slot);d.setUint8(o+1,f);d.setUint16(o+2,L(eta*1000,0,60000),true);d.setFloat32(o+4,c.x,true);d.setFloat32(o+8,c.y,true);d.setInt16(o+12,L(norm(c.a)*10000,-32000,32000),true);d.setInt16(o+14,L(c.vx*100,-32000,32000),true);d.setInt16(o+16,L(c.vy*100,-32000,32000),true);
   d.setInt8(o+18,L((c.comando||0)*100,-127,127));d.setUint8(o+19,L((c.pattina||0)*100,0,255));d.setInt8(o+20,L((c.beta||0)*40,-127,127));d.setUint8(o+21,L((c.ali||0)*200,0,200));d.setUint8(o+22,Math.max(0,NOMI_T.indexOf(c.terreno||'asfalto')));d.setInt32(o+24,c.prog,true)}
 function pacchetto(l){const R=rete,b=new ArrayBuffer(8+l.length*BYTE_AUTO),d=new DataView(b);d.setUint8(0,1);d.setUint8(1,R.gara.n&255);d.setUint16(2,0,true);d.setUint32(4,Math.round(R.sim*1000),true);
@@ -8787,7 +8791,7 @@ function leggiLampo(c,d){const R=rete,k=d.getUint8(0);if(!R)return;
   if(k!==1||!inRete||stato!=='gara'||d.byteLength<8||(d.byteLength-8)%BYTE_AUTO||d.getUint8(1)!==(R.gara.n&255))return;
   const seq=d.getUint16(2,true),t=d.getUint32(4,true)/1000,n=(d.byteLength-8)/BYTE_AUTO;if(!R.host&&R.persi){const P=R.persi,s=P.ult==null?1:(seq-P.ult)<<16>>16;if(s>0&&s<500){P.attesi+=s;P.visti++;P.ult=seq}else if(s<=0&&s>-50)P.visti++;else P.ult=seq}
   for(let i=0;i<n;i++){const o=8+i*BYTE_AUTO,s=d.getUint8(o),a=auto.find(a=>a.slot===s);if(!a?.remoto||R.host&&a.idG!==c.id)continue;const f=d.getUint8(o+1),T=t-d.getUint16(o+2,true)/1000,p=a.ric;if(p&&T<=p.t)continue;
-    const v={x:d.getFloat32(o+4,true),y:d.getFloat32(o+8,true),a:d.getInt16(o+12,true)/10000,vx:d.getInt16(o+14,true)/100,vy:d.getInt16(o+16,true)/100,comando:d.getInt8(o+18)/100,pattina:d.getUint8(o+19)/100,beta:d.getInt8(o+20)/40,ali:d.getUint8(o+21)/200,terreno:NOMI_T[d.getUint8(o+22)]||'asfalto',prog:d.getInt32(o+24,true),drift:!!(f&1),salto:f&32?1:0};
+    const v={x:d.getFloat32(o+4,true),y:d.getFloat32(o+8,true),a:d.getInt16(o+12,true)/10000,vx:d.getInt16(o+14,true)/100,vy:d.getInt16(o+16,true)/100,comando:d.getInt8(o+18)/100,pattina:d.getUint8(o+19)/100,beta:d.getInt8(o+20)/40,ali:d.getUint8(o+21)/200,terreno:NOMI_T[d.getUint8(o+22)]||'asfalto',prog:d.getInt32(o+24,true),drift:!!(f&1),sfanala:!!(f&64),salto:f&32?1:0};
     if(!Number.isFinite(v.x)||!Number.isFinite(v.y)||v.x<-500||v.y<-500||v.x>W+500||v.y>H+500)continue;
     let w=0,g=0;if(p&&T-p.t<.4){const e=T-p.t,v0=Math.hypot(p.v.vx,p.v.vy),v1=Math.hypot(v.vx,v.vy);const lim=x=>Math.max(-3.5,Math.min(3.5,x));if(v0>4&&v1>4)w=lim(norm(Math.atan2(v.vy,v.vx)-Math.atan2(p.v.vy,p.v.vx))/e)*.6+(p.w||0)*.4;g=lim(norm(v.a-p.v.a)/e)*.6+(p.g||0)*.4}
     if(v.salto&&!p?.v.salto){a.durata=a.salto=.2;a.alto=.6}a.ric={t:T,v,w,g}}}
@@ -8795,7 +8799,7 @@ function leggiLampo(c,d){const R=rete,k=d.getUint8(0);if(!R)return;
 function passoRemoto(c,dt){const R=c.ric,N=S.length;if(c.salto>0)c.salto-=dt;if(!R)return;const v=R.v,e=Math.max(0,Math.min(.45,rete.sim-R.t)),vecchio=rete.sim-R.t>1.2,r=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
   const [ux,uy]=r(v.vx,v.vy,R.w*e/2),[vx,vy]=vecchio?[0,0]:r(v.vx,v.vy,R.w*e),X=v.x+ux*e*TS*PXM,Y=v.y+uy*e*TS*PXM,A=v.a+R.g*Math.min(e,.25);
   c.x+=vx*TS*PXM*dt;c.y+=vy*TS*PXM*dt;const dx=X-c.x,dy=Y-c.y,d=Math.hypot(dx,dy),k=1-Math.exp(-dt*(d>40?14:9));if(d>170){c.x=X;c.y=Y;c.a=A;c.px=X;c.py=Y;c.pa=A}else{c.x+=dx*k;c.y+=dy*k;c.a+=norm(A-c.a)*(1-Math.exp(-dt*14))}
-  c.vx=vx;c.vy=vy;c.comando=(c.comando||0)+(v.comando-(c.comando||0))*Math.min(1,dt*15);c.pattina=v.pattina;c.beta=v.beta;c.ali=v.ali;c.terreno=v.terreno;c.drift=v.drift;c.r=0;c.ax=0;
+  c.vx=vx;c.vy=vy;c.comando=(c.comando||0)+(v.comando-(c.comando||0))*Math.min(1,dt*15);c.pattina=v.pattina;c.beta=v.beta;c.ali=v.ali;c.terreno=v.terreno;c.drift=v.drift;c.sfanala=v.sfanala;c.r=0;c.ax=0;
   c.prog=v.prog;c.idx=SPRINT?Math.max(0,Math.min(N-1,v.prog+S.via)):iS(v.prog,N);if(!SPRINT)c.giro=Math.max(c.giro,Math.floor(v.prog/N));
   const B=c.box;if(B){B.v=Math.hypot(vx,vy);B.i=v.prog-B.base+Math.min(1,B.v*e*TS*PXM/10);if(B.fase==='sosta'){B.t+=dt;if(B.g&&B.montata!==B.g&&B.tG>0)B.tG-=dt;if(B.inCorso==='ruote')B.tR=(B.tR||0)+dt;const q=c.benza==null?0:c.pieno/tempoPieno(c);if(q&&c.benza<B.b)c.benza=Math.min(B.b,c.benza+q*dt)}}}
 // ciò che cambia di rado viaggia sul canale sicuro: soste, danni, giri, arrivo
